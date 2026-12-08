@@ -1,6 +1,7 @@
 import { Eye, EyeOff, ImagePlus, Lock, Mail, MapPin, Phone, Store, User, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
@@ -90,16 +91,8 @@ export function RegisterPage() {
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4 bg-[#18181B]"
-      style={{
-        backgroundImage:
-          'linear-gradient(rgba(24,24,27,0.8), rgba(24,24,27,0.9)), url("https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80")',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
-      <div className="w-full max-w-lg rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-zinc-100 my-6">
+    <FloatingFoodBackdrop imageUrl="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80">
+      <div className="w-full max-w-lg rounded-3xl bg-white/95 backdrop-blur-md p-6 sm:p-8 shadow-2xl border border-white/40 my-6">
         <div className="flex flex-col items-center text-center">
           <HunGrabLogo variant="light-bg" size="lg" />
           <h1 className="mt-3 text-2xl font-extrabold text-zinc-900">
@@ -416,6 +409,6 @@ export function RegisterPage() {
           </div>
         </div>
       )}
-    </div>
+    </FloatingFoodBackdrop>
   );
 }

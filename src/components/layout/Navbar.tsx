@@ -50,7 +50,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#18181B] text-white border-b border-white/10 shadow-md">
+      <header className="sticky top-0 z-40 bg-[#141417]/90 backdrop-blur-md text-white border-b border-white/10 shadow-lg shadow-black/20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-3">
             <div className="flex items-center gap-6">
@@ -92,14 +92,14 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
             {/* Search Input (Desktop) */}
             <form
               onSubmit={handleSearchSubmit}
-              className="hidden lg:flex flex-1 max-w-sm items-center relative"
+              className="hidden lg:flex flex-1 max-w-sm items-center relative group"
             >
-              <Search className="absolute left-3.5 h-4 w-4 text-zinc-400" />
+              <Search className="absolute left-3.5 h-4 w-4 text-zinc-400 group-focus-within:text-[#F97316] transition-colors z-10" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => onSearchChange?.(e.target.value)}
-                placeholder="Search for food, drinks, stores..."
+                placeholder="Search cravings, boba, burgers..."
                 className="w-full rounded-full bg-white/10 border border-white/15 pl-10 pr-4 py-1.5 text-sm text-white placeholder:text-zinc-400 focus:border-[#F97316] focus:bg-white/15 focus:outline-none"
               />
             </form>

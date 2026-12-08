@@ -246,12 +246,73 @@ export function AdminDashboardPage() {
         </div>
       ) : (
         <>
-          {/* DASHBOARD OVERVIEW matching UI Image */}
+          {/* DASHBOARD OVERVIEW matching UI Image + Command Center Upgrade */}
           {activeTab === 'dashboard' && (
-            <div className="space-y-6">
+            <div className="space-y-6 animate-hg-pop">
+              {/* Command Center Hero Banner */}
+              <div
+                className="relative rounded-3xl overflow-hidden bg-[#121215] text-white p-6 shadow-xl"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(120deg, rgba(18,18,21,0.94), rgba(24,24,27,0.82)), url("https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80")',
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
+              >
+                <div className="pointer-events-none absolute -top-12 right-16 h-40 w-40 rounded-full bg-[#F97316]/30 blur-3xl" />
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      MARKETPLACE LIVE • RLS ENFORCED
+                    </span>
+                    <h2 className="mt-2 text-xl sm:text-2xl font-extrabold">
+                      HunGrab Command Center
+                    </h2>
+                    <p className="text-xs text-zinc-300 mt-0.5">
+                      Monitor vendor approvals, live cash transactions, product compliance, and platform growth.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="hidden md:flex -space-x-2.5 mr-2 animate-hg-float">
+                      <img
+                        src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=150&q=80"
+                        alt=""
+                        className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                      />
+                      <img
+                        src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=150&q=80"
+                        alt=""
+                        className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                      />
+                      <img
+                        src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=150&q=80"
+                        alt=""
+                        className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('sellers')}
+                      className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 cursor-pointer"
+                    >
+                      Pending Stores ({sellerCounts.pending})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('transactions')}
+                      className="rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                    >
+                      Transactions
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5">
-                  <p className="text-xs font-semibold text-emerald-800">Total Sellers</p>
+                <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-5 hg-card-hover">
+                  <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Total Sellers</p>
                   <p className="mt-2 text-3xl font-extrabold text-zinc-900">
                     {summary?.total_businesses ?? businesses.length}
                   </p>
@@ -259,8 +320,8 @@ export function AdminDashboardPage() {
                     {summary?.approved_businesses ?? sellerCounts.approved} approved
                   </p>
                 </div>
-                <div className="rounded-2xl bg-orange-50 border border-orange-200 p-5">
-                  <p className="text-xs font-semibold text-orange-800">Total Customers</p>
+                <div className="rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 p-5 hg-card-hover">
+                  <p className="text-xs font-bold text-orange-800 uppercase tracking-wide">Total Customers</p>
                   <p className="mt-2 text-3xl font-extrabold text-zinc-900">
                     {summary?.total_customers ?? 0}
                   </p>
@@ -268,8 +329,8 @@ export function AdminDashboardPage() {
                     {summary?.total_products ?? products.length} active menu items
                   </p>
                 </div>
-                <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5">
-                  <p className="text-xs font-semibold text-emerald-800">
+                <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-lime-50 border border-emerald-200 p-5 hg-card-hover">
+                  <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
                     Total Transactions
                   </p>
                   <p className="mt-2 text-3xl font-extrabold text-zinc-900">
@@ -279,8 +340,8 @@ export function AdminDashboardPage() {
                     {summary?.total_transactions ?? transactions.length} cash records
                   </p>
                 </div>
-                <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5">
-                  <p className="text-xs font-semibold text-amber-800">
+                <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200 p-5 hg-card-hover">
+                  <p className="text-xs font-bold text-amber-800 uppercase tracking-wide">
                     Pending Approvals
                   </p>
                   <p className="mt-2 text-3xl font-extrabold text-zinc-900">

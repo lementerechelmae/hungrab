@@ -135,18 +135,20 @@ export function BrowseStoresPage() {
                 <Link
                   key={biz.id}
                   to={`/store/${biz.slug}`}
-                  className="rounded-3xl bg-white border border-zinc-200 overflow-hidden hover:shadow-xl transition flex flex-col justify-between"
+                  className="rounded-3xl bg-white border border-zinc-200 overflow-hidden hg-card-hover group flex flex-col justify-between"
                 >
                   <div>
-                    <div className="relative h-36 bg-zinc-200">
-                      {biz.cover_url && (
-                        <img
-                          src={biz.cover_url}
-                          alt={biz.name}
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                      <span className="absolute top-3 left-3 rounded-full bg-black/75 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    <div className="relative h-40 bg-zinc-900 overflow-hidden">
+                      <img
+                        src={
+                          biz.cover_url ||
+                          'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80'
+                        }
+                        alt={biz.name}
+                        className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                      />
+                      <span className="absolute top-3 left-3 rounded-full bg-black/75 backdrop-blur-md px-2.5 py-0.5 text-[11px] font-bold text-white flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
                         {formatDistanceLabel(distanceKm)}
                       </span>
                       <div className="absolute top-3 right-3">

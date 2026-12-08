@@ -8,6 +8,103 @@
     color: #18181b;
     overflow-x: hidden;
   }
+
+  /* Tactile Gen Z focus glow on all inputs, textareas, and selects */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    transition: border-color 200ms ease, box-shadow 200ms ease, transform 180ms ease, background-color 200ms ease;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+    border-color: #f97316 !important;
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.16), 0 8px 20px -6px rgba(249, 115, 22, 0.25);
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes hgFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1deg);
+  }
+}
+
+@keyframes hgFloatReverse {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(8px) rotate(-1.2deg);
+  }
+}
+
+@keyframes hgPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hgPulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 24px 4px rgba(249, 115, 22, 0.28);
+  }
+}
+
+@keyframes hgGradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-hg-float {
+  animation: hgFloat 4.8s ease-in-out infinite;
+}
+
+.animate-hg-float-delayed {
+  animation: hgFloatReverse 5.6s ease-in-out infinite 0.7s;
+}
+
+.animate-hg-float-slow {
+  animation: hgFloat 6.5s ease-in-out infinite 1.2s;
+}
+
+.animate-hg-pop {
+  animation: hgPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hg-glow {
+  animation: hgPulseGlow 2.8s ease-in-out infinite;
+}
+
+.animate-hg-gradient {
+  background-size: 200% 200%;
+  animation: hgGradientShift 6s ease infinite;
+}
+
+/* Tactile Bento Card Hover */
+.hg-card-hover {
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease, border-color 250ms ease;
+}
+.hg-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 35px -12px rgba(24, 24, 27, 0.14);
 }
 
 /* Custom sleek scrollbar */
@@ -23,7 +120,7 @@
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #f97316;
 }
 
 /* Fix Leaflet z-index stacking under modals/navbars */

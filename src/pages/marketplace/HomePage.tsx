@@ -1,17 +1,12 @@
 import {
-  CakeSlice,
-  Coffee,
-  CupSoda,
-  Flame,
   Heart,
   MapPin,
   Megaphone,
   Plus,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Store,
-  Utensils,
-  UtensilsCrossed,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -32,13 +27,71 @@ import {
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { Announcement, Business, Category, Product } from '../../types/database';
 
-const CATEGORY_QUICK_ICONS = [
-  { label: 'All', slug: 'all', icon: <Utensils className="h-5 w-5" /> },
-  { label: 'Drinks', slug: 'drinks', icon: <CupSoda className="h-5 w-5" /> },
-  { label: 'Heavy Meals', slug: 'heavy-meals', icon: <UtensilsCrossed className="h-5 w-5" /> },
-  { label: 'Light Meals', slug: 'light-meals', icon: <Flame className="h-5 w-5" /> },
-  { label: 'Desserts', slug: 'desserts', icon: <CakeSlice className="h-5 w-5" /> },
-  { label: 'Coffee', slug: 'coffee', icon: <Coffee className="h-5 w-5" /> },
+const CATEGORY_QUICK_CARDS = [
+  {
+    label: 'All Cravings',
+    slug: 'all',
+    image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    label: 'Drinks',
+    slug: 'drinks',
+    image: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    label: 'Milk Tea',
+    slug: 'milk-tea',
+    image: 'https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    label: 'Coffee',
+    slug: 'coffee',
+    image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    label: 'Heavy Meals',
+    slug: 'heavy-meals',
+    image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    label: 'Fast Food',
+    slug: 'fast-food',
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    label: 'Light Meals',
+    slug: 'light-meals',
+    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    label: 'Desserts',
+    slug: 'desserts',
+    image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=300&q=80',
+  },
+];
+
+const CRAVING_VIBES = [
+  {
+    title: 'Iced Coffee & Boba Run',
+    subtitle: 'Beat the heat with cold brews & milk teas',
+    slug: 'milk-tea',
+    badge: 'Trending Sips',
+    image: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=700&q=80',
+  },
+  {
+    title: 'Loaded Burgers & Rice Bowls',
+    subtitle: 'Hearty meals cooked fresh near your pin',
+    slug: 'heavy-meals',
+    badge: 'Main Character Eats',
+    image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=700&q=80',
+  },
+  {
+    title: 'Sweet Treats & Pastries',
+    subtitle: 'Cakes, ice cream & dessert drops',
+    slug: 'desserts',
+    badge: 'Sugar Rush',
+    image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=700&q=80',
+  },
 ];
 
 export function HomePage() {
@@ -309,32 +362,38 @@ export function HomePage() {
         </div>
       )}
 
-      {/* Hero Banner matching UI Design */}
-      <section className="bg-[#141416] text-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-[#FB923C]">
-                Order • Reserve • Pick Up • Deliver
+      {/* Hero Banner with Floating Food Collage */}
+      <section className="relative bg-[#0F0F12] text-white overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#F97316]/25 blur-[120px]" />
+        <div className="pointer-events-none absolute bottom-0 right-10 h-72 w-72 rounded-full bg-amber-400/15 blur-[110px]" />
+
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-5 animate-hg-pop">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-1.5 text-xs font-extrabold tracking-wide text-[#FB923C]">
+                <Sparkles className="h-3.5 w-3.5 animate-pulse" />
+                ORDER • RESERVE • PICK UP • DELIVER
               </span>
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+              <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05]">
                 Good Food. <br />
-                <span className="text-[#F97316]">Good Mood.</span>
+                <span className="bg-gradient-to-r from-[#F97316] via-[#FB923C] to-amber-300 bg-clip-text text-transparent animate-hg-gradient">
+                  Good Mood.
+                </span>
               </h1>
-              <p className="text-sm sm:text-base text-zinc-300 max-w-xl">
-                Order your favorite food and drinks from local restaurants, cafés, and food stalls near you — with live map distance filtering, Cash on Delivery, scheduled pickup, or dine-in reservations.
+              <p className="text-sm sm:text-base text-zinc-300 max-w-xl leading-relaxed">
+                Local bites, iced boba &amp; late-night cravings from nearby shops right around your map pin — Cash on Delivery, scheduled pickup, or instant dine-in booking.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   href="#menu-section"
-                  className="rounded-full bg-[#F97316] hover:bg-orange-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/25 transition"
+                  className="rounded-full bg-gradient-to-r from-[#F97316] to-orange-500 hover:to-orange-600 px-7 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-orange-500/30 animate-hg-glow transition active:scale-95"
                 >
                   Order Now
                 </a>
                 <button
                   type="button"
                   onClick={() => setLocationModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 px-5 py-3 text-sm font-semibold text-white transition cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 px-5 py-3.5 text-sm font-semibold text-white transition cursor-pointer active:scale-95"
                 >
                   <MapPin className="h-4 w-4 text-[#F97316]" />
                   {location.isCustomPinned
@@ -344,19 +403,52 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-md aspect-4/3 rounded-3xl overflow-hidden shadow-2xl border border-white/10">
-                <img
-                  src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=80"
-                  alt="Delicious HunGrab dishes"
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs">
-                  <span className="font-bold text-white">Freshly Made Nearby</span>
-                  <span className="rounded-full bg-[#F97316] px-2.5 py-0.5 font-bold text-white">
-                    {businessesWithDistance.length} Local Stores in Range
-                  </span>
+            {/* Layered Gen Z Photo Collage with Floating Stickers */}
+            <div className="lg:col-span-6 relative">
+              <div className="relative mx-auto max-w-lg">
+                <div className="relative aspect-16/11 rounded-3xl overflow-hidden shadow-2xl border border-white/15">
+                  <img
+                    src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=80"
+                    alt="Delicious HunGrab dishes"
+                    className="h-full w-full object-cover hover:scale-105 transition duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs">
+                    <span className="font-extrabold text-white text-sm">
+                      Verified Food Pictures
+                    </span>
+                    <span className="rounded-full bg-[#F97316] px-3 py-1 font-extrabold text-white shadow-md">
+                      {businessesWithDistance.length} Stores in Range
+                    </span>
+                  </div>
+                </div>
+
+                {/* Floating Card Top-Left */}
+                <div className="hidden sm:flex items-center gap-2.5 rounded-2xl bg-white/95 backdrop-blur-md text-zinc-900 p-2 pr-3.5 shadow-2xl border border-white absolute -top-4 -left-4 animate-hg-float">
+                  <img
+                    src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=200&q=80"
+                    alt="Burger"
+                    className="h-11 w-11 rounded-xl object-cover"
+                  />
+                  <div>
+                    <p className="text-[11px] font-extrabold">Hot &amp; Fresh COD</p>
+                    <p className="text-[10px] text-[#F97316] font-bold">Right Away or Scheduled</p>
+                  </div>
+                </div>
+
+                {/* Floating Card Bottom-Right */}
+                <div className="hidden sm:flex items-center gap-2.5 rounded-2xl bg-zinc-900/90 backdrop-blur-md text-white p-2 pr-3.5 shadow-2xl border border-white/20 absolute -bottom-4 -right-3 animate-hg-float-delayed">
+                  <img
+                    src="https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=200&q=80"
+                    alt="Milk Tea"
+                    className="h-11 w-11 rounded-xl object-cover"
+                  />
+                  <div>
+                    <p className="text-[11px] font-extrabold">Live Map Range</p>
+                    <p className="text-[10px] text-emerald-400 font-bold">
+                      {location.rangeKm === 0 ? 'All Distances' : `Within ${location.rangeKm} km`}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -364,31 +456,35 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Circular Category Icons Strip matching UI Image */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-5">
-        <div className="rounded-3xl bg-white border border-zinc-200 p-4 shadow-md">
-          <div className="flex items-center justify-around gap-3 overflow-x-auto pb-1">
-            {CATEGORY_QUICK_ICONS.map((item) => {
+      {/* Photo-Backed Circular Category Strip */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-6 relative z-20">
+        <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-zinc-200 p-4 shadow-xl shadow-zinc-900/5">
+          <div className="flex items-center justify-between sm:justify-around gap-4 overflow-x-auto pb-1">
+            {CATEGORY_QUICK_CARDS.map((item) => {
               const active = selectedCategorySlug === item.slug;
               return (
                 <button
                   key={item.slug}
                   type="button"
                   onClick={() => setSelectedCategorySlug(item.slug)}
-                  className="flex flex-col items-center gap-1.5 min-w-[72px] group cursor-pointer"
+                  className="flex flex-col items-center gap-2 min-w-[78px] group cursor-pointer"
                 >
                   <div
-                    className={`h-12 w-12 rounded-full flex items-center justify-center transition ${
+                    className={`h-14 w-14 rounded-full p-0.5 transition-all duration-300 ${
                       active
-                        ? 'bg-[#F97316] text-white shadow-md shadow-orange-500/30'
-                        : 'bg-orange-50 text-[#F97316] group-hover:bg-orange-100'
+                        ? 'bg-gradient-to-tr from-[#F97316] to-amber-400 scale-110 shadow-lg shadow-orange-500/30'
+                        : 'bg-zinc-200 group-hover:bg-[#F97316] group-hover:scale-105'
                     }`}
                   >
-                    {item.icon}
+                    <img
+                      src={item.image}
+                      alt={item.label}
+                      className="h-full w-full rounded-full object-cover border-2 border-white group-hover:rotate-3 transition-transform duration-300"
+                    />
                   </div>
                   <span
-                    className={`text-xs font-bold whitespace-nowrap ${
-                      active ? 'text-[#F97316]' : 'text-zinc-700'
+                    className={`text-xs font-extrabold whitespace-nowrap transition-colors ${
+                      active ? 'text-[#F97316]' : 'text-zinc-700 group-hover:text-zinc-900'
                     }`}
                   >
                     {item.label}
@@ -397,6 +493,39 @@ export function HomePage() {
               );
             })}
           </div>
+        </div>
+      </section>
+
+      {/* Gen Z Craving Vibes Photo Cards */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {CRAVING_VIBES.map((vibe) => (
+            <button
+              key={vibe.title}
+              type="button"
+              onClick={() => {
+                setSelectedCategorySlug(vibe.slug);
+                document.getElementById('menu-section')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="relative h-32 rounded-2xl overflow-hidden text-left group cursor-pointer border border-zinc-200 shadow-sm hg-card-hover"
+            >
+              <img
+                src={vibe.image}
+                alt={vibe.title}
+                className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
+              <div className="absolute inset-0 p-4 flex flex-col justify-between">
+                <span className="w-fit rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {vibe.badge}
+                </span>
+                <div>
+                  <h3 className="text-sm font-extrabold text-white">{vibe.title}</h3>
+                  <p className="text-[11px] text-zinc-200">{vibe.subtitle}</p>
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -631,7 +760,7 @@ export function HomePage() {
                   return (
                     <div
                       key={product.id}
-                      className="rounded-2xl bg-white border border-zinc-200 p-3 flex flex-col justify-between hover:shadow-lg transition group"
+                      className="rounded-2xl bg-white border border-zinc-200/90 p-3 flex flex-col justify-between hg-card-hover group"
                     >
                       <div>
                         <div
@@ -644,11 +773,17 @@ export function HomePage() {
                           <img
                             src={getProductPhoto(product)}
                             alt={product.name}
-                            className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
+                            className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
                           />
-                          <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                          <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md flex items-center gap-1">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
                             {formatDistanceLabel(distanceKm)}
                           </span>
+                          {product.total_sold > 0 && (
+                            <span className="absolute top-2 left-2 rounded-full bg-gradient-to-r from-[#F97316] to-amber-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
+                              Popular
+                            </span>
+                          )}
                           {user && (
                             <button
                               type="button"

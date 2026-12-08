@@ -21,6 +21,7 @@ import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer
 import { OrderReceiptModal } from '../../components/common/OrderReceiptModal';
 import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
 import { OrderStatusBadge } from '../../components/common/StatusBadge';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import {
   DashboardLayout,
   type SidebarNavItem,
@@ -298,20 +299,82 @@ export function CustomerDashboardPage() {
         </div>
       )}
 
-      {/* OVERVIEW TAB matching UI Design */}
+      {/* OVERVIEW TAB matching UI Design + Gen Z Bento Upgrade */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
+        <div className="space-y-6 animate-hg-pop">
+          {/* Gen Z Customer Hero Card */}
+          <div
+            className="relative rounded-3xl overflow-hidden bg-[#141417] text-white p-6 sm:p-7 shadow-xl"
+            style={{
+              backgroundImage:
+                'linear-gradient(120deg, rgba(17,17,20,0.92), rgba(24,24,27,0.78)), url("https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=80")',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
+            <div className="pointer-events-none absolute -top-12 right-10 h-44 w-44 rounded-full bg-[#F97316]/30 blur-3xl" />
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <UserAvatar
+                  avatarUrl={profile?.avatar_url}
+                  fullName={profile?.full_name}
+                  size="lg"
+                />
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F97316]/25 border border-[#F97316]/40 px-2.5 py-0.5 text-[10px] font-extrabold text-[#FB923C]">
+                    READY TO ORDER
+                  </span>
+                  <h2 className="mt-1 text-xl sm:text-2xl font-extrabold">
+                    Craving something fire today?
+                  </h2>
+                  <p className="text-xs text-zinc-300 mt-0.5">
+                    Search range: <strong className="text-white">{location.rangeKm === 0 ? 'All km' : `${location.rangeKm} km`}</strong> around {location.label}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="hidden md:flex -space-x-3 mr-2 animate-hg-float">
+                  <img
+                    src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=150&q=80"
+                    alt=""
+                    className="h-11 w-11 rounded-full object-cover border-2 border-white shadow-lg"
+                  />
+                  <img
+                    src="https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=150&q=80"
+                    alt=""
+                    className="h-11 w-11 rounded-full object-cover border-2 border-white shadow-lg"
+                  />
+                  <img
+                    src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=150&q=80"
+                    alt=""
+                    className="h-11 w-11 rounded-full object-cover border-2 border-white shadow-lg"
+                  />
+                </div>
+                <Link
+                  to="/"
+                  className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 transition active:scale-95"
+                >
+                  Explore Nearby Menu
+                </Link>
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-[#F97316] text-white p-5 shadow-md shadow-orange-500/20">
-              <p className="text-xs font-semibold opacity-90">Total Orders</p>
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F97316] to-orange-600 text-white p-5 shadow-lg shadow-orange-500/20 hg-card-hover">
+              <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
+              <p className="text-xs font-bold uppercase tracking-wide opacity-90">Total Orders</p>
               <p className="mt-2 text-4xl font-extrabold">{orders.length}</p>
             </div>
-            <div className="rounded-2xl bg-orange-500 text-white p-5 shadow-md shadow-orange-500/15">
-              <p className="text-xs font-semibold opacity-90">Active / Pending</p>
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white p-5 shadow-lg shadow-amber-500/20 hg-card-hover">
+              <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
+              <p className="text-xs font-bold uppercase tracking-wide opacity-90">Active / Pending</p>
               <p className="mt-2 text-4xl font-extrabold">{pendingCount}</p>
             </div>
-            <div className="rounded-2xl bg-emerald-500 text-white p-5 shadow-md shadow-emerald-500/15">
-              <p className="text-xs font-semibold opacity-90">Delivered / Completed</p>
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 shadow-lg shadow-emerald-500/20 hg-card-hover">
+              <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
+              <p className="text-xs font-bold uppercase tracking-wide opacity-90">Delivered / Completed</p>
               <p className="mt-2 text-4xl font-extrabold">{completedCount}</p>
             </div>
           </div>
@@ -331,11 +394,23 @@ export function CustomerDashboardPage() {
             {loading ? (
               <p className="text-xs text-zinc-500">Loading your orders...</p>
             ) : orders.length === 0 ? (
-              <div className="py-8 text-center">
-                <p className="text-sm font-bold text-zinc-800">No orders yet</p>
+              <div className="py-8 text-center space-y-3">
+                <div className="flex justify-center -space-x-2 animate-hg-float">
+                  <img
+                    src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=160&q=80"
+                    alt=""
+                    className="h-14 w-14 rounded-2xl object-cover border-2 border-white shadow-md -rotate-6"
+                  />
+                  <img
+                    src="https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=160&q=80"
+                    alt=""
+                    className="h-14 w-14 rounded-2xl object-cover border-2 border-white shadow-md rotate-6"
+                  />
+                </div>
+                <p className="text-sm font-extrabold text-zinc-900">No orders yet — let&apos;s fix that!</p>
                 <Link
                   to="/"
-                  className="mt-3 inline-block rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white"
+                  className="inline-block rounded-xl bg-[#F97316] hover:bg-orange-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-500/20"
                 >
                   Browse Nearby Stores
                 </Link>

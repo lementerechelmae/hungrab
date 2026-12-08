@@ -36,8 +36,11 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#141416] p-4">
-      <div className="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-8 shadow-2xl text-white">
+    <div className="min-h-screen flex items-center justify-center bg-[#0D0D10] p-4 relative overflow-hidden">
+      <div className="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-[#F97316]/20 blur-[120px] animate-hg-float" />
+      <div className="pointer-events-none absolute -bottom-24 right-1/4 h-72 w-72 rounded-full bg-amber-500/15 blur-[120px] animate-hg-float-delayed" />
+
+      <div className="relative z-10 w-full max-w-md rounded-3xl bg-zinc-900/90 backdrop-blur-xl border border-zinc-700/70 p-8 shadow-2xl text-white animate-hg-pop">
         <div className="flex flex-col items-center text-center">
           <HunGrabLogo variant="dark-bg" size="lg" />
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 px-3 py-1 text-xs font-bold text-[#FB923C]">

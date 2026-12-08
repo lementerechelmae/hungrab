@@ -44,17 +44,19 @@ export function DashboardLayout({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#18181B] text-white w-64">
-      <div className="p-5 border-b border-white/10">
+    <div className="flex h-full flex-col bg-gradient-to-b from-[#141417] via-[#18181B] to-[#111113] text-white w-64 relative overflow-hidden">
+      <div className="pointer-events-none absolute -top-24 -left-16 h-48 w-48 rounded-full bg-[#F97316]/15 blur-3xl" />
+      <div className="p-5 border-b border-white/10 relative z-10">
         <HunGrabLogo variant="dark-bg" size="md" />
         <div className="mt-4">
-          <span className="inline-flex items-center rounded-lg bg-[#F97316]/20 border border-[#F97316]/40 px-2.5 py-1 text-xs font-bold text-[#FB923C]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F97316]/25 to-amber-500/20 border border-[#F97316]/40 px-3 py-1 text-[11px] font-extrabold tracking-wide text-[#FB923C]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F97316] animate-pulse" />
             {roleBadge}
           </span>
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+      <nav className="flex-1 overflow-y-auto p-3 space-y-1 relative z-10">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           return (
@@ -65,10 +67,10 @@ export function DashboardLayout({
                 onTabChange(item.id);
                 setSidebarOpen(false);
               }}
-              className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
+              className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 isActive
-                  ? 'bg-[#F97316] text-white shadow-md shadow-orange-500/20'
-                  : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                  ? 'bg-gradient-to-r from-[#F97316] to-orange-500 text-white shadow-lg shadow-orange-500/30 translate-x-1'
+                  : 'text-zinc-300 hover:bg-white/10 hover:text-white hover:translate-x-1'
               }`}
             >
               <span className="flex items-center gap-3">

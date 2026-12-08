@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { useAuth } from '../../context/AuthContext';
@@ -52,16 +53,8 @@ export function LoginPage() {
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4 bg-[#18181B] relative overflow-hidden"
-      style={{
-        backgroundImage:
-          'linear-gradient(rgba(24,24,27,0.78), rgba(24,24,27,0.88)), url("https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80")',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
-      <div className="w-full max-w-md rounded-3xl bg-white p-7 sm:p-8 shadow-2xl border border-zinc-100">
+    <FloatingFoodBackdrop imageUrl="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80">
+      <div className="w-full max-w-md rounded-3xl bg-white/95 backdrop-blur-md p-7 sm:p-8 shadow-2xl border border-white/40">
         <div className="flex flex-col items-center text-center">
           <HunGrabLogo variant="light-bg" size="lg" />
           <h1 className="mt-4 text-2xl font-extrabold text-zinc-900">
@@ -97,15 +90,15 @@ export function LoginPage() {
             <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
               Email Address
             </label>
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+            <div className="relative group">
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-[#F97316] transition-colors z-10" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="juan@example.com"
-                className="w-full rounded-xl border border-zinc-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                className="w-full rounded-xl border border-zinc-300 bg-zinc-50/50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
@@ -127,15 +120,15 @@ export function LoginPage() {
                   Forgot password?
                 </button>
               </div>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <div className="relative group">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-[#F97316] transition-colors z-10" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full rounded-xl border border-zinc-300 pl-10 pr-10 py-2.5 text-sm focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  className="w-full rounded-xl border border-zinc-300 bg-zinc-50/50 focus:bg-white pl-10 pr-10 py-2.5 text-sm"
                 />
                 <button
                   type="button"
@@ -213,6 +206,6 @@ export function LoginPage() {
           </Link>
         </div>
       </div>
-    </div>
+    </FloatingFoodBackdrop>
   );
 }
