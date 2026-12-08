@@ -1,0 +1,1081 @@
+import {
+  CalendarClock,
+  Check,
+  Heart,
+  LayoutDashboard,
+  MapPin,
+  MessageSquare,
+  Plus,
+  Receipt,
+  Settings,
+  ShoppingBag,
+  Star,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { MapPinPicker } from '../../components/common/MapPinPicker';
+import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
+import { OrderReceiptModal } from '../../components/common/OrderReceiptModal';
+import { OrderStatusBadge } from '../../components/common/StatusBadge';
+import {
+  DashboardLayout,
+  type SidebarNavItem,
+} from '../../components/layout/DashboardLayout';
+import { useAuth } from '../../context/AuthContext';
+import { useLocationPreference } from '../../context/LocationContext';
+import { DEFAULT_MAP_CENTER, formatCurrency, formatTime12h, type LatLng } from '../../lib/geo';
+import { uploadImageToStorage } from '../../lib/storage';
+import { supabase } from '../../lib/supabase';
+import type {
+  Address,
+  Favorite,
+  Order,
+  Reservation,
+  Review,
+  Transaction,
+} from '../../types/database';
+
+export function CustomerDashboardPage() {
+  const { user, profile, refreshProfile } = useAuth();
+  const { location, setPinnedLocation, setRangeKm } = useLocationPreference();
+  const routerLoc = useLocation();
+  const justOrderedNumber = (routerLoc.state as { justOrderedNumber?: string } | null)
+    ?.justOrderedNumber;
+
+  const [activeTab, setActiveTab] = useState(justOrderedNumber ? 'orders' : 'overview');
+  const [loading, setLoading] = useState(true);
+
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [favorites, setFavorites] = useState<Favorite[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [chatOrder, setChatOrder] = useState<Order | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+
+  // Review Modal state
+  const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewProductId, setReviewProductId] = useState<string>('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+
+  // Address Form state
+  const [addrLabel, setAddrLabel] = useState('Home');
+  const [addrComplete, setAddrComplete] = useState('');
+  const [addrHouse, setAddrHouse] = useState('');
+  const [addrStreet, setAddrStreet] = useState('');
+  const [addrBarangay, setAddrBarangay] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrProvince, setAddrProvince] = useState('');
+  const [addrPostal, setAddrPostal] = useState('');
+  const [addrNotes, setAddrNotes] = useState('');
+  const [addrCoords, setAddrCoords] = useState<LatLng>(location.coords ?? DEFAULT_MAP_CENTER);
+  const [addrSaving, setAddrSaving] = useState(false);
+
+  // Profile Settings state
+  const [editName, setEditName] = useState(profile?.full_name ?? '');
+  const [editPhone, setEditPhone] = useState(profile?.mobile_number ?? '');
+  const [editRange, setEditRange] = useState(String(location.rangeKm || 10));
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile) {
+      setEditName(profile.full_name);
+      setEditPhone(profile.mobile_number ?? '');
+    }
+  }, [profile]);
+
+  const loadCustomerData = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const [
+        { data: ords },
+        { data: resvs },
+        { data: addrs },
+        { data: favs },
+        { data: revs },
+      ] = await Promise.all([
+        supabase
+          .from('orders')
+          .select(
+            '*, business:businesses(id, name, slug, logo_url, address_line, city_municipality), order_items(*), transaction:transactions(*), order_status_history(*)'
+          )
+          .eq('customer_id', user.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('reservations')
+          .select('*, business:businesses(id, name, slug, address_line)')
+          .eq('customer_id', user.id)
+          .order('reservation_date', { ascending: false }),
+        supabase
+          .from('addresses')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('is_default', { ascending: false }),
+        supabase
+          .from('favorites')
+          .select(
+            '*, business:businesses(id, name, slug, logo_url, city_municipality), product:products(id, name, base_price, availability_status, product_images(*), business:businesses(slug, name))'
+          )
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('reviews')
+          .select('*, business:businesses(id, name), product:products(id, name)')
+          .eq('customer_id', user.id)
+          .order('created_at', { ascending: false }),
+      ]);
+
+      if (ords) setOrders(ords as Order[]);
+      if (resvs) setReservations(resvs as Reservation[]);
+      if (addrs) setAddresses(addrs as Address[]);
+      if (favs) setFavorites(favs as Favorite[]);
+      if (revs) setReviews(revs as Review[]);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void loadCustomerData();
+  }, [loadCustomerData]);
+
+  // Real-time order updates for customer tracking
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase
+      .channel(`customer-orders:${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'orders',
+          filter: `customer_id=eq.${user.id}`,
+        },
+        () => {
+          void loadCustomerData();
+        }
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(ch);
+    };
+  }, [loadCustomerData, user]);
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !addrComplete.trim() || !addrBarangay.trim() || !addrCity.trim() || !addrProvince.trim()) {
+      return;
+    }
+    setAddrSaving(true);
+    try {
+      const { error } = await supabase.from('addresses').insert({
+        user_id: user.id,
+        label: addrLabel.trim() || 'Home',
+        complete_address: addrComplete.trim(),
+        house_building: addrHouse.trim() || null,
+        street: addrStreet.trim() || null,
+        barangay: addrBarangay.trim(),
+        city_municipality: addrCity.trim(),
+        province: addrProvince.trim(),
+        postal_code: addrPostal.trim() || null,
+        delivery_instructions: addrNotes.trim() || null,
+        latitude: addrCoords.lat,
+        longitude: addrCoords.lng,
+        is_default: addresses.length === 0,
+      });
+      if (!error) {
+        setAddrComplete('');
+        setAddrHouse('');
+        setAddrStreet('');
+        setAddrBarangay('');
+        setAddrCity('');
+        setAddrProvince('');
+        setAddrPostal('');
+        setAddrNotes('');
+        await loadCustomerData();
+        setFeedback('Delivery address saved!');
+      }
+    } finally {
+      setAddrSaving(false);
+    }
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !profile || !reviewOrder || !reviewComment.trim()) return;
+    setReviewSubmitting(true);
+    try {
+      const { error } = await supabase.from('reviews').insert({
+        order_id: reviewOrder.id,
+        customer_id: user.id,
+        reviewer_name: profile.full_name,
+        business_id: reviewOrder.business_id,
+        product_id: reviewProductId || null,
+        business_rating: reviewRating,
+        product_rating: reviewProductId ? reviewRating : null,
+        comment: reviewComment.trim(),
+      });
+      if (error) {
+        setFeedback(error.message);
+      } else {
+        setReviewOrder(null);
+        setReviewComment('');
+        await loadCustomerData();
+        setFeedback('Thank you! Your review has been published.');
+      }
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setProfileSaving(true);
+    try {
+      await supabase
+        .from('profiles')
+        .update({
+          full_name: editName.trim(),
+          mobile_number: editPhone.trim(),
+        })
+        .eq('id', user.id);
+      await setRangeKm(Number(editRange), true);
+      await refreshProfile();
+      setFeedback('Profile & preferences saved!');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const pendingCount = orders.filter((o) =>
+    ['pending', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(
+      o.order_status
+    )
+  ).length;
+  const completedCount = orders.filter((o) => o.order_status === 'completed').length;
+
+  const navItems: SidebarNavItem[] = [
+    { id: 'overview', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+    {
+      id: 'orders',
+      label: 'My Orders',
+      icon: <ShoppingBag className="h-4 w-4" />,
+      badge: pendingCount,
+    },
+    { id: 'reservations', label: 'Reservations', icon: <CalendarClock className="h-4 w-4" /> },
+    { id: 'addresses', label: 'Addresses', icon: <MapPin className="h-4 w-4" /> },
+    { id: 'favorites', label: 'Favorites', icon: <Heart className="h-4 w-4" /> },
+    { id: 'reviews', label: 'Reviews', icon: <Star className="h-4 w-4" /> },
+    { id: 'settings', label: 'Profile & Settings', icon: <Settings className="h-4 w-4" /> },
+  ];
+
+  const getProgressPercent = (status: string) => {
+    const steps: Record<string, number> = {
+      pending: 20,
+      confirmed: 40,
+      preparing: 65,
+      ready_for_pickup: 85,
+      out_for_delivery: 85,
+      completed: 100,
+    };
+    return steps[status] ?? 0;
+  };
+
+  return (
+    <DashboardLayout
+      roleBadge="Customer Portal"
+      title={`Hello, ${profile?.full_name ?? 'Customer'}!`}
+      subtitle="Track your active food & drink deliveries, pickups, reservations, and saved pins."
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      headerRight={
+        <Link
+          to="/"
+          className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-2 text-xs font-bold text-white"
+        >
+          Order Food
+        </Link>
+      }
+    >
+      {justOrderedNumber && (
+        <div className="mb-5 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3 text-emerald-900">
+          <Check className="h-5 w-5 text-emerald-600 shrink-0" />
+          <p className="text-xs sm:text-sm font-bold">
+            Order {justOrderedNumber} placed successfully! Track real-time updates below.
+          </p>
+        </div>
+      )}
+
+      {feedback && (
+        <div className="mb-5 rounded-2xl bg-orange-50 border border-orange-200 p-3 text-xs font-bold text-orange-900 flex justify-between">
+          <span>{feedback}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* OVERVIEW TAB matching UI Design */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-[#F97316] text-white p-5 shadow-md shadow-orange-500/20">
+              <p className="text-xs font-semibold opacity-90">Total Orders</p>
+              <p className="mt-2 text-4xl font-extrabold">{orders.length}</p>
+            </div>
+            <div className="rounded-2xl bg-orange-500 text-white p-5 shadow-md shadow-orange-500/15">
+              <p className="text-xs font-semibold opacity-90">Active / Pending</p>
+              <p className="mt-2 text-4xl font-extrabold">{pendingCount}</p>
+            </div>
+            <div className="rounded-2xl bg-emerald-500 text-white p-5 shadow-md shadow-emerald-500/15">
+              <p className="text-xs font-semibold opacity-90">Delivered / Completed</p>
+              <p className="mt-2 text-4xl font-extrabold">{completedCount}</p>
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-xs">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-extrabold text-zinc-900">Recent Orders</h2>
+              <button
+                type="button"
+                onClick={() => setActiveTab('orders')}
+                className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+              >
+                View All &rarr;
+              </button>
+            </div>
+
+            {loading ? (
+              <p className="text-xs text-zinc-500">Loading your orders...</p>
+            ) : orders.length === 0 ? (
+              <div className="py-8 text-center">
+                <p className="text-sm font-bold text-zinc-800">No orders yet</p>
+                <Link
+                  to="/"
+                  className="mt-3 inline-block rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white"
+                >
+                  Browse Nearby Stores
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {orders.slice(0, 5).map((o) => {
+                  const firstImg =
+                    o.order_items?.[0]?.product_image_snapshot ||
+                    o.business?.logo_url ||
+                    'https://placehold.co/80x80?text=Order';
+                  return (
+                    <div
+                      key={o.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-100 bg-zinc-50 p-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={firstImg}
+                          alt=""
+                          className="h-14 w-14 rounded-xl object-cover border border-zinc-200 bg-white"
+                        />
+                        <div>
+                          <p className="text-sm font-extrabold text-zinc-900">
+                            {o.order_items?.[0]?.product_name_snapshot || o.business?.name}
+                            {(o.order_items?.length ?? 0) > 1 &&
+                              ` + ${(o.order_items?.length ?? 1) - 1} more`}
+                          </p>
+                          <p className="text-xs text-zinc-500">
+                            {o.business?.name} • {o.order_number}
+                          </p>
+                          <div className="mt-1 flex items-center gap-2">
+                            <span className="text-xs font-extrabold text-zinc-900">
+                              {formatCurrency(o.total_amount)}
+                            </span>
+                            <OrderStatusBadge status={o.order_status} />
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-xs text-zinc-400">
+                        {new Date(o.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MY ORDERS TAB */}
+      {activeTab === 'orders' && (
+        <div className="space-y-4">
+          {orders.length === 0 ? (
+            <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+              You haven&apos;t placed any orders yet.
+            </div>
+          ) : (
+            orders.map((order) => {
+              const tx = Array.isArray(order.transaction)
+                ? order.transaction[0]
+                : (order.transaction as Transaction | undefined);
+              const pct = getProgressPercent(order.order_status);
+
+              return (
+                <div
+                  key={order.id}
+                  className="rounded-3xl bg-white border border-zinc-200 p-5 shadow-xs space-y-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-extrabold text-zinc-900">
+                          {order.order_number}
+                        </span>
+                        <OrderStatusBadge status={order.order_status} />
+                        <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-zinc-700">
+                          {order.order_type}
+                        </span>
+                        <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-[#F97316]">
+                          {order.schedule_mode === 'scheduled' && order.scheduled_for
+                            ? `Scheduled: ${new Date(order.scheduled_for).toLocaleString()}`
+                            : 'Right Away'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500 mt-1">
+                        Store: <strong className="text-zinc-800">{order.business?.name}</strong> •{' '}
+                        {new Date(order.created_at).toLocaleString()}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-lg font-extrabold text-[#F97316]">
+                        {formatCurrency(order.total_amount)}
+                      </p>
+                      <OrderStatusBadge status={tx?.payment_status ?? 'unpaid'} />
+                    </div>
+                  </div>
+
+                  {/* Progress Bar */}
+                  {!['cancelled', 'rejected'].includes(order.order_status) && (
+                    <div>
+                      <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#F97316] transition-all duration-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="mt-1 flex justify-between text-[10px] font-semibold text-zinc-400">
+                        <span>Pending</span>
+                        <span>Confirmed</span>
+                        <span>Preparing</span>
+                        <span>
+                          {order.order_type === 'pickup' ? 'Ready' : 'On the Way'}
+                        </span>
+                        <span>Completed</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Expected Food / Drink Items */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {(order.order_items ?? []).map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-100 p-2"
+                      >
+                        <img
+                          src={
+                            item.product_image_snapshot ||
+                            'https://placehold.co/80x80?text=Food'
+                          }
+                          alt={item.product_name_snapshot}
+                          className="h-12 w-12 rounded-lg object-cover border border-zinc-200"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-zinc-900 truncate">
+                            {item.quantity}× {item.product_name_snapshot}
+                          </p>
+                          <p className="text-[11px] text-zinc-500">
+                            {formatCurrency(item.line_total)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {order.customer_reference_image_url && (
+                    <div className="flex items-center gap-3 text-xs bg-zinc-50 p-2.5 rounded-xl border border-zinc-200">
+                      <img
+                        src={order.customer_reference_image_url}
+                        alt="Uploaded reference"
+                        className="h-12 w-12 rounded-lg object-cover"
+                      />
+                      <span className="text-zinc-600 font-medium">
+                        Your uploaded delivery/reference photo attached for seller
+                      </span>
+                    </div>
+                  )}
+
+                  {order.rejection_reason && (
+                    <p className="text-xs text-red-600 bg-red-50 rounded-xl p-2.5">
+                      <strong>Seller Rejection Reason:</strong> {order.rejection_reason}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setReceiptOrder(order)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                      >
+                        <Receipt className="h-3.5 w-3.5" /> Receipt
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChatOrder(order)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" /> Chat Seller
+                      </button>
+                    </div>
+
+                    <div className="flex gap-2">
+                      {['pending', 'confirmed'].includes(order.order_status) && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelTarget(order)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-red-50 border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer"
+                        >
+                          <XCircle className="h-3.5 w-3.5" /> Cancel Order
+                        </button>
+                      )}
+                      {order.order_status === 'completed' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReviewOrder(order);
+                            setReviewProductId(order.order_items?.[0]?.product_id ?? '');
+                          }}
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#F97316] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-orange-600 cursor-pointer"
+                        >
+                          <Star className="h-3.5 w-3.5" /> Leave Review
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* RESERVATIONS TAB */}
+      {activeTab === 'reservations' && (
+        <div className="rounded-3xl bg-white border border-zinc-200 p-6">
+          <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+            Dine-In Reservations
+          </h2>
+          {reservations.length === 0 ? (
+            <p className="text-sm text-zinc-500 text-center py-8">
+              No reservations booked yet.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {reservations.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 p-4"
+                >
+                  <div>
+                    <p className="text-sm font-extrabold text-zinc-900">
+                      {r.business?.name}
+                    </p>
+                    <p className="text-xs text-zinc-600">
+                      {r.reservation_date} at {formatTime12h(r.reservation_time)} •{' '}
+                      <strong>{r.guest_count} guests</strong> ({r.schedule_mode.replace('_', ' ')})
+                    </p>
+                    {r.special_requests && (
+                      <p className="text-xs text-zinc-500 mt-0.5">
+                        Note: {r.special_requests}
+                      </p>
+                    )}
+                  </div>
+                  <OrderStatusBadge status={r.reservation_status} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ADDRESSES TAB */}
+      {activeTab === 'addresses' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSaveAddress}
+            className="lg:col-span-7 rounded-3xl bg-white border border-zinc-200 p-5 sm:p-6 space-y-3"
+          >
+            <h2 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+              <Plus className="h-4 w-4 text-[#F97316]" /> Add Delivery Address &amp; Map Pin
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={addrLabel}
+                onChange={(e) => setAddrLabel(e.target.value)}
+                placeholder="Label (Home, Office)"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={addrHouse}
+                onChange={(e) => setAddrHouse(e.target.value)}
+                placeholder="House # / Building"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={addrStreet}
+                onChange={(e) => setAddrStreet(e.target.value)}
+                placeholder="Street"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={addrBarangay}
+                onChange={(e) => setAddrBarangay(e.target.value)}
+                placeholder="Barangay *"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={addrCity}
+                onChange={(e) => setAddrCity(e.target.value)}
+                placeholder="City / Municipality *"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                required
+                value={addrProvince}
+                onChange={(e) => setAddrProvince(e.target.value)}
+                placeholder="Province *"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={addrPostal}
+                onChange={(e) => setAddrPostal(e.target.value)}
+                placeholder="Postal Code"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={addrNotes}
+                onChange={(e) => setAddrNotes(e.target.value)}
+                placeholder="Delivery Instructions (Landmark)"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <input
+              type="text"
+              required
+              value={addrComplete}
+              onChange={(e) => setAddrComplete(e.target.value)}
+              placeholder="Complete Address Summary *"
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+            />
+            <MapPinPicker
+              value={addrCoords}
+              pinLabel={addrLabel || 'Delivery Pin'}
+              heightClass="h-52"
+              onChange={(c, resolved) => {
+                setAddrCoords(c);
+                if (resolved && !addrComplete) setAddrComplete(resolved);
+              }}
+            />
+            <button
+              type="submit"
+              disabled={addrSaving}
+              className="w-full rounded-xl bg-[#F97316] py-2.5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer"
+            >
+              {addrSaving ? 'Saving Address...' : 'Save Address'}
+            </button>
+          </form>
+
+          <div className="lg:col-span-5 space-y-3">
+            <h2 className="text-base font-extrabold text-zinc-900">
+              Saved Addresses ({addresses.length})
+            </h2>
+            {addresses.length === 0 ? (
+              <div className="rounded-2xl bg-white border border-zinc-200 p-6 text-xs text-zinc-500">
+                No saved addresses yet. Pin one on the left!
+              </div>
+            ) : (
+              addresses.map((a) => (
+                <div
+                  key={a.id}
+                  className="rounded-2xl bg-white border border-zinc-200 p-4 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
+                      {a.label}
+                      {a.is_default && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-700">
+                          Default
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await supabase.from('addresses').delete().eq('id', a.id);
+                        await loadCustomerData();
+                      }}
+                      className="text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <p className="text-xs text-zinc-600">{a.complete_address}</p>
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await setPinnedLocation(
+                          { lat: a.latitude, lng: a.longitude },
+                          a.label,
+                          true
+                        );
+                        setFeedback(`Marketplace location switched to "${a.label}"`);
+                      }}
+                      className="text-[11px] font-bold text-[#F97316] hover:underline cursor-pointer"
+                    >
+                      Use for Nearby Search
+                    </button>
+                    {!a.is_default && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await supabase
+                            .from('addresses')
+                            .update({ is_default: false })
+                            .eq('user_id', user!.id);
+                          await supabase
+                            .from('addresses')
+                            .update({ is_default: true })
+                            .eq('id', a.id);
+                          await loadCustomerData();
+                        }}
+                        className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-800 cursor-pointer"
+                      >
+                        Set Default
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* FAVORITES TAB */}
+      {activeTab === 'favorites' && (
+        <div className="rounded-3xl bg-white border border-zinc-200 p-6">
+          <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+            Saved Favorites ({favorites.length})
+          </h2>
+          {favorites.length === 0 ? (
+            <p className="text-sm text-zinc-500 text-center py-8">
+              Click the heart icon on products or stores to save them here.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {favorites.map((fav) => (
+                <div
+                  key={fav.id}
+                  className="rounded-2xl border border-zinc-200 p-3 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={
+                        fav.product?.product_images?.[0]?.image_url ||
+                        fav.business?.logo_url ||
+                        'https://placehold.co/80x80?text=Fav'
+                      }
+                      alt=""
+                      className="h-12 w-12 rounded-xl object-cover shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-zinc-900 truncate">
+                        {fav.product?.name ?? fav.business?.name}
+                      </p>
+                      <p className="text-[11px] text-zinc-500">
+                        {fav.product
+                          ? formatCurrency(fav.product.base_price)
+                          : fav.business?.city_municipality}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await supabase.from('favorites').delete().eq('id', fav.id);
+                      await loadCustomerData();
+                    }}
+                    className="text-red-500 hover:text-red-700 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* REVIEWS TAB */}
+      {activeTab === 'reviews' && (
+        <div className="rounded-3xl bg-white border border-zinc-200 p-6 space-y-3">
+          <h2 className="text-base font-extrabold text-zinc-900">
+            My Submitted Reviews ({reviews.length})
+          </h2>
+          {reviews.length === 0 ? (
+            <p className="text-sm text-zinc-500">
+              Complete an order in &ldquo;My Orders&rdquo; to submit a rating and review!
+            </p>
+          ) : (
+            reviews.map((rev) => (
+              <div
+                key={rev.id}
+                className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4"
+              >
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-extrabold text-zinc-900">
+                    {rev.business?.name}{' '}
+                    {rev.product?.name && `• ${rev.product.name}`}
+                  </span>
+                  <span className="text-xs font-bold text-amber-600 flex items-center gap-1">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {rev.business_rating}/5
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-700 mt-1">{rev.comment}</p>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* PROFILE & SETTINGS TAB */}
+      {activeTab === 'settings' && (
+        <form
+          onSubmit={handleUpdateProfile}
+          className="rounded-3xl bg-white border border-zinc-200 p-6 max-w-xl space-y-4"
+        >
+          <h2 className="text-base font-extrabold text-zinc-900">
+            Account &amp; Distance Range Settings
+          </h2>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              Complete Name
+            </label>
+            <input
+              type="text"
+              required
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              Mobile Number
+            </label>
+            <input
+              type="tel"
+              value={editPhone}
+              onChange={(e) => setEditPhone(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              Preferred Marketplace Range (km)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={editRange}
+              onChange={(e) => setEditRange(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              Upload Profile Photo
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f && user) {
+                  const up = await uploadImageToStorage('avatars', user.id, f);
+                  await supabase
+                    .from('profiles')
+                    .update({ avatar_url: up.publicUrl })
+                    .eq('id', user.id);
+                  await refreshProfile();
+                  setFeedback('Avatar updated!');
+                }
+              }}
+              className="text-xs"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={profileSaving}
+            className="rounded-xl bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer"
+          >
+            {profileSaving ? 'Saving...' : 'Save Settings'}
+          </button>
+        </form>
+      )}
+
+      {/* Modals & Drawers */}
+      <OrderReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />
+      <OrderMessagesDrawer
+        orderId={chatOrder?.id ?? null}
+        orderNumber={chatOrder?.order_number}
+        onClose={() => setChatOrder(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancel This Order?"
+        description={`Are you sure you want to cancel ${cancelTarget?.order_number}? Stock will be restored automatically.`}
+        confirmLabel="Cancel Order"
+        requireReason
+        reasonPlaceholder="Optional reason..."
+        onCancel={() => setCancelTarget(null)}
+        onConfirm={async (reason) => {
+          if (!cancelTarget) return;
+          await supabase.rpc('update_order_status_secure', {
+            p_order_id: cancelTarget.id,
+            p_new_status: 'cancelled',
+            p_reason: reason ?? 'Cancelled by customer',
+          });
+          setCancelTarget(null);
+          await loadCustomerData();
+        }}
+      />
+
+      {reviewOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <form
+            onSubmit={handleSubmitReview}
+            className="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="text-lg font-extrabold text-zinc-900">
+              Rate {reviewOrder.business?.name}
+            </h3>
+            {(reviewOrder.order_items?.length ?? 0) > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  Product Reviewed
+                </label>
+                <select
+                  value={reviewProductId}
+                  onChange={(e) => setReviewProductId(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
+                >
+                  <option value="">General Store Review</option>
+                  {reviewOrder.order_items?.map(
+                    (i) =>
+                      i.product_id && (
+                        <option key={i.id} value={i.product_id}>
+                          {i.product_name_snapshot}
+                        </option>
+                      )
+                  )}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                Rating (1–5 Stars)
+              </label>
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setReviewRating(star)}
+                    className="p-1 cursor-pointer"
+                  >
+                    <Star
+                      className={`h-6 w-6 ${
+                        star <= reviewRating
+                          ? 'fill-amber-400 text-amber-400'
+                          : 'text-zinc-300'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <textarea
+              required
+              rows={3}
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder="Share your feedback on the food, drinks, and service..."
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReviewOrder(null)}
+                className="rounded-xl border border-zinc-300 px-4 py-2 text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={reviewSubmitting}
+                className="rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              >
+                {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </DashboardLayout>
+  );
+}
