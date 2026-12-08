@@ -1,0 +1,1302 @@
+import {
+  BarChart3,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+  Download,
+  Edit3,
+  LayoutDashboard,
+  MapPin,
+  MessageSquare,
+  Package,
+  Plus,
+  Search,
+  Store,
+  Tag,
+  Trash2,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
+import {
+  OrderStatusBadge,
+  ProductStatusBadge,
+  StoreStatusBadge,
+} from '../../components/common/StatusBadge';
+import {
+  DashboardLayout,
+  type SidebarNavItem,
+} from '../../components/layout/DashboardLayout';
+import { ProductEditorModal } from '../../components/seller/ProductEditorModal';
+import { SellerOnboardingForm } from '../../components/seller/SellerOnboardingForm';
+import { useAuth } from '../../context/AuthContext';
+import { downloadCsvReport } from '../../lib/csv';
+import {
+  evaluateStoreOpenStatus,
+  formatCurrency,
+  formatDistanceLabel,
+  formatTime12h,
+} from '../../lib/geo';
+import { supabase } from '../../lib/supabase';
+import type {
+  Business,
+  Category,
+  Order,
+  Product,
+  ProductAvailability,
+  Promotion,
+  Reservation,
+  SellerDashboardSummary,
+  Transaction,
+} from '../../types/database';
+
+export function SellerDashboardPage() {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('overview');
+  const [loading, setLoading] = useState(true);
+
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [summary, setSummary] = useState<SellerDashboardSummary | null>(null);
+
+  const [productModalOpen, setProductModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<Product | null>(null);
+  const [rejectOrderTarget, setRejectOrderTarget] = useState<Order | null>(null);
+  const [chatOrder, setChatOrder] = useState<Order | null>(null);
+
+  const [productSearch, setProductSearch] = useState('');
+  const [productStatusFilter, setProductStatusFilter] = useState<string>('ALL');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('ALL');
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // Promo form state
+  const [promoCode, setPromoCode] = useState('');
+  const [promoTitle, setPromoTitle] = useState('');
+  const [promoType, setPromoType] = useState<'percentage' | 'fixed'>('percentage');
+  const [promoValue, setPromoValue] = useState('10');
+  const [promoMinOrder, setPromoMinOrder] = useState('100');
+
+  const loadSellerData = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      const [{ data: cats }, { data: biz }] = await Promise.all([
+        supabase
+          .from('categories')
+          .select('*')
+          .eq('is_archived', false)
+          .order('display_order'),
+        supabase
+          .from('businesses')
+          .select('*, business_categories(category:categories(*))')
+          .eq('owner_id', user.id)
+          .maybeSingle(),
+      ]);
+
+      if (cats) setCategories(cats as Category[]);
+      const myBiz = biz as Business | null;
+      setBusiness(myBiz);
+
+      if (!myBiz) {
+        setLoading(false);
+        return;
+      }
+
+      const [
+        { data: prods },
+        { data: ords },
+        { data: resvs },
+        { data: promos },
+        { data: sumRow },
+      ] = await Promise.all([
+        supabase
+          .from('products')
+          .select(
+            '*, product_images(*), product_variations(*), product_categories(category:categories(*))'
+          )
+          .eq('business_id', myBiz.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('orders')
+          .select(
+            '*, customer:profiles!orders_customer_id_fkey(id, full_name, mobile_number, email), order_items(*), transaction:transactions(*), reservation:reservations(*)'
+          )
+          .eq('business_id', myBiz.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('reservations')
+          .select('*, customer:profiles!reservations_customer_id_fkey(id, full_name, mobile_number, email)')
+          .eq('business_id', myBiz.id)
+          .order('reservation_date', { ascending: true }),
+        supabase
+          .from('promotions')
+          .select('*')
+          .eq('business_id', myBiz.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('seller_dashboard_summary')
+          .select('*')
+          .eq('business_id', myBiz.id)
+          .maybeSingle(),
+      ]);
+
+      if (prods) setProducts(prods as Product[]);
+      if (ords) setOrders(ords as Order[]);
+      if (resvs) setReservations(resvs as Reservation[]);
+      if (promos) setPromotions(promos as Promotion[]);
+      if (sumRow) setSummary(sumRow as SellerDashboardSummary);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void loadSellerData();
+  }, [loadSellerData]);
+
+  // Real-time incoming orders subscription
+  useEffect(() => {
+    if (!business) return;
+    const ch = supabase
+      .channel(`seller-orders:${business.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'orders',
+          filter: `business_id=eq.${business.id}`,
+        },
+        () => {
+          void loadSellerData();
+        }
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(ch);
+    };
+  }, [business, loadSellerData]);
+
+  const toggleStoreOpen = async (nextStatus: 'open' | 'closed' | 'temporarily_hidden') => {
+    if (!business) return;
+    setActionError(null);
+    const { error } = await supabase
+      .from('businesses')
+      .update({
+        store_status: nextStatus,
+        manual_override_closed: nextStatus === 'closed',
+      })
+      .eq('id', business.id);
+    if (error) setActionError(error.message);
+    else await loadSellerData();
+  };
+
+  const quickUpdateAvailability = async (
+    product: Product,
+    nextStatus: ProductAvailability
+  ) => {
+    setActionError(null);
+    const { error } = await supabase
+      .from('products')
+      .update({ availability_status: nextStatus })
+      .eq('id', product.id);
+    if (error) setActionError(error.message);
+    else await loadSellerData();
+  };
+
+  const handleOrderStatusChange = async (
+    order: Order,
+    nextStatus: string,
+    reason?: string
+  ) => {
+    setActionError(null);
+    const { error } = await supabase.rpc('update_order_status_secure', {
+      p_order_id: order.id,
+      p_new_status: nextStatus,
+      p_reason: reason ?? null,
+    });
+    if (error) setActionError(error.message);
+    else await loadSellerData();
+  };
+
+  const handleConfirmCashPaid = async (orderId: string) => {
+    setActionError(null);
+    const { error } = await supabase.rpc('confirm_cash_payment_secure', {
+      p_order_id: orderId,
+      p_payment_status: 'paid',
+      p_notes: 'Cash received by seller',
+    });
+    if (error) setActionError(error.message);
+    else await loadSellerData();
+  };
+
+  const handleCreatePromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!business || !user || !promoCode.trim() || !promoTitle.trim()) return;
+    setActionError(null);
+    const { error } = await supabase.from('promotions').insert({
+      business_id: business.id,
+      code: promoCode.trim().toUpperCase(),
+      title: promoTitle.trim(),
+      discount_type: promoType,
+      discount_value: Number(promoValue || 10),
+      min_order_amount: Number(promoMinOrder || 0),
+      created_by: user.id,
+    });
+    if (error) setActionError(error.message);
+    else {
+      setPromoCode('');
+      setPromoTitle('');
+      await loadSellerData();
+    }
+  };
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      const matchesStatus =
+        productStatusFilter === 'ALL' || p.availability_status === productStatusFilter;
+      const q = productSearch.toLowerCase();
+      const matchesSearch =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [products, productSearch, productStatusFilter]);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter(
+      (o) => orderStatusFilter === 'ALL' || o.order_status === orderStatusFilter
+    );
+  }, [orders, orderStatusFilter]);
+
+  const salesMetrics = useMemo(() => {
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+    const weekAgo = new Date(now.getTime() - 7 * 86400000);
+    const monthPrefix = todayStr.slice(0, 7);
+
+    let daily = 0;
+    let weekly = 0;
+    let monthly = 0;
+    for (const o of orders) {
+      if (o.order_status === 'cancelled' || o.order_status === 'rejected') continue;
+      const tx = Array.isArray(o.transaction) ? o.transaction[0] : o.transaction;
+      if (tx?.payment_status !== 'paid' && o.order_status !== 'completed') continue;
+      const amt = Number(o.total_amount);
+      if (o.created_at.slice(0, 10) === todayStr) daily += amt;
+      if (new Date(o.created_at) >= weekAgo) weekly += amt;
+      if (o.created_at.startsWith(monthPrefix)) monthly += amt;
+    }
+    const bestSellers = [...products]
+      .sort((a, b) => b.total_sold - a.total_sold)
+      .slice(0, 5);
+    return { daily, weekly, monthly, bestSellers };
+  }, [orders, products]);
+
+  const pendingOrdersCount = orders.filter((o) => o.order_status === 'pending').length;
+
+  const navItems: SidebarNavItem[] = [
+    { id: 'overview', label: 'Seller Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: 'products', label: 'My Products', icon: <Package className="h-4 w-4" /> },
+    {
+      id: 'orders',
+      label: 'Orders',
+      icon: <ClipboardList className="h-4 w-4" />,
+      badge: pendingOrdersCount,
+    },
+    { id: 'reservations', label: 'Reservations', icon: <CalendarClock className="h-4 w-4" /> },
+    { id: 'reports', label: 'Sales & Reports', icon: <BarChart3 className="h-4 w-4" /> },
+    { id: 'promotions', label: 'Promotions', icon: <Tag className="h-4 w-4" /> },
+    { id: 'business', label: 'Business Info', icon: <Store className="h-4 w-4" /> },
+  ];
+
+  const getPrimaryImage = (p: Product) => {
+    const imgs = [...(p.product_images ?? [])].sort(
+      (a, b) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order
+    );
+    return imgs[0]?.image_url || 'https://placehold.co/400x300?text=No+Image';
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F8]">
+        <div className="h-10 w-10 rounded-full border-4 border-[#F97316] border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
+  // If seller hasn't registered a business yet, show Seller Registration form
+  if (!business) {
+    return (
+      <DashboardLayout
+        roleBadge="Seller Onboarding"
+        title="Seller Registration"
+        subtitle="Submit your business profile and store location pin for administrator approval"
+        navItems={[{ id: 'business', label: 'Register Store', icon: <Store className="h-4 w-4" /> }]}
+        activeTab="business"
+        onTabChange={() => {}}
+      >
+        <SellerOnboardingForm categories={categories} onSaved={loadSellerData} />
+      </DashboardLayout>
+    );
+  }
+
+  const storeScheduleEval = evaluateStoreOpenStatus(business);
+
+  return (
+    <DashboardLayout
+      roleBadge="Seller Portal"
+      title={`Welcome, ${business.name}!`}
+      subtitle={`${business.address_line}, ${business.city_municipality} • ${formatTime12h(business.opening_time)} - ${formatTime12h(business.closing_time)}`}
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      headerRight={
+        business.approval_status === 'approved' && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingProduct(null);
+              setProductModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Add Product
+          </button>
+        )
+      }
+    >
+      {/* Approval Status & Store Availability Banner */}
+      <div className="mb-6 rounded-2xl bg-white border border-zinc-200 p-4 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <OrderStatusBadge status={business.approval_status} />
+          <StoreStatusBadge
+            status={business.store_status}
+            isOpenNow={storeScheduleEval.isOpen}
+          />
+          <span className="text-xs text-zinc-600 font-medium">
+            {business.approval_status === 'pending' &&
+              'Your application is pending administrator approval. Products can be added once approved.'}
+            {business.approval_status === 'rejected' &&
+              `Application rejected${business.rejection_reason ? `: "${business.rejection_reason}"` : '.'} Update your info in Business Info.`}
+            {business.approval_status === 'suspended' &&
+              `Store suspended by administrator${business.rejection_reason ? `: "${business.rejection_reason}"` : '.'}`}
+            {business.approval_status === 'approved' &&
+              (storeScheduleEval.isOpen
+                ? 'Your business is visible and accepting customer orders.'
+                : `Store currently not accepting immediate orders (${storeScheduleEval.reason}).`)}
+          </span>
+        </div>
+
+        {business.approval_status === 'approved' &&
+          business.store_status !== 'suspended' && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleStoreOpen('open')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                  business.store_status === 'open'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                }`}
+              >
+                Set Open
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleStoreOpen('closed')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                  business.store_status === 'closed'
+                    ? 'bg-zinc-900 text-white'
+                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                }`}
+              >
+                Close Store
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleStoreOpen('temporarily_hidden')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                  business.store_status === 'temporarily_hidden'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
+                }`}
+              >
+                Hide Temporarily
+              </button>
+            </div>
+          )}
+      </div>
+
+      {actionError && (
+        <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-red-700">
+          {actionError}
+        </div>
+      )}
+
+      {/* OVERVIEW TAB */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* 3 Highlight KPI Cards matching UI Design */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5">
+              <p className="text-xs font-semibold text-emerald-800">Total Sales</p>
+              <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                {formatCurrency(summary?.total_sales ?? 0)}
+              </p>
+              <p className="mt-1 text-xs text-emerald-700">
+                {summary?.completed_orders ?? 0} completed orders
+              </p>
+            </div>
+            <div className="rounded-2xl bg-orange-50 border border-orange-200 p-5">
+              <p className="text-xs font-semibold text-orange-800">Total Orders</p>
+              <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                {summary?.total_orders ?? orders.length}
+              </p>
+              <p className="mt-1 text-xs text-orange-700">
+                {summary?.pending_orders ?? pendingOrdersCount} pending action
+              </p>
+            </div>
+            <div className="rounded-2xl bg-zinc-100 border border-zinc-200 p-5">
+              <p className="text-xs font-semibold text-zinc-700">Menu Products</p>
+              <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                {summary?.total_products ?? products.length}
+              </p>
+              <p className="mt-1 text-xs text-zinc-600">
+                {summary?.available_products ?? 0} available •{' '}
+                {summary?.sold_out_products ?? 0} sold out
+              </p>
+            </div>
+          </div>
+
+          {/* Secondary Status Row */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+              <span className="text-[11px] font-semibold text-zinc-500">Available Items</span>
+              <p className="text-xl font-extrabold text-emerald-600 mt-1">
+                {summary?.available_products ?? 0}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+              <span className="text-[11px] font-semibold text-zinc-500">Unavailable</span>
+              <p className="text-xl font-extrabold text-amber-600 mt-1">
+                {summary?.unavailable_products ?? 0}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+              <span className="text-[11px] font-semibold text-zinc-500">Sold Out</span>
+              <p className="text-xl font-extrabold text-red-600 mt-1">
+                {summary?.sold_out_products ?? 0}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+              <span className="text-[11px] font-semibold text-zinc-500">Active Reservations</span>
+              <p className="text-xl font-extrabold text-[#F97316] mt-1">
+                {summary?.active_reservations ?? 0}
+              </p>
+            </div>
+          </div>
+
+          {/* Your Products Preview */}
+          <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-xs">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-extrabold text-zinc-900">Your Products</h2>
+              <button
+                type="button"
+                onClick={() => setActiveTab('products')}
+                className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+              >
+                View All &rarr;
+              </button>
+            </div>
+
+            {products.length === 0 ? (
+              <div className="text-center py-8 text-sm text-zinc-500">
+                No menu products added yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {products.slice(0, 4).map((p) => (
+                  <div
+                    key={p.id}
+                    className="rounded-2xl border border-zinc-200 p-3 hover:shadow-md transition bg-white"
+                  >
+                    <img
+                      src={getPrimaryImage(p)}
+                      alt={p.name}
+                      className="h-32 w-full rounded-xl object-cover bg-zinc-100"
+                    />
+                    <h3 className="mt-2.5 text-sm font-bold text-zinc-900 truncate">
+                      {p.name}
+                    </h3>
+                    <div className="mt-1 flex items-center justify-between">
+                      <span className="text-sm font-extrabold text-[#F97316]">
+                        {formatCurrency(p.base_price)}
+                      </span>
+                      <ProductStatusBadge status={p.availability_status} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MY PRODUCTS TAB */}
+      {activeTab === 'products' && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-1 min-w-[240px] items-center gap-2">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  type="text"
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="Search your menu items..."
+                  className="w-full rounded-xl border border-zinc-300 bg-white pl-9 pr-3 py-2 text-sm focus:border-[#F97316] focus:outline-none"
+                />
+              </div>
+              <select
+                value={productStatusFilter}
+                onChange={(e) => setProductStatusFilter(e.target.value)}
+                className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-semibold"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="AVAILABLE">Available</option>
+                <option value="UNAVAILABLE">Unavailable</option>
+                <option value="SOLD_OUT">Sold Out</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+            </div>
+
+            {business.approval_status === 'approved' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingProduct(null);
+                  setProductModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                Add Product
+              </button>
+            )}
+          </div>
+
+          {filteredProducts.length === 0 ? (
+            <div className="rounded-3xl bg-white border border-zinc-200 p-12 text-center">
+              <Package className="h-10 w-10 text-zinc-300 mx-auto" />
+              <h3 className="mt-3 text-base font-bold text-zinc-900">
+                No products match your filter
+              </h3>
+              <p className="mt-1 text-xs text-zinc-500">
+                Add food or drink items with clear product pictures so customers can order.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {filteredProducts.map((p) => (
+                <div
+                  key={p.id}
+                  className="rounded-2xl bg-white border border-zinc-200 p-3.5 flex flex-col justify-between shadow-xs"
+                >
+                  <div>
+                    <div className="relative">
+                      <img
+                        src={getPrimaryImage(p)}
+                        alt={p.name}
+                        className="h-40 w-full rounded-xl object-cover bg-zinc-100"
+                      />
+                      <span className="absolute top-2 right-2 rounded-lg bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">
+                        Stock: {p.stock_quantity}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 text-sm font-extrabold text-zinc-900 truncate">
+                      {p.name}
+                    </h3>
+                    <p className="text-xs text-zinc-500 line-clamp-2 mt-0.5">
+                      {p.description}
+                    </p>
+                    <div className="mt-2.5 flex items-center justify-between">
+                      <span className="text-base font-extrabold text-[#F97316]">
+                        {formatCurrency(p.base_price)}
+                      </span>
+                      <ProductStatusBadge status={p.availability_status} />
+                    </div>
+                    {p.availability_status === 'ADMIN_SUSPENDED' && p.admin_suspension_reason && (
+                      <p className="mt-2 text-[11px] text-red-600 bg-red-50 rounded-lg p-2">
+                        Suspended: {p.admin_suspension_reason}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-zinc-100 space-y-2">
+                    {p.availability_status !== 'ADMIN_SUSPENDED' && (
+                      <select
+                        value={p.availability_status}
+                        onChange={(e) =>
+                          quickUpdateAvailability(p, e.target.value as ProductAvailability)
+                        }
+                        className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-semibold"
+                      >
+                        <option value="AVAILABLE">Mark Available</option>
+                        <option value="UNAVAILABLE">Mark Unavailable</option>
+                        <option value="SOLD_OUT">Mark Sold Out</option>
+                        <option value="ARCHIVED">Archive Item</option>
+                      </select>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProduct(p);
+                          setProductModalOpen(true);
+                        }}
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-zinc-300 py-1.5 text-xs font-bold text-zinc-800 hover:bg-zinc-100 cursor-pointer"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setArchiveTarget(p)}
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 py-1.5 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ORDERS TAB */}
+      {activeTab === 'orders' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {[
+              'ALL',
+              'pending',
+              'confirmed',
+              'preparing',
+              'ready_for_pickup',
+              'out_for_delivery',
+              'completed',
+              'cancelled',
+              'rejected',
+            ].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setOrderStatusFilter(st)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize cursor-pointer ${
+                  orderStatusFilter === st
+                    ? 'bg-[#F97316] text-white'
+                    : 'bg-white border border-zinc-200 text-zinc-700'
+                }`}
+              >
+                {st.replace(/_/g, ' ')}
+              </button>
+            ))}
+          </div>
+
+          {filteredOrders.length === 0 ? (
+            <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+              No orders in this status yet.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredOrders.map((order) => {
+                const tx = Array.isArray(order.transaction)
+                  ? order.transaction[0]
+                  : (order.transaction as Transaction | undefined);
+
+                return (
+                  <div
+                    key={order.id}
+                    className="rounded-3xl bg-white border border-zinc-200 p-5 shadow-xs space-y-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-extrabold text-zinc-900">
+                            {order.order_number}
+                          </span>
+                          <OrderStatusBadge status={order.order_status} />
+                          <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold uppercase text-zinc-700">
+                            {order.order_type}
+                          </span>
+                          <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-[#F97316]">
+                            {order.schedule_mode === 'scheduled' && order.scheduled_for
+                              ? `Scheduled: ${new Date(order.scheduled_for).toLocaleString()}`
+                              : 'Right Away (ASAP)'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-zinc-600">
+                          Customer: <strong>{order.customer?.full_name}</strong> ({order.contact_number})
+                          {order.distance_km != null && ` • ${formatDistanceLabel(order.distance_km)}`}
+                        </p>
+                      </div>
+
+                      <div className="text-right">
+                        <p className="text-lg font-extrabold text-[#F97316]">
+                          {formatCurrency(order.total_amount)}
+                        </p>
+                        {tx && (
+                          <div className="mt-0.5 flex items-center justify-end gap-1.5">
+                            <span className="text-[11px] text-zinc-500 capitalize">
+                              {tx.payment_method.replace(/_/g, ' ')}
+                            </span>
+                            <OrderStatusBadge status={tx.payment_status} />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Expected Product Pictures & Items */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
+                          Ordered Items (Expected Food / Drink)
+                        </p>
+                        {(order.order_items ?? []).map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center gap-3 rounded-xl border border-zinc-100 bg-zinc-50 p-2"
+                          >
+                            <img
+                              src={
+                                item.product_image_snapshot ||
+                                'https://placehold.co/80x80?text=Food'
+                              }
+                              alt={item.product_name_snapshot}
+                              className="h-14 w-14 rounded-lg object-cover shrink-0 bg-white border border-zinc-200"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-zinc-900 truncate">
+                                {item.quantity}× {item.product_name_snapshot}
+                              </p>
+                              {Array.isArray(item.selected_options) &&
+                                item.selected_options.length > 0 && (
+                                  <p className="text-[11px] text-zinc-500 truncate">
+                                    {item.selected_options
+                                      .map((o) => `${o.group_name}: ${o.option_name}`)
+                                      .join(', ')}
+                                  </p>
+                                )}
+                            </div>
+                            <span className="text-xs font-bold text-zinc-800">
+                              {formatCurrency(item.line_total)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="space-y-2 text-xs">
+                        {order.delivery_address_snapshot && (
+                          <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-3">
+                            <p className="font-bold text-zinc-800 flex items-center gap-1">
+                              <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
+                              Delivery Pin &amp; Address
+                            </p>
+                            <p className="text-zinc-600 mt-1">
+                              {order.delivery_address_snapshot}
+                            </p>
+                            {order.delivery_lat && order.delivery_lng && (
+                              <a
+                                href={`https://www.openstreetmap.org/?mlat=${order.delivery_lat}&mlon=${order.delivery_lng}#map=16/${order.delivery_lat}/${order.delivery_lng}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-block mt-1 font-bold text-[#F97316] hover:underline"
+                              >
+                                Open Delivery Pin on Map &rarr;
+                              </a>
+                            )}
+                          </div>
+                        )}
+
+                        {order.order_instructions && (
+                          <div className="rounded-xl bg-orange-50/70 border border-orange-100 p-2.5 text-zinc-700">
+                            <strong>Customer Note:</strong> {order.order_instructions}
+                          </div>
+                        )}
+
+                        {order.customer_reference_image_url && (
+                          <div className="rounded-xl border border-zinc-200 p-2.5 flex items-center gap-3">
+                            <img
+                              src={order.customer_reference_image_url}
+                              alt="Customer reference"
+                              className="h-16 w-16 rounded-lg object-cover border border-zinc-200"
+                            />
+                            <div>
+                              <p className="font-bold text-zinc-800">
+                                Customer Uploaded Reference Photo
+                              </p>
+                              <a
+                                href={order.customer_reference_image_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[#F97316] font-semibold hover:underline"
+                              >
+                                View Full Image
+                              </a>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Seller Order Action Buttons */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                      <button
+                        type="button"
+                        onClick={() => setChatOrder(order)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Message Customer
+                      </button>
+
+                      <div className="flex flex-wrap gap-2">
+                        {tx && tx.payment_status === 'unpaid' && order.order_status !== 'cancelled' && order.order_status !== 'rejected' && (
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmCashPaid(order.id)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Confirm Cash Paid
+                          </button>
+                        )}
+
+                        {order.order_status === 'pending' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOrderStatusChange(order, 'confirmed')}
+                              className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                            >
+                              Accept Order
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRejectOrderTarget(order)}
+                              className="rounded-xl bg-red-600 hover:bg-red-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+
+                        {order.order_status === 'confirmed' && (
+                          <button
+                            type="button"
+                            onClick={() => handleOrderStatusChange(order, 'preparing')}
+                            className="rounded-xl bg-amber-600 hover:bg-amber-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                          >
+                            Start Preparing
+                          </button>
+                        )}
+
+                        {order.order_status === 'preparing' &&
+                          order.order_type === 'pickup' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOrderStatusChange(order, 'ready_for_pickup')
+                              }
+                              className="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                            >
+                              Ready for Pickup
+                            </button>
+                          )}
+
+                        {order.order_status === 'preparing' &&
+                          order.order_type === 'delivery' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOrderStatusChange(order, 'out_for_delivery')
+                              }
+                              className="rounded-xl bg-purple-600 hover:bg-purple-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                            >
+                              Out for Delivery
+                            </button>
+                          )}
+
+                        {['ready_for_pickup', 'out_for_delivery', 'preparing'].includes(
+                          order.order_status
+                        ) && (
+                          <button
+                            type="button"
+                            onClick={() => handleOrderStatusChange(order, 'completed')}
+                            className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                          >
+                            Mark Completed
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* RESERVATIONS TAB */}
+      {activeTab === 'reservations' && (
+        <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-xs">
+          <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+            Dine-In Reservations
+          </h2>
+          {reservations.length === 0 ? (
+            <p className="text-sm text-zinc-500 text-center py-8">
+              No reservations submitted yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
+                    <th className="py-3 pr-4">Customer</th>
+                    <th className="py-3 pr-4">Schedule</th>
+                    <th className="py-3 pr-4">Guests</th>
+                    <th className="py-3 pr-4">Requests</th>
+                    <th className="py-3 pr-4">Status</th>
+                    <th className="py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {reservations.map((res) => (
+                    <tr key={res.id}>
+                      <td className="py-3 pr-4 font-bold text-zinc-900">
+                        {res.customer?.full_name}
+                        <span className="block font-normal text-zinc-500">
+                          {res.customer?.mobile_number}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4">
+                        {res.reservation_date} • {formatTime12h(res.reservation_time)}
+                        <span className="block text-[10px] text-[#F97316] font-bold uppercase">
+                          {res.schedule_mode.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-bold">{res.guest_count} guests</td>
+                      <td className="py-3 pr-4 text-zinc-600 max-w-xs">
+                        {res.special_requests || '—'}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <OrderStatusBadge status={res.reservation_status} />
+                      </td>
+                      <td className="py-3 text-right space-x-1.5">
+                        {res.order_id && res.reservation_status === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await supabase.rpc('update_order_status_secure', {
+                                p_order_id: res.order_id,
+                                p_new_status: 'confirmed',
+                              });
+                              await loadSellerData();
+                            }}
+                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-white font-bold cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                        )}
+                        {res.order_id && res.reservation_status === 'confirmed' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await supabase.rpc('update_order_status_secure', {
+                                p_order_id: res.order_id,
+                                p_new_status: 'completed',
+                              });
+                              await loadSellerData();
+                            }}
+                            className="rounded-lg bg-[#F97316] px-2.5 py-1 text-white font-bold cursor-pointer"
+                          >
+                            Complete
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SALES & REPORTS TAB */}
+      {activeTab === 'reports' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-white border border-zinc-200 p-5">
+              <p className="text-xs font-semibold text-zinc-500">Daily Sales</p>
+              <p className="mt-1 text-2xl font-extrabold text-zinc-900">
+                {formatCurrency(salesMetrics.daily)}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-zinc-200 p-5">
+              <p className="text-xs font-semibold text-zinc-500">Weekly Sales (7d)</p>
+              <p className="mt-1 text-2xl font-extrabold text-zinc-900">
+                {formatCurrency(salesMetrics.weekly)}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-white border border-zinc-200 p-5">
+              <p className="text-xs font-semibold text-zinc-500">Monthly Sales</p>
+              <p className="mt-1 text-2xl font-extrabold text-[#F97316]">
+                {formatCurrency(salesMetrics.monthly)}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-white border border-zinc-200 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 className="text-base font-extrabold text-zinc-900">
+                Transaction &amp; Order History
+              </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadCsvReport(
+                    `${business.slug}-sales-report.csv`,
+                    ['Order Number', 'Date', 'Customer', 'Type', 'Amount', 'Order Status', 'Payment Status'],
+                    orders.map((o) => {
+                      const tx = Array.isArray(o.transaction) ? o.transaction[0] : o.transaction;
+                      return [
+                        o.order_number,
+                        new Date(o.created_at).toLocaleString(),
+                        o.customer?.full_name ?? '',
+                        o.order_type,
+                        o.total_amount,
+                        o.order_status,
+                        tx?.payment_status ?? 'unpaid',
+                      ];
+                    })
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white hover:bg-orange-600 cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                Download CSV Report
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
+                    <th className="py-3 pr-4">Date</th>
+                    <th className="py-3 pr-4">Order #</th>
+                    <th className="py-3 pr-4">Customer</th>
+                    <th className="py-3 pr-4">Method</th>
+                    <th className="py-3 pr-4">Amount</th>
+                    <th className="py-3">Payment</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {orders.map((o) => {
+                    const tx = Array.isArray(o.transaction) ? o.transaction[0] : o.transaction;
+                    return (
+                      <tr key={o.id}>
+                        <td className="py-3 pr-4 text-zinc-500">
+                          {new Date(o.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="py-3 pr-4 font-bold">{o.order_number}</td>
+                        <td className="py-3 pr-4">{o.customer?.full_name}</td>
+                        <td className="py-3 pr-4 capitalize">
+                          {tx?.payment_method?.replace(/_/g, ' ') ?? o.order_type}
+                        </td>
+                        <td className="py-3 pr-4 font-bold">
+                          {formatCurrency(o.total_amount)}
+                        </td>
+                        <td className="py-3">
+                          <OrderStatusBadge status={tx?.payment_status ?? 'unpaid'} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PROMOTIONS TAB */}
+      {activeTab === 'promotions' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form
+            onSubmit={handleCreatePromo}
+            className="rounded-3xl bg-white border border-zinc-200 p-5 space-y-3 h-fit"
+          >
+            <h3 className="text-base font-extrabold text-zinc-900">Create Store Promo</h3>
+            <input
+              type="text"
+              required
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value)}
+              placeholder="Code (e.g., SAVE20)"
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm uppercase"
+            />
+            <input
+              type="text"
+              required
+              value={promoTitle}
+              onChange={(e) => setPromoTitle(e.target.value)}
+              placeholder="Promo Title"
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={promoType}
+                onChange={(e) => setPromoType(e.target.value as 'percentage' | 'fixed')}
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="percentage">% Off</option>
+                <option value="fixed">₱ Fixed Off</option>
+              </select>
+              <input
+                type="number"
+                min={1}
+                value={promoValue}
+                onChange={(e) => setPromoValue(e.target.value)}
+                placeholder="Value"
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <input
+              type="number"
+              min={0}
+              value={promoMinOrder}
+              onChange={(e) => setPromoMinOrder(e.target.value)}
+              placeholder="Minimum Order ₱"
+              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-[#F97316] py-2 text-xs font-bold text-white hover:bg-orange-600 cursor-pointer"
+            >
+              Publish Promo Code
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 rounded-3xl bg-white border border-zinc-200 p-5 space-y-3">
+            <h3 className="text-base font-extrabold text-zinc-900">Active Store Promotions</h3>
+            {promotions.length === 0 ? (
+              <p className="text-xs text-zinc-500">No store promos created yet.</p>
+            ) : (
+              promotions.map((pr) => (
+                <div
+                  key={pr.id}
+                  className="flex items-center justify-between rounded-2xl border border-zinc-200 p-3.5"
+                >
+                  <div>
+                    <span className="rounded-lg bg-orange-100 px-2.5 py-0.5 text-xs font-extrabold text-[#F97316]">
+                      {pr.code}
+                    </span>
+                    <p className="text-sm font-bold text-zinc-900 mt-1">{pr.title}</p>
+                    <p className="text-xs text-zinc-500">
+                      {pr.discount_type === 'percentage'
+                        ? `${pr.discount_value}% off`
+                        : `${formatCurrency(pr.discount_value)} off`}{' '}
+                      • Min order {formatCurrency(pr.min_order_amount)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await supabase
+                        .from('promotions')
+                        .update({ is_active: !pr.is_active })
+                        .eq('id', pr.id);
+                      await loadSellerData();
+                    }}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                      pr.is_active
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-zinc-200 text-zinc-600'
+                    }`}
+                  >
+                    {pr.is_active ? 'Active' : 'Paused'}
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* BUSINESS INFO TAB */}
+      {activeTab === 'business' && (
+        <SellerOnboardingForm
+          existingBusiness={business}
+          categories={categories}
+          onSaved={loadSellerData}
+        />
+      )}
+
+      {/* Modals & Drawers */}
+      <ProductEditorModal
+        open={productModalOpen}
+        businessId={business.id}
+        categories={categories}
+        product={editingProduct}
+        onClose={() => setProductModalOpen(false)}
+        onSaved={loadSellerData}
+      />
+
+      <ConfirmDialog
+        open={Boolean(archiveTarget)}
+        title="Archive / Remove Product?"
+        description={`"${archiveTarget?.name}" will be archived and hidden from customer browsing while preserving past order history.`}
+        confirmLabel="Archive Product"
+        onCancel={() => setArchiveTarget(null)}
+        onConfirm={async () => {
+          if (!archiveTarget) return;
+          await quickUpdateAvailability(archiveTarget, 'ARCHIVED');
+          setArchiveTarget(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(rejectOrderTarget)}
+        title="Reject Incoming Order?"
+        description={`Provide a reason why order ${rejectOrderTarget?.order_number} cannot be fulfilled.`}
+        confirmLabel="Reject Order"
+        requireReason
+        reasonPlaceholder="e.g., Ingredient ran out or closing soon..."
+        onCancel={() => setRejectOrderTarget(null)}
+        onConfirm={async (reason) => {
+          if (!rejectOrderTarget) return;
+          await handleOrderStatusChange(rejectOrderTarget, 'rejected', reason);
+          setRejectOrderTarget(null);
+        }}
+      />
+
+      <OrderMessagesDrawer
+        orderId={chatOrder?.id ?? null}
+        orderNumber={chatOrder?.order_number}
+        onClose={() => setChatOrder(null)}
+      />
+    </DashboardLayout>
+  );
+}
