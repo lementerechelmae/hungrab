@@ -1,0 +1,217 @@
+import type { User } from '@supabase/supabase-js';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { Profile, UserRole } from '../types/database';
+
+interface AuthContextValue {
+  user: User | null;
+  profile: Profile | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (params: {
+    fullName: string;
+    email: string;
+    mobileNumber: string;
+    password: string;
+    role: 'customer' | 'seller';
+    defaultLat?: number | null;
+    defaultLng?: number | null;
+    defaultLocationLabel?: string | null;
+  }) => Promise<{ error: string | null; userId?: string }>;
+  signOut: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  refreshProfile: () => Promise<void>;
+  hasRole: (roles: UserRole[]) => boolean;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchProfile = useCallback(async (userId: string) => {
+    if (!isSupabaseConfigured) return null;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Error loading profile:', error.message);
+      return null;
+    }
+    return data as Profile | null;
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (!user) {
+      setProfile(null);
+      return;
+    }
+    const p = await fetchProfile(user.id);
+    setProfile(p);
+  }, [fetchProfile, user]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+
+    let mounted = true;
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!mounted) return;
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        const p = await fetchProfile(currentUser.id);
+        if (mounted) setProfile(p);
+      }
+      if (mounted) setLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        const p = await fetchProfile(currentUser.id);
+        setProfile(p);
+      } else {
+        setProfile(null);
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [fetchProfile]);
+
+  const signIn = async (email: string, password: string) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.' };
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) return { error: error.message };
+
+    if (data.user) {
+      const p = await fetchProfile(data.user.id);
+      if (p?.status === 'suspended') {
+        await supabase.auth.signOut();
+        return { error: 'Your account has been suspended by an administrator.' };
+      }
+      setProfile(p);
+    }
+    return { error: null };
+  };
+
+  const signUp: AuthContextValue['signUp'] = async ({
+    fullName,
+    email,
+    mobileNumber,
+    password,
+    role,
+    defaultLat,
+    defaultLng,
+    defaultLocationLabel,
+  }) => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured. Configure .env before registering.' };
+    }
+
+    const safeRole: 'customer' | 'seller' = role === 'seller' ? 'seller' : 'customer';
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/login`,
+        data: {
+          full_name: fullName.trim(),
+          mobile_number: mobileNumber.trim(),
+          role: safeRole,
+        },
+      },
+    });
+
+    if (error) return { error: error.message };
+
+    // Wait briefly for handle_new_user trigger and optionally store pinned default location
+    if (data.user && data.session) {
+      if (defaultLat != null && defaultLng != null) {
+        await supabase
+          .from('profiles')
+          .update({
+            default_lat: defaultLat,
+            default_lng: defaultLng,
+            default_location_label: defaultLocationLabel ?? null,
+            mobile_number: mobileNumber.trim(),
+          })
+          .eq('id', data.user.id);
+      }
+      const p = await fetchProfile(data.user.id);
+      setProfile(p);
+    }
+
+    return { error: null, userId: data.user?.id };
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+  };
+
+  const sendPasswordReset = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    return { error: error ? error.message : null };
+  };
+
+  const hasRole = useCallback(
+    (roles: UserRole[]) => Boolean(profile && roles.includes(profile.role)),
+    [profile]
+  );
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        loading,
+        signIn,
+        signUp,
+        signOut,
+        sendPasswordReset,
+        refreshProfile,
+        hasRole,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}
