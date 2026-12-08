@@ -380,6 +380,101 @@ AS $$
   );
 $$;
 
+CREATE OR REPLACE FUNCTION public.is_business_owner(p_business_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE id = p_business_id AND owner_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_approved_business_owner(p_business_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE id = p_business_id AND owner_id = auth.uid() AND approval_status = 'approved'
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_public_business(p_business_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE id = p_business_id AND approval_status = 'approved' AND store_status IN ('open', 'closed')
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.has_ordered_from_business(p_business_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT auth.uid() IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.orders
+    WHERE business_id = p_business_id AND customer_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_seller_of_customer(p_customer_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT auth.uid() IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.orders o
+    JOIN public.businesses b ON b.id = o.business_id
+    WHERE o.customer_id = p_customer_id AND b.owner_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_product_owner(p_product_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.products p
+    JOIN public.businesses b ON b.id = p.business_id
+    WHERE p.id = p_product_id AND b.owner_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.can_access_order(p_order_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.orders o
+    LEFT JOIN public.businesses b ON b.id = o.business_id
+    WHERE o.id = p_order_id
+      AND (o.customer_id = auth.uid() OR b.owner_id = auth.uid() OR public.is_admin())
+  );
+$$;
+
 -- 2.2 Haversine Distance Function (km)
 CREATE OR REPLACE FUNCTION public.calculate_distance_km(
   lat1 DOUBLE PRECISION,
@@ -1298,11 +1393,7 @@ ON public.profiles FOR SELECT
 USING (
   auth.uid() = id
   OR public.is_admin()
-  OR EXISTS (
-    SELECT 1 FROM public.orders o
-    JOIN public.businesses b ON b.id = o.business_id
-    WHERE o.customer_id = profiles.id AND b.owner_id = auth.uid()
-  )
+  OR public.is_seller_of_customer(id)
 );
 
 CREATE POLICY "Users can update own active profile or admin"
@@ -1333,7 +1424,7 @@ USING (
   (approval_status = 'approved' AND store_status IN ('open', 'closed'))
   OR owner_id = auth.uid()
   OR public.is_admin()
-  OR EXISTS (SELECT 1 FROM public.orders o WHERE o.business_id = businesses.id AND o.customer_id = auth.uid())
+  OR public.has_ordered_from_business(id)
 );
 
 CREATE POLICY "Approved sellers create pending business"
@@ -1360,27 +1451,15 @@ USING (TRUE);
 
 CREATE POLICY "Business owner or admin manages business categories"
 ON public.business_categories FOR ALL
-USING (
-  EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-);
+USING (public.is_business_owner(business_id) OR public.is_admin())
+WITH CHECK (public.is_business_owner(business_id) OR public.is_admin());
 
 -- 6.6 Products
 CREATE POLICY "Public views active marketplace products; owner & admin view all"
 ON public.products FOR SELECT
 USING (
-  (
-    availability_status IN ('AVAILABLE', 'UNAVAILABLE', 'SOLD_OUT')
-    AND EXISTS (
-      SELECT 1 FROM public.businesses b
-      WHERE b.id = products.business_id AND b.approval_status = 'approved' AND b.store_status IN ('open', 'closed')
-    )
-  )
-  OR EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = products.business_id AND b.owner_id = auth.uid())
+  (availability_status IN ('AVAILABLE', 'UNAVAILABLE', 'SOLD_OUT') AND public.is_public_business(business_id))
+  OR public.is_business_owner(business_id)
   OR public.is_admin()
 );
 
@@ -1388,66 +1467,36 @@ CREATE POLICY "Approved seller inserts own products"
 ON public.products FOR INSERT
 WITH CHECK (
   availability_status <> 'ADMIN_SUSPENDED'
-  AND EXISTS (
-    SELECT 1 FROM public.businesses b
-    WHERE b.id = business_id AND b.owner_id = auth.uid() AND b.approval_status = 'approved'
-  )
+  AND public.is_approved_business_owner(business_id)
 );
 
 CREATE POLICY "Seller or admin updates products"
 ON public.products FOR UPDATE
-USING (
-  EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-);
+USING (public.is_business_owner(business_id) OR public.is_admin())
+WITH CHECK (public.is_business_owner(business_id) OR public.is_admin());
 
 CREATE POLICY "Seller or admin deletes products"
 ON public.products FOR DELETE
-USING (
-  EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-);
+USING (public.is_business_owner(business_id) OR public.is_admin());
 
 -- 6.7 Product Categories, Images, Variations
 CREATE POLICY "Public reads product categories" ON public.product_categories FOR SELECT USING (TRUE);
 CREATE POLICY "Seller or admin manages product categories"
 ON public.product_categories FOR ALL
-USING (
-  EXISTS (SELECT 1 FROM public.products p JOIN public.businesses b ON b.id = p.business_id WHERE p.id = product_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM public.products p JOIN public.businesses b ON b.id = p.business_id WHERE p.id = product_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-);
+USING (public.is_product_owner(product_id) OR public.is_admin())
+WITH CHECK (public.is_product_owner(product_id) OR public.is_admin());
 
 CREATE POLICY "Public reads product images" ON public.product_images FOR SELECT USING (TRUE);
 CREATE POLICY "Seller or admin manages product images"
 ON public.product_images FOR ALL
-USING (
-  EXISTS (SELECT 1 FROM public.products p JOIN public.businesses b ON b.id = p.business_id WHERE p.id = product_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM public.products p JOIN public.businesses b ON b.id = p.business_id WHERE p.id = product_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-);
+USING (public.is_product_owner(product_id) OR public.is_admin())
+WITH CHECK (public.is_product_owner(product_id) OR public.is_admin());
 
 CREATE POLICY "Public reads product variations" ON public.product_variations FOR SELECT USING (TRUE);
 CREATE POLICY "Seller or admin manages product variations"
 ON public.product_variations FOR ALL
-USING (
-  EXISTS (SELECT 1 FROM public.products p JOIN public.businesses b ON b.id = p.business_id WHERE p.id = product_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-)
-WITH CHECK (
-  EXISTS (SELECT 1 FROM public.products p JOIN public.businesses b ON b.id = p.business_id WHERE p.id = product_id AND b.owner_id = auth.uid())
-  OR public.is_admin()
-);
+USING (public.is_product_owner(product_id) OR public.is_admin())
+WITH CHECK (public.is_product_owner(product_id) OR public.is_admin());
 
 -- 6.8 Promotions
 CREATE POLICY "Active promotions readable"
@@ -1455,44 +1504,32 @@ ON public.promotions FOR SELECT
 USING (
   is_active = TRUE
   OR public.is_admin()
-  OR EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
+  OR (business_id IS NOT NULL AND public.is_business_owner(business_id))
 );
 
 CREATE POLICY "Seller or admin manages promotions"
 ON public.promotions FOR ALL
-USING (
-  public.is_admin()
-  OR (business_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid()))
-)
-WITH CHECK (
-  public.is_admin()
-  OR (business_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid()))
-);
+USING (public.is_admin() OR (business_id IS NOT NULL AND public.is_business_owner(business_id)))
+WITH CHECK (public.is_admin() OR (business_id IS NOT NULL AND public.is_business_owner(business_id)));
 
 -- 6.9 Orders, Items, Reservations, Transactions, Status History, Messages
 CREATE POLICY "Participants and admin read orders"
 ON public.orders FOR SELECT
 USING (
   customer_id = auth.uid()
-  OR EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
+  OR public.is_business_owner(business_id)
   OR public.is_admin()
 );
 
 CREATE POLICY "Participants and admin read order items"
 ON public.order_items FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.orders o
-    LEFT JOIN public.businesses b ON b.id = o.business_id
-    WHERE o.id = order_id AND (o.customer_id = auth.uid() OR b.owner_id = auth.uid() OR public.is_admin())
-  )
-);
+USING (public.can_access_order(order_id));
 
 CREATE POLICY "Participants and admin read reservations"
 ON public.reservations FOR SELECT
 USING (
   customer_id = auth.uid()
-  OR EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
+  OR public.is_business_owner(business_id)
   OR public.is_admin()
 );
 
@@ -1500,40 +1537,21 @@ CREATE POLICY "Participants and admin read transactions"
 ON public.transactions FOR SELECT
 USING (
   customer_id = auth.uid()
-  OR EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = business_id AND b.owner_id = auth.uid())
+  OR public.is_business_owner(business_id)
   OR public.is_admin()
 );
 
 CREATE POLICY "Participants and admin read status history"
 ON public.order_status_history FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.orders o
-    LEFT JOIN public.businesses b ON b.id = o.business_id
-    WHERE o.id = order_id AND (o.customer_id = auth.uid() OR b.owner_id = auth.uid() OR public.is_admin())
-  )
-);
+USING (public.can_access_order(order_id));
 
 CREATE POLICY "Participants read order messages"
 ON public.messages FOR SELECT
-USING (
-  EXISTS (
-    SELECT 1 FROM public.orders o
-    LEFT JOIN public.businesses b ON b.id = o.business_id
-    WHERE o.id = order_id AND (o.customer_id = auth.uid() OR b.owner_id = auth.uid() OR public.is_admin())
-  )
-);
+USING (public.can_access_order(order_id));
 
 CREATE POLICY "Participants send order messages"
 ON public.messages FOR INSERT
-WITH CHECK (
-  sender_id = auth.uid()
-  AND EXISTS (
-    SELECT 1 FROM public.orders o
-    LEFT JOIN public.businesses b ON b.id = o.business_id
-    WHERE o.id = order_id AND (o.customer_id = auth.uid() OR b.owner_id = auth.uid())
-  )
-);
+WITH CHECK (sender_id = auth.uid() AND public.can_access_order(order_id));
 
 -- 6.10 Reviews
 CREATE POLICY "Public reads visible reviews"
@@ -1741,7 +1759,14 @@ GRANT SELECT, UPDATE ON public.notifications TO authenticated;
 GRANT EXECUTE ON FUNCTION
   public.calculate_distance_km(DOUBLE PRECISION, DOUBLE PRECISION, DOUBLE PRECISION, DOUBLE PRECISION),
   public.is_admin(),
-  public.is_active_user()
+  public.is_active_user(),
+  public.is_business_owner(UUID),
+  public.is_approved_business_owner(UUID),
+  public.is_public_business(UUID),
+  public.has_ordered_from_business(UUID),
+  public.is_seller_of_customer(UUID),
+  public.is_product_owner(UUID),
+  public.can_access_order(UUID)
 TO anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION
