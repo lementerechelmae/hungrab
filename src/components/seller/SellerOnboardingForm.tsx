@@ -1,0 +1,601 @@
+import { Clock, ImagePlus, MapPin, Store } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { DEFAULT_MAP_CENTER, slugify, type LatLng } from '../../lib/geo';
+import { uploadImageToStorage } from '../../lib/storage';
+import { supabase } from '../../lib/supabase';
+import type { Business, Category } from '../../types/database';
+import { MapPinPicker } from '../common/MapPinPicker';
+
+interface SellerOnboardingFormProps {
+  existingBusiness?: Business | null;
+  categories: Category[];
+  onSaved: () => Promise<void> | void;
+}
+
+const ALL_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export function SellerOnboardingForm({
+  existingBusiness,
+  categories,
+  onSaved,
+}: SellerOnboardingFormProps) {
+  const { user, profile } = useAuth();
+  const isEditing = Boolean(existingBusiness);
+
+  const [name, setName] = useState(existingBusiness?.name ?? '');
+  const [description, setDescription] = useState(existingBusiness?.description ?? '');
+  const [contactPhone, setContactPhone] = useState(
+    existingBusiness?.contact_phone ?? profile?.mobile_number ?? ''
+  );
+  const [contactEmail, setContactEmail] = useState(
+    existingBusiness?.contact_email ?? profile?.email ?? ''
+  );
+  const [addressLine, setAddressLine] = useState(existingBusiness?.address_line ?? '');
+  const [barangay, setBarangay] = useState(existingBusiness?.barangay ?? '');
+  const [city, setCity] = useState(existingBusiness?.city_municipality ?? '');
+  const [province, setProvince] = useState(existingBusiness?.province ?? '');
+  const [coords, setCoords] = useState<LatLng>(
+    existingBusiness
+      ? { lat: existingBusiness.latitude, lng: existingBusiness.longitude }
+      : profile?.default_lat && profile?.default_lng
+        ? { lat: profile.default_lat, lng: profile.default_lng }
+        : DEFAULT_MAP_CENTER
+  );
+
+  const [operatingDays, setOperatingDays] = useState<string[]>(
+    existingBusiness?.operating_days ?? ALL_DAYS
+  );
+  const [openingTime, setOpeningTime] = useState(
+    (existingBusiness?.opening_time ?? '09:00:00').slice(0, 5)
+  );
+  const [closingTime, setClosingTime] = useState(
+    (existingBusiness?.closing_time ?? '21:00:00').slice(0, 5)
+  );
+  const [deliveryFee, setDeliveryFee] = useState(
+    String(existingBusiness?.delivery_fee ?? 35)
+  );
+  const [deliveryRadiusKm, setDeliveryRadiusKm] = useState(
+    String(existingBusiness?.delivery_radius_km ?? 15)
+  );
+  const [supportsDelivery, setSupportsDelivery] = useState(
+    existingBusiness?.supports_delivery ?? true
+  );
+  const [supportsPickup, setSupportsPickup] = useState(
+    existingBusiness?.supports_pickup ?? true
+  );
+  const [supportsReservation, setSupportsReservation] = useState(
+    existingBusiness?.supports_reservation ?? true
+  );
+  const [allowsAdvanceOrder, setAllowsAdvanceOrder] = useState(
+    existingBusiness?.allows_advance_order ?? true
+  );
+  const [maxGuests, setMaxGuests] = useState(
+    String(existingBusiness?.max_reservation_guests ?? 30)
+  );
+
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(
+    existingBusiness?.logo_url ?? null
+  );
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(
+    existingBusiness?.cover_url ?? null
+  );
+
+  const [mapExpanded, setMapExpanded] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!existingBusiness) return;
+    supabase
+      .from('business_categories')
+      .select('category_id')
+      .eq('business_id', existingBusiness.id)
+      .then(({ data }) => {
+        if (data) setSelectedCategoryIds(data.map((d) => d.category_id));
+      });
+  }, [existingBusiness]);
+
+  const toggleDay = (day: string) => {
+    setOperatingDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
+  const toggleCategory = (catId: string) => {
+    setSelectedCategoryIds((prev) =>
+      prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setError(null);
+    setSuccess(null);
+
+    if (!name.trim() || !description.trim() || !addressLine.trim() || !city.trim() || !province.trim()) {
+      setError('Please complete your business name, description, and full address.');
+      return;
+    }
+    if (selectedCategoryIds.length === 0) {
+      setError('Select at least one business category.');
+      return;
+    }
+    if (operatingDays.length === 0) {
+      setError('Select at least one operating day.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      let logoUrl = existingBusiness?.logo_url ?? null;
+      let coverUrl = existingBusiness?.cover_url ?? null;
+
+      if (logoFile) {
+        const up = await uploadImageToStorage('business-images', user.id, logoFile, 'logos');
+        logoUrl = up.publicUrl;
+      }
+      if (coverFile) {
+        const up = await uploadImageToStorage('business-images', user.id, coverFile, 'covers');
+        coverUrl = up.publicUrl;
+      }
+
+      const payload = {
+        name: name.trim(),
+        description: description.trim(),
+        contact_phone: contactPhone.trim(),
+        contact_email: contactEmail.trim() || null,
+        address_line: addressLine.trim(),
+        barangay: barangay.trim() || null,
+        city_municipality: city.trim(),
+        province: province.trim(),
+        latitude: coords.lat,
+        longitude: coords.lng,
+        operating_days: operatingDays,
+        opening_time: `${openingTime}:00`,
+        closing_time: `${closingTime}:00`,
+        delivery_fee: Number(deliveryFee || 0),
+        delivery_radius_km: Number(deliveryRadiusKm || 15),
+        supports_delivery: supportsDelivery,
+        supports_pickup: supportsPickup,
+        supports_reservation: supportsReservation,
+        allows_advance_order: allowsAdvanceOrder,
+        max_reservation_guests: Number(maxGuests || 30),
+        logo_url: logoUrl,
+        cover_url: coverUrl,
+      };
+
+      let businessId = existingBusiness?.id;
+
+      if (isEditing && businessId) {
+        const updateData =
+          existingBusiness?.approval_status === 'rejected'
+            ? { ...payload }
+            : payload;
+        const { error: upErr } = await supabase
+          .from('businesses')
+          .update(updateData)
+          .eq('id', businessId);
+        if (upErr) throw new Error(upErr.message);
+      } else {
+        const { data: created, error: insErr } = await supabase
+          .from('businesses')
+          .insert({
+            ...payload,
+            owner_id: user.id,
+            slug: slugify(name),
+            approval_status: 'pending',
+            store_status: 'open',
+          })
+          .select('id')
+          .single();
+
+        if (insErr) throw new Error(insErr.message);
+        businessId = created.id;
+      }
+
+      if (businessId) {
+        await supabase.from('business_categories').delete().eq('business_id', businessId);
+        const catRows = selectedCategoryIds.map((catId) => ({
+          business_id: businessId,
+          category_id: catId,
+        }));
+        const { error: catErr } = await supabase.from('business_categories').insert(catRows);
+        if (catErr) throw new Error(catErr.message);
+      }
+
+      setSuccess(
+        isEditing
+          ? 'Business profile updated successfully!'
+          : 'Business application submitted! Waiting for administrator approval.'
+      );
+      await onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save business information.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-3xl bg-white border border-zinc-200 p-6 sm:p-8 shadow-sm space-y-6"
+    >
+      <div className="border-b border-zinc-100 pb-4">
+        <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F97316] uppercase tracking-wider">
+          <Store className="h-4 w-4" />
+          {isEditing ? 'Business Profile & Store Settings' : 'Grow Your Business with HunGrab'}
+        </div>
+        <h2 className="mt-1 text-xl font-extrabold text-zinc-900">
+          {isEditing ? 'Manage Store Details' : 'Seller Registration & Store Setup'}
+        </h2>
+        <p className="text-xs text-zinc-500 mt-0.5">
+          Pin your exact shop location on the map so nearby customers within range can find and order from you.
+        </p>
+      </div>
+
+      {error && (
+        <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-medium text-red-700">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-medium text-emerald-700">
+          {success}
+        </div>
+      )}
+
+      {/* Basic Info */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            Business Name *
+          </label>
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g., Food Paradise Grill & Cafe"
+            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            Business Contact Phone *
+          </label>
+          <input
+            type="tel"
+            required
+            value={contactPhone}
+            onChange={(e) => setContactPhone(e.target.value)}
+            placeholder="09171234567"
+            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-zinc-700 mb-1">
+          Business Description *
+        </label>
+        <textarea
+          required
+          rows={3}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Tell customers about your specialty dishes, drinks, and story..."
+          className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+        />
+      </div>
+
+      {/* Categories M:N */}
+      <div>
+        <label className="block text-xs font-semibold text-zinc-700 mb-2">
+          Select Business Categories (Choose 1 or more) *
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {categories
+            .filter((c) => c.scope === 'business' || c.scope === 'both')
+            .map((cat) => {
+              const checked = selectedCategoryIds.includes(cat.id);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => toggleCategory(cat.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                    checked
+                      ? 'bg-[#F97316] text-white border-[#F97316]'
+                      : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-[#F97316]'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+        </div>
+      </div>
+
+      {/* Operating Hours & Days */}
+      <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 space-y-4">
+        <div className="flex items-center gap-2 text-xs font-bold text-zinc-800">
+          <Clock className="h-4 w-4 text-[#F97316]" />
+          Operating Schedule &amp; Fulfillment Options
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              Opening Time
+            </label>
+            <input
+              type="time"
+              value={openingTime}
+              onChange={(e) => setOpeningTime(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              Closing Time
+            </label>
+            <input
+              type="time"
+              value={closingTime}
+              onChange={(e) => setClosingTime(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              Delivery Fee (₱)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="1"
+              value={deliveryFee}
+              onChange={(e) => setDeliveryFee(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              Max Delivery Radius (km)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={deliveryRadiusKm}
+              onChange={(e) => setDeliveryRadiusKm(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div>
+          <span className="block text-[11px] font-semibold text-zinc-600 mb-1.5">
+            Open Days
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {ALL_DAYS.map((day) => (
+              <button
+                key={day}
+                type="button"
+                onClick={() => toggleDay(day)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer transition ${
+                  operatingDays.includes(day)
+                    ? 'bg-[#18181B] text-white'
+                    : 'bg-white border border-zinc-200 text-zinc-500'
+                }`}
+              >
+                {day}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-zinc-700">
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={supportsDelivery}
+              onChange={(e) => setSupportsDelivery(e.target.checked)}
+              className="accent-[#F97316]"
+            />
+            Cash on Delivery
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={supportsPickup}
+              onChange={(e) => setSupportsPickup(e.target.checked)}
+              className="accent-[#F97316]"
+            />
+            Store Pickup
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={supportsReservation}
+              onChange={(e) => setSupportsReservation(e.target.checked)}
+              className="accent-[#F97316]"
+            />
+            Dine-in Reservations
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allowsAdvanceOrder}
+              onChange={(e) => setAllowsAdvanceOrder(e.target.checked)}
+              className="accent-[#F97316]"
+            />
+            Accept Scheduled Advance Orders
+          </label>
+          {supportsReservation && (
+            <label className="inline-flex items-center gap-2">
+              Max Guests:
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={maxGuests}
+                onChange={(e) => setMaxGuests(e.target.value)}
+                className="w-16 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs"
+              />
+            </label>
+          )}
+        </div>
+      </div>
+
+      {/* Address & Map Pin */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
+            <MapPin className="h-4 w-4 text-[#F97316]" />
+            Business Address &amp; Shop Map Pin *
+          </span>
+          <button
+            type="button"
+            onClick={() => setMapExpanded((v) => !v)}
+            className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+          >
+            {mapExpanded ? 'Hide Map' : 'Open Map'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            required
+            value={addressLine}
+            onChange={(e) => setAddressLine(e.target.value)}
+            placeholder="Building / Street Address *"
+            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+          />
+          <input
+            type="text"
+            value={barangay}
+            onChange={(e) => setBarangay(e.target.value)}
+            placeholder="Barangay"
+            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+          />
+          <input
+            type="text"
+            required
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="City / Municipality *"
+            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+          />
+          <input
+            type="text"
+            required
+            value={province}
+            onChange={(e) => setProvince(e.target.value)}
+            placeholder="Province *"
+            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+          />
+        </div>
+
+        <input
+          type="email"
+          value={contactEmail}
+          onChange={(e) => setContactEmail(e.target.value)}
+          placeholder="Store Contact Email (Optional)"
+          className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+        />
+
+        {mapExpanded && (
+          <MapPinPicker
+            value={coords}
+            pinLabel={name || 'Your Shop Location'}
+            onChange={(c, resolved) => {
+              setCoords(c);
+              if (resolved && !addressLine) {
+                setAddressLine(resolved.split(',').slice(0, 2).join(', '));
+              }
+            }}
+          />
+        )}
+      </div>
+
+      {/* Store Photos */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 p-4 text-center hover:border-[#F97316] transition cursor-pointer bg-zinc-50">
+          {logoPreview ? (
+            <img
+              src={logoPreview}
+              alt="Logo preview"
+              className="h-20 w-20 rounded-2xl object-cover mb-2 border border-zinc-200"
+            />
+          ) : (
+            <ImagePlus className="h-7 w-7 text-zinc-400 mb-1.5" />
+          )}
+          <span className="text-xs font-bold text-zinc-800">Upload Business Logo</span>
+          <span className="text-[11px] text-zinc-500">JPG, PNG, WebP (max 5MB)</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) {
+                setLogoFile(f);
+                setLogoPreview(URL.createObjectURL(f));
+              }
+            }}
+          />
+        </label>
+
+        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 p-4 text-center hover:border-[#F97316] transition cursor-pointer bg-zinc-50">
+          {coverPreview ? (
+            <img
+              src={coverPreview}
+              alt="Cover preview"
+              className="h-20 w-full rounded-xl object-cover mb-2 border border-zinc-200"
+            />
+          ) : (
+            <ImagePlus className="h-7 w-7 text-zinc-400 mb-1.5" />
+          )}
+          <span className="text-xs font-bold text-zinc-800">Upload Store Cover Photo</span>
+          <span className="text-[11px] text-zinc-500">Recommended landscape banner</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) {
+                setCoverFile(f);
+                setCoverPreview(URL.createObjectURL(f));
+              }
+            }}
+          />
+        </label>
+      </div>
+
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={saving}
+          className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition cursor-pointer disabled:opacity-60"
+        >
+          {saving
+            ? 'Saving Business...'
+            : isEditing
+              ? 'Save Business Changes'
+              : 'Register Business'}
+        </button>
+      </div>
+    </form>
+  );
+}
