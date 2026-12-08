@@ -15,6 +15,7 @@ interface AuthContextValue {
   profile: Profile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInWithGoogle: (intendedRole?: 'customer' | 'seller') => Promise<{ error: string | null }>;
   signUp: (params: {
     fullName: string;
     email: string;
@@ -122,6 +123,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null };
   };
 
+  const signInWithGoogle = async (intendedRole: 'customer' | 'seller' = 'customer') => {
+    if (!isSupabaseConfigured) {
+      return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.' };
+    }
+    try {
+      localStorage.setItem('hungrab_oauth_intended_role', intendedRole);
+    } catch {
+      // Ignore storage error
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: {
+          prompt: 'select_account',
+        },
+      },
+    });
+    return { error: error ? error.message : null };
+  };
+
   const signUp: AuthContextValue['signUp'] = async ({
     fullName,
     email,
@@ -198,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profile,
         loading,
         signIn,
+        signInWithGoogle,
         signUp,
         signOut,
         sendPasswordReset,

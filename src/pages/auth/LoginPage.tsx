@@ -1,12 +1,13 @@
 import { Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { useAuth } from '../../context/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
 export function LoginPage() {
-  const { signIn, sendPasswordReset, profile, user } = useAuth();
+  const { signIn, signInWithGoogle, sendPasswordReset, profile, user } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -170,6 +171,31 @@ export function LoginPage() {
             </button>
           )}
         </form>
+
+        {!resetMode && (
+          <div className="mt-5 space-y-3">
+            <div className="relative flex items-center justify-center">
+              <div className="border-t border-zinc-200 w-full" />
+              <span className="bg-white px-3 text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+                or continue with
+              </span>
+              <div className="border-t border-zinc-200 w-full" />
+            </div>
+
+            <GoogleSignInButton
+              disabled={submitting}
+              onClick={async () => {
+                setError(null);
+                setSubmitting(true);
+                const res = await signInWithGoogle('customer');
+                if (res.error) {
+                  setError(res.error);
+                  setSubmitting(false);
+                }
+              }}
+            />
+          </div>
+        )}
 
         <div className="mt-6 pt-5 border-t border-zinc-100 text-center space-y-2.5">
           <p className="text-xs text-zinc-600">

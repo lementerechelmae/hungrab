@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { HunGrabLogo } from '../../components/common/HunGrabLogo';
+import { useAuth } from '../../context/AuthContext';
+import { supabase } from '../../lib/supabase';
+
+export function AuthCallbackPage() {
+  const { user, profile, loading, signOut, refreshProfile } = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const errDesc =
+      params.get('error_description') ||
+      hashParams.get('error_description') ||
+      params.get('error') ||
+      hashParams.get('error');
+
+    if (errDesc) {
+      setError(errDesc);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (loading || error) return;
+
+    if (!user) {
+      const timer = setTimeout(() => {
+        navigate('/login', { replace: true });
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+
+    if (!profile) return;
+
+    const finalizeOAuth = async () => {
+      if (profile.status === 'suspended') {
+        await signOut();
+        setError('Your account has been suspended by an administrator.');
+        return;
+      }
+
+      let finalRole = profile.role;
+
+      try {
+        const intended = localStorage.getItem('hungrab_oauth_intended_role');
+        if (intended === 'seller' && profile.role === 'customer') {
+          const { error: rpcErr } = await supabase.rpc('activate_seller_onboarding');
+          if (!rpcErr) {
+            finalRole = 'seller';
+            await refreshProfile();
+          }
+        }
+        localStorage.removeItem('hungrab_oauth_intended_role');
+
+        const pinnedRaw = localStorage.getItem('hungrab_oauth_pinned_location');
+        if (pinnedRaw) {
+          const pinned = JSON.parse(pinnedRaw) as {
+            lat: number;
+            lng: number;
+            label?: string;
+          };
+          await supabase
+            .from('profiles')
+            .update({
+              default_lat: pinned.lat,
+              default_lng: pinned.lng,
+              default_location_label: pinned.label ?? null,
+            })
+            .eq('id', user.id);
+          localStorage.removeItem('hungrab_oauth_pinned_location');
+        }
+      } catch {
+        // Non-blocking storage cleanup
+      }
+
+      if (finalRole === 'admin') navigate('/admin', { replace: true });
+      else if (finalRole === 'seller') navigate('/seller', { replace: true });
+      else navigate('/', { replace: true });
+    };
+
+    void finalizeOAuth();
+  }, [error, loading, navigate, profile, refreshProfile, signOut, user]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#18181B] p-4">
+      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl text-center space-y-4">
+        <div className="flex justify-center">
+          <HunGrabLogo variant="light-bg" size="lg" />
+        </div>
+
+        {error ? (
+          <>
+            <h1 className="text-lg font-extrabold text-red-600">
+              Google Sign-In Failed
+            </h1>
+            <p className="text-xs text-zinc-600 leading-relaxed">{error}</p>
+            <Link
+              to="/login"
+              className="inline-block rounded-xl bg-[#F97316] px-5 py-2.5 text-xs font-bold text-white"
+            >
+              Back to Login
+            </Link>
+          </>
+        ) : (
+          <>
+            <div className="mx-auto h-10 w-10 rounded-full border-4 border-[#F97316] border-t-transparent animate-spin" />
+            <h1 className="text-base font-extrabold text-zinc-900">
+              Signing you in with Google...
+            </h1>
+            <p className="text-xs text-zinc-500">
+              Setting up your HunGrab account and redirecting you now.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

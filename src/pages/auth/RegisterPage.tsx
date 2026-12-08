@@ -1,13 +1,14 @@
 import { Eye, EyeOff, Lock, Mail, MapPin, Phone, Store, User, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { useAuth } from '../../context/AuthContext';
 import { DEFAULT_MAP_CENTER, type LatLng } from '../../lib/geo';
 
 export function RegisterPage() {
-  const { signUp } = useAuth();
+  const { signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   // Strictly Customer or Seller only (Admin cannot self-register per RBAC security)
@@ -283,6 +284,44 @@ export function RegisterPage() {
             {submitting ? 'Creating Account...' : 'Register'}
           </button>
         </form>
+
+        <div className="mt-4 space-y-3">
+          <div className="relative flex items-center justify-center">
+            <div className="border-t border-zinc-200 w-full" />
+            <span className="bg-white px-3 text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+              or sign up as {role === 'seller' ? 'Seller' : 'Customer'} with
+            </span>
+            <div className="border-t border-zinc-200 w-full" />
+          </div>
+
+          <GoogleSignInButton
+            disabled={submitting}
+            label={`Continue with Google (${role === 'seller' ? 'Seller' : 'Customer'})`}
+            onClick={async () => {
+              setError(null);
+              setSubmitting(true);
+              if (pinnedCoords) {
+                try {
+                  localStorage.setItem(
+                    'hungrab_oauth_pinned_location',
+                    JSON.stringify({
+                      lat: pinnedCoords.lat,
+                      lng: pinnedCoords.lng,
+                      label: locationLabel,
+                    })
+                  );
+                } catch {
+                  // Ignore storage error
+                }
+              }
+              const res = await signInWithGoogle(role);
+              if (res.error) {
+                setError(res.error);
+                setSubmitting(false);
+              }
+            }}
+          />
+        </div>
 
         <p className="mt-5 text-center text-xs text-zinc-600">
           Already have an account?{' '}
