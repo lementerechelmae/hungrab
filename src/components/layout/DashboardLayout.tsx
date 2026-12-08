@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { HunGrabLogo } from '../common/HunGrabLogo';
 import { NotificationBell } from '../common/NotificationBell';
+import { UserAvatar } from '../common/UserAvatar';
 
 export interface SidebarNavItem {
   id: string;
@@ -162,9 +163,11 @@ export function DashboardLayout({
               {headerRight}
               <NotificationBell darkHeader={false} />
               <div className="hidden sm:flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F97316] text-xs font-bold text-white uppercase">
-                  {profile?.full_name?.charAt(0) ?? 'U'}
-                </div>
+                <UserAvatar
+                  avatarUrl={profile?.avatar_url}
+                  fullName={profile?.full_name}
+                  size="sm"
+                />
                 <span className="text-xs font-bold text-zinc-800 max-w-[120px] truncate">
                   {profile?.full_name}
                 </span>

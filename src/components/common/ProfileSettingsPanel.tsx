@@ -1,0 +1,288 @@
+import { ImagePlus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { useLocationPreference } from '../../context/LocationContext';
+import { validateImageFile } from '../../lib/geo';
+import { uploadImageToStorage } from '../../lib/storage';
+import { supabase } from '../../lib/supabase';
+import { UserAvatar } from './UserAvatar';
+
+interface ProfileSettingsPanelProps {
+  showRangeSetting?: boolean;
+  onStatusMessage?: (msg: string) => void;
+}
+
+export function ProfileSettingsPanel({
+  showRangeSetting = false,
+  onStatusMessage,
+}: ProfileSettingsPanelProps) {
+  const { user, profile, refreshProfile } = useAuth();
+  const { location, setRangeKm } = useLocationPreference();
+
+  const [fullName, setFullName] = useState(profile?.full_name ?? '');
+  const [mobileNumber, setMobileNumber] = useState(profile?.mobile_number ?? '');
+  const [rangeKmInput, setRangeKmInput] = useState(String(location.rangeKm || 10));
+
+  const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile) {
+      setFullName(profile.full_name);
+      setMobileNumber(profile.mobile_number ?? '');
+    }
+  }, [profile]);
+
+  const googleAvatarUrl =
+    (user?.user_metadata?.avatar_url as string | undefined) ||
+    (user?.user_metadata?.picture as string | undefined) ||
+    null;
+
+  const notify = (msg: string) => {
+    setSuccess(msg);
+    onStatusMessage?.(msg);
+  };
+
+  const handleUploadFromDevice = async (file: File | undefined) => {
+    if (!file || !user) return;
+    setError(null);
+    setSuccess(null);
+
+    const validationErr = validateImageFile(file);
+    if (validationErr) {
+      setError(validationErr);
+      return;
+    }
+
+    setUploadingPhoto(true);
+    try {
+      const up = await uploadImageToStorage('avatars', user.id, file);
+      const { error: updErr } = await supabase
+        .from('profiles')
+        .update({ avatar_url: up.publicUrl })
+        .eq('id', user.id);
+
+      if (updErr) throw new Error(updErr.message);
+      await refreshProfile();
+      notify('Profile picture uploaded from your device!');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to upload profile photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleUseGoogleAvatar = async () => {
+    if (!user || !googleAvatarUrl) return;
+    setError(null);
+    setSuccess(null);
+    setUploadingPhoto(true);
+    try {
+      const { error: updErr } = await supabase
+        .from('profiles')
+        .update({ avatar_url: googleAvatarUrl })
+        .eq('id', user.id);
+
+      if (updErr) throw new Error(updErr.message);
+      await refreshProfile();
+      notify('Google profile picture applied!');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to apply Google photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    if (!user) return;
+    setError(null);
+    setSuccess(null);
+    setUploadingPhoto(true);
+    try {
+      const { error: updErr } = await supabase
+        .from('profiles')
+        .update({ avatar_url: null })
+        .eq('id', user.id);
+
+      if (updErr) throw new Error(updErr.message);
+      await refreshProfile();
+      notify('Profile picture removed.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleSaveDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setError(null);
+    setSuccess(null);
+    setSaving(true);
+    try {
+      const { error: updErr } = await supabase
+        .from('profiles')
+        .update({
+          full_name: fullName.trim(),
+          mobile_number: mobileNumber.trim() || null,
+        })
+        .eq('id', user.id);
+      if (updErr) throw new Error(updErr.message);
+
+      if (showRangeSetting) {
+        await setRangeKm(Number(rangeKmInput || 10), true);
+      }
+      await refreshProfile();
+      notify('Profile details updated!');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update profile.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="rounded-3xl bg-white border border-zinc-200 p-6 max-w-2xl space-y-6 shadow-xs">
+      <div>
+        <h2 className="text-lg font-extrabold text-zinc-900">
+          My Profile &amp; Photo Settings
+        </h2>
+        <p className="text-xs text-zinc-500 mt-0.5">
+          Use your Google profile picture or upload a custom photo directly from your device.
+        </p>
+      </div>
+
+      {error && (
+        <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-red-700">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-700">
+          {success}
+        </div>
+      )}
+
+      {/* Avatar Source Section */}
+      <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 flex flex-wrap items-center gap-5">
+        <UserAvatar
+          avatarUrl={profile?.avatar_url}
+          fullName={profile?.full_name}
+          size="xl"
+        />
+
+        <div className="flex-1 min-w-[220px] space-y-2.5">
+          <div>
+            <p className="text-sm font-extrabold text-zinc-900">
+              {profile?.full_name}
+            </p>
+            <p className="text-xs text-zinc-500">{profile?.email}</p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer transition">
+              <Upload className="h-3.5 w-3.5" />
+              {uploadingPhoto ? 'Uploading...' : 'Upload from Device'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={uploadingPhoto}
+                className="hidden"
+                onChange={(e) => void handleUploadFromDevice(e.target.files?.[0])}
+              />
+            </label>
+
+            {googleAvatarUrl && (
+              <button
+                type="button"
+                disabled={uploadingPhoto || profile?.avatar_url === googleAvatarUrl}
+                onClick={() => void handleUseGoogleAvatar()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-zinc-300 hover:border-[#F97316] px-3.5 py-2 text-xs font-bold text-zinc-800 cursor-pointer disabled:opacity-50 transition"
+              >
+                <RefreshCw className="h-3.5 w-3.5 text-[#F97316]" />
+                {profile?.avatar_url === googleAvatarUrl
+                  ? 'Using Google Photo'
+                  : 'Use Google Photo'}
+              </button>
+            )}
+
+            {profile?.avatar_url && (
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => void handleRemovePhoto()}
+                className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Remove
+              </button>
+            )}
+          </div>
+
+          {!googleAvatarUrl && (
+            <p className="text-[11px] text-zinc-500 flex items-center gap-1">
+              <ImagePlus className="h-3.5 w-3.5" />
+              Signed up with email? Upload any JPG, PNG, or WebP from your device (or sign in via Google to sync your Google photo).
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Account Details Form */}
+      <form onSubmit={handleSaveDetails} className="space-y-4">
+        <div>
+          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            Complete Name
+          </label>
+          <input
+            type="text"
+            required
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            Mobile Number
+          </label>
+          <input
+            type="tel"
+            value={mobileNumber}
+            onChange={(e) => setMobileNumber(e.target.value)}
+            placeholder="09171234567"
+            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+          />
+        </div>
+
+        {showRangeSetting && (
+          <div>
+            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              Preferred Marketplace Distance Range (km)
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={rangeKmInput}
+              onChange={(e) => setRangeKmInput(e.target.value)}
+              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+            />
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer disabled:opacity-60"
+        >
+          {saving ? 'Saving...' : 'Save Profile Changes'}
+        </button>
+      </form>
+    </div>
+  );
+}

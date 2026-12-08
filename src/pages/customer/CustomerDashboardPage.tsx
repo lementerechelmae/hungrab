@@ -19,6 +19,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
 import { OrderReceiptModal } from '../../components/common/OrderReceiptModal';
+import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
 import { OrderStatusBadge } from '../../components/common/StatusBadge';
 import {
   DashboardLayout,
@@ -27,7 +28,6 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLocationPreference } from '../../context/LocationContext';
 import { DEFAULT_MAP_CENTER, formatCurrency, formatTime12h, type LatLng } from '../../lib/geo';
-import { uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
 import type {
   Address,
@@ -39,8 +39,8 @@ import type {
 } from '../../types/database';
 
 export function CustomerDashboardPage() {
-  const { user, profile, refreshProfile } = useAuth();
-  const { location, setPinnedLocation, setRangeKm } = useLocationPreference();
+  const { user, profile } = useAuth();
+  const { location, setPinnedLocation } = useLocationPreference();
   const routerLoc = useLocation();
   const justOrderedNumber = (routerLoc.state as { justOrderedNumber?: string } | null)
     ?.justOrderedNumber;
@@ -77,20 +77,7 @@ export function CustomerDashboardPage() {
   const [addrNotes, setAddrNotes] = useState('');
   const [addrCoords, setAddrCoords] = useState<LatLng>(location.coords ?? DEFAULT_MAP_CENTER);
   const [addrSaving, setAddrSaving] = useState(false);
-
-  // Profile Settings state
-  const [editName, setEditName] = useState(profile?.full_name ?? '');
-  const [editPhone, setEditPhone] = useState(profile?.mobile_number ?? '');
-  const [editRange, setEditRange] = useState(String(location.rangeKm || 10));
-  const [profileSaving, setProfileSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (profile) {
-      setEditName(profile.full_name);
-      setEditPhone(profile.mobile_number ?? '');
-    }
-  }, [profile]);
 
   const loadCustomerData = useCallback(async () => {
     if (!user) return;
@@ -235,26 +222,6 @@ export function CustomerDashboardPage() {
       }
     } finally {
       setReviewSubmitting(false);
-    }
-  };
-
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setProfileSaving(true);
-    try {
-      await supabase
-        .from('profiles')
-        .update({
-          full_name: editName.trim(),
-          mobile_number: editPhone.trim(),
-        })
-        .eq('id', user.id);
-      await setRangeKm(Number(editRange), true);
-      await refreshProfile();
-      setFeedback('Profile & preferences saved!');
-    } finally {
-      setProfileSaving(false);
     }
   };
 
@@ -892,79 +859,10 @@ export function CustomerDashboardPage() {
 
       {/* PROFILE & SETTINGS TAB */}
       {activeTab === 'settings' && (
-        <form
-          onSubmit={handleUpdateProfile}
-          className="rounded-3xl bg-white border border-zinc-200 p-6 max-w-xl space-y-4"
-        >
-          <h2 className="text-base font-extrabold text-zinc-900">
-            Account &amp; Distance Range Settings
-          </h2>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
-              Complete Name
-            </label>
-            <input
-              type="text"
-              required
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
-              Mobile Number
-            </label>
-            <input
-              type="tel"
-              value={editPhone}
-              onChange={(e) => setEditPhone(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
-              Preferred Marketplace Range (km)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={50}
-              value={editRange}
-              onChange={(e) => setEditRange(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
-              Upload Profile Photo
-            </label>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (f && user) {
-                  const up = await uploadImageToStorage('avatars', user.id, f);
-                  await supabase
-                    .from('profiles')
-                    .update({ avatar_url: up.publicUrl })
-                    .eq('id', user.id);
-                  await refreshProfile();
-                  setFeedback('Avatar updated!');
-                }
-              }}
-              className="text-xs"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={profileSaving}
-            className="rounded-xl bg-[#F97316] px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer"
-          >
-            {profileSaving ? 'Saving...' : 'Save Settings'}
-          </button>
-        </form>
+        <ProfileSettingsPanel
+          showRangeSetting
+          onStatusMessage={(msg) => setFeedback(msg)}
+        />
       )}
 
       {/* Modals & Drawers */}

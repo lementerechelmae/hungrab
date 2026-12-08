@@ -1,11 +1,11 @@
-import { Eye, EyeOff, Lock, Mail, MapPin, Phone, Store, User, X } from 'lucide-react';
+import { Eye, EyeOff, ImagePlus, Lock, Mail, MapPin, Phone, Store, User, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { useAuth } from '../../context/AuthContext';
-import { DEFAULT_MAP_CENTER, type LatLng } from '../../lib/geo';
+import { DEFAULT_MAP_CENTER, validateImageFile, type LatLng } from '../../lib/geo';
 
 export function RegisterPage() {
   const { signUp, signInWithGoogle } = useAuth();
@@ -23,6 +23,8 @@ export function RegisterPage() {
   const [pinnedCoords, setPinnedCoords] = useState<LatLng | null>(null);
   const [locationLabel, setLocationLabel] = useState('');
   const [mapModalOpen, setMapModalOpen] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export function RegisterPage() {
         mobileNumber,
         password,
         role,
+        avatarFile,
         defaultLat: pinnedCoords?.lat ?? null,
         defaultLng: pinnedCoords?.lng ?? null,
         defaultLocationLabel: locationLabel || null,
@@ -268,6 +271,51 @@ export function RegisterPage() {
             >
               {pinnedCoords ? 'Change Pin' : 'Open Map'}
             </button>
+          </div>
+
+          {/* Optional Profile Picture from Device */}
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {avatarPreview ? (
+                <img
+                  src={avatarPreview}
+                  alt="Profile preview"
+                  className="h-9 w-9 rounded-full object-cover border border-[#F97316] shrink-0"
+                />
+              ) : (
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-100 text-[#F97316] shrink-0">
+                  <ImagePlus className="h-4 w-4" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-zinc-800">
+                  Profile Photo (Optional)
+                </p>
+                <p className="text-[11px] text-zinc-500 truncate">
+                  {avatarFile ? avatarFile.name : 'Upload from device, or use Google photo below'}
+                </p>
+              </div>
+            </div>
+            <label className="shrink-0 rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-bold text-zinc-800 hover:border-[#F97316] hover:text-[#F97316] transition cursor-pointer">
+              {avatarFile ? 'Change' : 'Choose Photo'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const err = validateImageFile(f);
+                  if (err) {
+                    setError(err);
+                    return;
+                  }
+                  setError(null);
+                  setAvatarFile(f);
+                  setAvatarPreview(URL.createObjectURL(f));
+                }}
+              />
+            </label>
           </div>
 
           {role === 'seller' && (

@@ -17,6 +17,7 @@ import { useLocationPreference } from '../../context/LocationContext';
 import { HunGrabLogo } from '../common/HunGrabLogo';
 import { LocationRangeModal } from '../common/LocationRangeModal';
 import { NotificationBell } from '../common/NotificationBell';
+import { UserAvatar } from '../common/UserAvatar';
 
 interface NavbarProps {
   searchTerm?: string;
@@ -143,9 +144,11 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                     onClick={() => setUserMenuOpen((v) => !v)}
                     className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer"
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F97316] text-white font-bold uppercase">
-                      {profile.full_name.charAt(0)}
-                    </div>
+                    <UserAvatar
+                      avatarUrl={profile.avatar_url}
+                      fullName={profile.full_name}
+                      size="sm"
+                    />
                     <span className="hidden md:inline max-w-[100px] truncate">
                       {profile.full_name.split(' ')[0]}
                     </span>

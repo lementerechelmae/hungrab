@@ -55,22 +55,31 @@ export function AuthCallbackPage() {
         }
         localStorage.removeItem('hungrab_oauth_intended_role');
 
+        const googleAvatar =
+          (user.user_metadata?.avatar_url as string | undefined) ||
+          (user.user_metadata?.picture as string | undefined);
         const pinnedRaw = localStorage.getItem('hungrab_oauth_pinned_location');
+        const profileUpdates: Record<string, unknown> = {};
+
+        if (!profile.avatar_url && googleAvatar) {
+          profileUpdates.avatar_url = googleAvatar;
+        }
+
         if (pinnedRaw) {
           const pinned = JSON.parse(pinnedRaw) as {
             lat: number;
             lng: number;
             label?: string;
           };
-          await supabase
-            .from('profiles')
-            .update({
-              default_lat: pinned.lat,
-              default_lng: pinned.lng,
-              default_location_label: pinned.label ?? null,
-            })
-            .eq('id', user.id);
+          profileUpdates.default_lat = pinned.lat;
+          profileUpdates.default_lng = pinned.lng;
+          profileUpdates.default_location_label = pinned.label ?? null;
           localStorage.removeItem('hungrab_oauth_pinned_location');
+        }
+
+        if (Object.keys(profileUpdates).length > 0) {
+          await supabase.from('profiles').update(profileUpdates).eq('id', user.id);
+          await refreshProfile();
         }
       } catch {
         // Non-blocking storage cleanup

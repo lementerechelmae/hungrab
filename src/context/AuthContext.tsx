@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { uploadImageToStorage } from '../lib/storage';
 import type { Profile, UserRole } from '../types/database';
 
 interface AuthContextValue {
@@ -22,6 +23,7 @@ interface AuthContextValue {
     mobileNumber: string;
     password: string;
     role: 'customer' | 'seller';
+    avatarFile?: File | null;
     defaultLat?: number | null;
     defaultLng?: number | null;
     defaultLocationLabel?: string | null;
@@ -150,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mobileNumber,
     password,
     role,
+    avatarFile,
     defaultLat,
     defaultLng,
     defaultLocationLabel,
@@ -175,19 +178,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (error) return { error: error.message };
 
-    // Wait briefly for handle_new_user trigger and optionally store pinned default location
+    // Wait briefly for handle_new_user trigger and optionally store pinned location + device avatar
     if (data.user && data.session) {
+      const updates: Record<string, unknown> = {
+        mobile_number: mobileNumber.trim(),
+      };
       if (defaultLat != null && defaultLng != null) {
-        await supabase
-          .from('profiles')
-          .update({
-            default_lat: defaultLat,
-            default_lng: defaultLng,
-            default_location_label: defaultLocationLabel ?? null,
-            mobile_number: mobileNumber.trim(),
-          })
-          .eq('id', data.user.id);
+        updates.default_lat = defaultLat;
+        updates.default_lng = defaultLng;
+        updates.default_location_label = defaultLocationLabel ?? null;
       }
+      if (avatarFile) {
+        try {
+          const up = await uploadImageToStorage('avatars', data.user.id, avatarFile);
+          updates.avatar_url = up.publicUrl;
+        } catch {
+          // Non-blocking avatar upload fallback
+        }
+      }
+      await supabase.from('profiles').update(updates).eq('id', data.user.id);
       const p = await fetchProfile(data.user.id);
       setProfile(p);
     }

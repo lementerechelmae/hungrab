@@ -14,10 +14,12 @@ import {
   Store,
   Tag,
   Trash2,
+  UserCog,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
+import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
 import {
   OrderStatusBadge,
   ProductStatusBadge,
@@ -53,6 +55,7 @@ import type {
 export function SellerDashboardPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
+  const [onboardingTab, setOnboardingTab] = useState<'business' | 'profile'>('business');
   const [loading, setLoading] = useState(true);
 
   const [business, setBusiness] = useState<Business | null>(null);
@@ -314,6 +317,7 @@ export function SellerDashboardPage() {
     { id: 'reports', label: 'Sales & Reports', icon: <BarChart3 className="h-4 w-4" /> },
     { id: 'promotions', label: 'Promotions', icon: <Tag className="h-4 w-4" /> },
     { id: 'business', label: 'Business Info', icon: <Store className="h-4 w-4" /> },
+    { id: 'profile', label: 'My Profile', icon: <UserCog className="h-4 w-4" /> },
   ];
 
   const getPrimaryImage = (p: Product) => {
@@ -331,18 +335,25 @@ export function SellerDashboardPage() {
     );
   }
 
-  // If seller hasn't registered a business yet, show Seller Registration form
+  // If seller hasn't registered a business yet, show Seller Registration form + My Profile
   if (!business) {
     return (
       <DashboardLayout
         roleBadge="Seller Onboarding"
         title="Seller Registration"
         subtitle="Submit your business profile and store location pin for administrator approval"
-        navItems={[{ id: 'business', label: 'Register Store', icon: <Store className="h-4 w-4" /> }]}
-        activeTab="business"
-        onTabChange={() => {}}
+        navItems={[
+          { id: 'business', label: 'Register Store', icon: <Store className="h-4 w-4" /> },
+          { id: 'profile', label: 'My Profile', icon: <UserCog className="h-4 w-4" /> },
+        ]}
+        activeTab={onboardingTab}
+        onTabChange={(id) => setOnboardingTab(id as 'business' | 'profile')}
       >
-        <SellerOnboardingForm categories={categories} onSaved={loadSellerData} />
+        {onboardingTab === 'profile' ? (
+          <ProfileSettingsPanel />
+        ) : (
+          <SellerOnboardingForm categories={categories} onSaved={loadSellerData} />
+        )}
       </DashboardLayout>
     );
   }
@@ -1253,6 +1264,9 @@ export function SellerDashboardPage() {
           onSaved={loadSellerData}
         />
       )}
+
+      {/* SELLER PERSONAL PROFILE TAB */}
+      {activeTab === 'profile' && <ProfileSettingsPanel />}
 
       {/* Modals & Drawers */}
       <ProductEditorModal
