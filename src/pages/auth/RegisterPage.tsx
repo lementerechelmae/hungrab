@@ -1,12 +1,31 @@
-import { Eye, EyeOff, ImagePlus, Lock, Mail, MapPin, Phone, Store, User, X } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Lock,
+  Mail,
+  MapPin,
+  Navigation,
+  Phone,
+  Sparkles,
+  Store,
+  User,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { useAuth } from '../../context/AuthContext';
-import { DEFAULT_MAP_CENTER, validateImageFile, type LatLng } from '../../lib/geo';
+import {
+  DEFAULT_MAP_CENTER,
+  getCurrentGpsWithAddress,
+  validateImageFile,
+  type LatLng,
+} from '../../lib/geo';
 
 export function RegisterPage() {
   const { signUp, signInWithGoogle } = useAuth();
@@ -23,6 +42,7 @@ export function RegisterPage() {
 
   const [pinnedCoords, setPinnedCoords] = useState<LatLng | null>(null);
   const [locationLabel, setLocationLabel] = useState('');
+  const [locatingGps, setLocatingGps] = useState(false);
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -90,14 +110,49 @@ export function RegisterPage() {
     }
   };
 
+  const passwordScore =
+    password.length === 0
+      ? 0
+      : (password.length >= 6 ? 1 : 0) +
+        (password.length >= 9 && /[A-Z]/.test(password) ? 1 : 0) +
+        (/[0-9!@#$%^&*]/.test(password) ? 1 : 0);
+
+  const handleUseGps = async () => {
+    setError(null);
+    setLocatingGps(true);
+    try {
+      const res = await getCurrentGpsWithAddress();
+      setPinnedCoords(res.coords);
+      if (res.address?.completeAddress) {
+        setLocationLabel(res.address.completeAddress);
+      } else {
+        setLocationLabel(`${res.coords.lat.toFixed(4)}, ${res.coords.lng.toFixed(4)}`);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to detect your GPS coordinates.'
+      );
+    } finally {
+      setLocatingGps(false);
+    }
+  };
+
   return (
     <FloatingFoodBackdrop imageUrl="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80">
-      <div className="w-full max-w-lg rounded-3xl bg-white/95 backdrop-blur-md p-6 sm:p-8 shadow-2xl border border-white/40 my-6">
-        <div className="flex flex-col items-center text-center">
-          <HunGrabLogo variant="light-bg" size="lg" />
-          <h1 className="mt-3 text-2xl font-extrabold text-zinc-900">
-            Create Your Account
-          </h1>
+      <Tilt4DCard
+        maxTilt={4}
+        glowColor="rgba(249, 115, 22, 0.2)"
+        className="w-full max-w-lg rounded-3xl my-6"
+      >
+        <div className="w-full rounded-3xl bg-white/92 backdrop-blur-xl p-6 sm:p-8 shadow-2xl border border-white/60 hg-4d-glass">
+          <div className="flex flex-col items-center text-center">
+            <HunGrabLogo variant="light-bg" size="lg" />
+            <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-orange-50 border border-orange-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F97316]">
+              <Sparkles className="h-3 w-3" /> Instant Flavor Access
+            </span>
+            <h1 className="mt-2.5 text-2xl font-extrabold text-zinc-900">
+              Create Your Account
+            </h1>
           <p className="mt-1 text-sm text-zinc-500">
             Join HunGrab and satisfy your cravings!
           </p>
@@ -239,31 +294,81 @@ export function RegisterPage() {
             </div>
           </div>
 
-          {/* Location Pin Row matching UI design */}
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
+          {password.length > 0 && (
+            <div className="space-y-1">
+              <div className="grid grid-cols-3 gap-1.5">
+                {[1, 2, 3].map((step) => (
+                  <div
+                    key={step}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      passwordScore >= step
+                        ? passwordScore === 3
+                          ? 'bg-emerald-500'
+                          : passwordScore === 2
+                            ? 'bg-amber-500'
+                            : 'bg-red-500'
+                        : 'bg-zinc-200'
+                    }`}
+                  />
+                ))}
+              </div>
+              <p className="text-[11px] font-semibold text-zinc-500">
+                Password strength:{' '}
+                <span
+                  className={
+                    passwordScore === 3
+                      ? 'text-emerald-600'
+                      : passwordScore === 2
+                        ? 'text-amber-600'
+                        : 'text-red-600'
+                  }
+                >
+                  {passwordScore === 3
+                    ? 'Strong'
+                    : passwordScore === 2
+                      ? 'Good'
+                      : 'Weak (min. 6 characters)'}
+                </span>
+              </p>
+            </div>
+          )}
+
+          {/* Location Pin Row with Auto-GPS */}
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-100 text-[#F97316] shrink-0">
                 <MapPin className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-zinc-800">
-                  Location (Pin on Map)
+                  Location (Pin or Auto-GPS)
                 </p>
                 <p className="text-[11px] text-zinc-500 truncate">
                   {pinnedCoords
                     ? locationLabel ||
                       `${pinnedCoords.lat.toFixed(4)}, ${pinnedCoords.lng.toFixed(4)}`
-                    : 'Pin your location to discover nearby stores'}
+                    : 'Turn on location or pin on map to match nearby stores'}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setMapModalOpen(true)}
-              className="shrink-0 rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-bold text-zinc-800 hover:border-[#F97316] hover:text-[#F97316] transition cursor-pointer"
-            >
-              {pinnedCoords ? 'Change Pin' : 'Open Map'}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleUseGps}
+                disabled={locatingGps}
+                className="inline-flex items-center gap-1 rounded-xl bg-orange-100 hover:bg-orange-200 px-2.5 py-1.5 text-xs font-bold text-[#EA580C] transition cursor-pointer disabled:opacity-60"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+                {locatingGps ? 'Locating...' : 'GPS Pin'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapModalOpen(true)}
+                className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-bold text-zinc-800 hover:border-[#F97316] hover:text-[#F97316] transition cursor-pointer"
+              >
+                {pinnedCoords ? 'Edit Pin' : 'Map'}
+              </button>
+            </div>
           </div>
 
           {/* Optional Profile Picture from Device */}
@@ -370,7 +475,8 @@ export function RegisterPage() {
             Login here
           </Link>
         </p>
-      </div>
+        </div>
+      </Tilt4DCard>
 
       {/* Map Modal */}
       {mapModalOpen && (
@@ -389,9 +495,13 @@ export function RegisterPage() {
             <MapPinPicker
               value={pinnedCoords ?? DEFAULT_MAP_CENTER}
               pinLabel={role === 'seller' ? 'Store Area' : 'My Location'}
-              onChange={(coords, resolved) => {
+              onChange={(coords, resolved, parts) => {
                 setPinnedCoords(coords);
-                if (resolved) setLocationLabel(resolved.split(',').slice(0, 3).join(', '));
+                if (parts?.completeAddress) {
+                  setLocationLabel(parts.completeAddress);
+                } else if (resolved) {
+                  setLocationLabel(resolved.split(',').slice(0, 3).join(', '));
+                }
               }}
             />
             <div className="mt-4 flex justify-end">

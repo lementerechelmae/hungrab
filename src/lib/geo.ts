@@ -5,6 +5,87 @@ export interface LatLng {
   lng: number;
 }
 
+export interface StructuredAddress {
+  houseBuilding: string;
+  street: string;
+  barangay: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  completeAddress: string;
+}
+
+/**
+ * Reverse-geocodes lat/lng via OpenStreetMap Nominatim into structured fields
+ * so GPS auto-location fills House/Street/Barangay/City/Province/Postal Code.
+ */
+export async function reverseGeocodeStructured(
+  coords: LatLng
+): Promise<StructuredAddress | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lng}&addressdetails=1`
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      display_name?: string;
+      address?: Record<string, string | undefined>;
+    };
+    const a = json.address ?? {};
+    const street = a.road || a.pedestrian || a.residential || a.footway || '';
+    const barangay =
+      a.suburb ||
+      a.village ||
+      a.quarter ||
+      a.neighbourhood ||
+      a.hamlet ||
+      a.city_district ||
+      '';
+    const city = a.city || a.town || a.municipality || a.county || '';
+    const province = a.province || a.state || a.region || '';
+    const postalCode = a.postcode || '';
+    const houseBuilding = a.house_number || a.building || a.amenity || '';
+
+    return {
+      houseBuilding,
+      street,
+      barangay,
+      city,
+      province,
+      postalCode,
+      completeAddress:
+        json.display_name ||
+        [houseBuilding, street, barangay, city, province, postalCode]
+          .filter(Boolean)
+          .join(', '),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getCurrentGpsWithAddress(): Promise<{
+  coords: LatLng;
+  address: StructuredAddress | null;
+}> {
+  if (!('geolocation' in navigator)) {
+    throw new Error('Geolocation is not supported by your browser.');
+  }
+  const coords = await new Promise<LatLng>((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        resolve({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        }),
+      (err) => reject(new Error(err.message || 'Location permission denied.')),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+  const address = await reverseGeocodeStructured(coords);
+  return { coords, address };
+}
+
 // Default center (Davao Oriental / Philippines general fallback until user pins/GPS)
 export const DEFAULT_MAP_CENTER: LatLng = {
   lat: 6.9551,

@@ -52,5 +52,18 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
     return <Navigate to={redirectPath} replace />;
   }
 
+  // Enforce completing required profile fields (e.g., after Google OAuth sign-up)
+  const missingPhone = !profile.mobile_number || profile.mobile_number.trim().length < 7;
+  const missingCustomerLocation =
+    profile.role === 'customer' &&
+    (profile.default_lat == null || profile.default_lng == null);
+
+  if (
+    location.pathname !== '/complete-profile' &&
+    (missingPhone || missingCustomerLocation)
+  ) {
+    return <Navigate to="/complete-profile" replace />;
+  }
+
   return <>{children}</>;
 }

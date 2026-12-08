@@ -182,7 +182,7 @@ CREATE TABLE IF NOT EXISTS public.promotions (
 CREATE TABLE IF NOT EXISTS public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_number TEXT UNIQUE NOT NULL,
-  customer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  customer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
   address_id UUID REFERENCES public.addresses(id) ON DELETE SET NULL,
   order_type TEXT NOT NULL CHECK (order_type IN ('delivery', 'pickup', 'reservation')),
@@ -227,7 +227,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
 CREATE TABLE IF NOT EXISTS public.reservations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID UNIQUE REFERENCES public.orders(id) ON DELETE CASCADE,
-  customer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  customer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
   reservation_date DATE NOT NULL,
   reservation_time TIME NOT NULL,
@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS public.reservations (
 CREATE TABLE IF NOT EXISTS public.transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID UNIQUE NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
-  customer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  customer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
   payment_method TEXT NOT NULL CHECK (payment_method IN ('cash_on_delivery', 'cash_on_pickup', 'cash_at_establishment')),
   amount NUMERIC(10,2) NOT NULL CHECK (amount >= 0),
@@ -608,6 +608,30 @@ BEGIN
   UPDATE public.profiles
   SET role = 'seller'
   WHERE id = auth.uid() AND role = 'customer' AND status = 'active';
+END;
+$$;
+
+-- Allow customers to delete their own account while preserving historical order totals
+CREATE OR REPLACE FUNCTION public.delete_own_customer_account()
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_role TEXT;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.';
+  END IF;
+
+  SELECT role INTO v_role FROM public.profiles WHERE id = v_uid;
+  IF v_role IS DISTINCT FROM 'customer' THEN
+    RAISE EXCEPTION 'Only customer accounts can be deleted from Profile & Settings.';
+  END IF;
+
+  DELETE FROM auth.users WHERE id = v_uid;
 END;
 $$;
 
@@ -1807,5 +1831,6 @@ GRANT EXECUTE ON FUNCTION
   public.admin_review_business(UUID, TEXT, TEXT),
   public.admin_moderate_product(UUID, TEXT, TEXT),
   public.admin_set_user_status(UUID, TEXT, TEXT),
-  public.activate_seller_onboarding()
+  public.activate_seller_onboarding(),
+  public.delete_own_customer_account()
 TO authenticated;

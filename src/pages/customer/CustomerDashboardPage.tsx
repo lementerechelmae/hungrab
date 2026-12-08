@@ -1,8 +1,10 @@
 import {
   CalendarClock,
   Check,
+  Edit3,
   Heart,
   LayoutDashboard,
+  LocateFixed,
   MapPin,
   MessageSquare,
   Plus,
@@ -21,6 +23,7 @@ import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer
 import { OrderReceiptModal } from '../../components/common/OrderReceiptModal';
 import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
 import { OrderStatusBadge } from '../../components/common/StatusBadge';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import {
   DashboardLayout,
@@ -28,7 +31,14 @@ import {
 } from '../../components/layout/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { useLocationPreference } from '../../context/LocationContext';
-import { DEFAULT_MAP_CENTER, formatCurrency, formatTime12h, type LatLng } from '../../lib/geo';
+import {
+  DEFAULT_MAP_CENTER,
+  formatCurrency,
+  formatTime12h,
+  getCurrentGpsWithAddress,
+  type LatLng,
+  type StructuredAddress,
+} from '../../lib/geo';
 import { supabase } from '../../lib/supabase';
 import type {
   Address,
@@ -66,7 +76,8 @@ export function CustomerDashboardPage() {
   const [reviewProductId, setReviewProductId] = useState<string>('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
 
-  // Address Form state
+  // Address Form state (supports both Add and Edit)
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [addrLabel, setAddrLabel] = useState('Home');
   const [addrComplete, setAddrComplete] = useState('');
   const [addrHouse, setAddrHouse] = useState('');
@@ -78,6 +89,7 @@ export function CustomerDashboardPage() {
   const [addrNotes, setAddrNotes] = useState('');
   const [addrCoords, setAddrCoords] = useState<LatLng>(location.coords ?? DEFAULT_MAP_CENTER);
   const [addrSaving, setAddrSaving] = useState(false);
+  const [autoLocatingAddr, setAutoLocatingAddr] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadCustomerData = useCallback(async () => {
@@ -159,6 +171,63 @@ export function CustomerDashboardPage() {
     };
   }, [loadCustomerData, user]);
 
+  const resetAddressForm = () => {
+    setEditingAddressId(null);
+    setAddrLabel('Home');
+    setAddrComplete('');
+    setAddrHouse('');
+    setAddrStreet('');
+    setAddrBarangay('');
+    setAddrCity('');
+    setAddrProvince('');
+    setAddrPostal('');
+    setAddrNotes('');
+    setAddrCoords(location.coords ?? DEFAULT_MAP_CENTER);
+  };
+
+  const applyStructuredAddress = (parts?: StructuredAddress | null, forceOverwrite = false) => {
+    if (!parts) return;
+    if (parts.houseBuilding && (forceOverwrite || !addrHouse)) setAddrHouse(parts.houseBuilding);
+    if (parts.street && (forceOverwrite || !addrStreet)) setAddrStreet(parts.street);
+    if (parts.barangay && (forceOverwrite || !addrBarangay)) setAddrBarangay(parts.barangay);
+    if (parts.city && (forceOverwrite || !addrCity)) setAddrCity(parts.city);
+    if (parts.province && (forceOverwrite || !addrProvince)) setAddrProvince(parts.province);
+    if (parts.postalCode && (forceOverwrite || !addrPostal)) setAddrPostal(parts.postalCode);
+    if (parts.completeAddress && (forceOverwrite || !addrComplete)) {
+      setAddrComplete(parts.completeAddress);
+    }
+  };
+
+  const handleAutoLocateAddress = async () => {
+    setAutoLocatingAddr(true);
+    try {
+      const res = await getCurrentGpsWithAddress();
+      setAddrCoords(res.coords);
+      applyStructuredAddress(res.address, true);
+      setFeedback('Location detected! Map pinned and address fields auto-filled.');
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Unable to detect your GPS location.'
+      );
+    } finally {
+      setAutoLocatingAddr(false);
+    }
+  };
+
+  const handleStartEditAddress = (a: Address) => {
+    setEditingAddressId(a.id);
+    setAddrLabel(a.label);
+    setAddrComplete(a.complete_address);
+    setAddrHouse(a.house_building ?? '');
+    setAddrStreet(a.street ?? '');
+    setAddrBarangay(a.barangay);
+    setAddrCity(a.city_municipality);
+    setAddrProvince(a.province);
+    setAddrPostal(a.postal_code ?? '');
+    setAddrNotes(a.delivery_instructions ?? '');
+    setAddrCoords({ lat: a.latitude, lng: a.longitude });
+  };
+
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !addrComplete.trim() || !addrBarangay.trim() || !addrCity.trim() || !addrProvince.trim()) {
@@ -166,8 +235,7 @@ export function CustomerDashboardPage() {
     }
     setAddrSaving(true);
     try {
-      const { error } = await supabase.from('addresses').insert({
-        user_id: user.id,
+      const addrPayload = {
         label: addrLabel.trim() || 'Home',
         complete_address: addrComplete.trim(),
         house_building: addrHouse.trim() || null,
@@ -179,19 +247,27 @@ export function CustomerDashboardPage() {
         delivery_instructions: addrNotes.trim() || null,
         latitude: addrCoords.lat,
         longitude: addrCoords.lng,
-        is_default: addresses.length === 0,
-      });
+      };
+
+      const { error } = editingAddressId
+        ? await supabase
+            .from('addresses')
+            .update(addrPayload)
+            .eq('id', editingAddressId)
+            .eq('user_id', user.id)
+        : await supabase.from('addresses').insert({
+            ...addrPayload,
+            user_id: user.id,
+            is_default: addresses.length === 0,
+          });
+
       if (!error) {
-        setAddrComplete('');
-        setAddrHouse('');
-        setAddrStreet('');
-        setAddrBarangay('');
-        setAddrCity('');
-        setAddrProvince('');
-        setAddrPostal('');
-        setAddrNotes('');
+        const wasEditing = Boolean(editingAddressId);
+        resetAddressForm();
         await loadCustomerData();
-        setFeedback('Delivery address saved!');
+        setFeedback(
+          wasEditing ? 'Saved address updated!' : 'Delivery address saved!'
+        );
       }
     } finally {
       setAddrSaving(false);
@@ -362,21 +438,27 @@ export function CustomerDashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F97316] to-orange-600 text-white p-5 shadow-lg shadow-orange-500/20 hg-card-hover">
-              <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
-              <p className="text-xs font-bold uppercase tracking-wide opacity-90">Total Orders</p>
-              <p className="mt-2 text-4xl font-extrabold">{orders.length}</p>
-            </div>
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white p-5 shadow-lg shadow-amber-500/20 hg-card-hover">
-              <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
-              <p className="text-xs font-bold uppercase tracking-wide opacity-90">Active / Pending</p>
-              <p className="mt-2 text-4xl font-extrabold">{pendingCount}</p>
-            </div>
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 shadow-lg shadow-emerald-500/20 hg-card-hover">
-              <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
-              <p className="text-xs font-bold uppercase tracking-wide opacity-90">Delivered / Completed</p>
-              <p className="mt-2 text-4xl font-extrabold">{completedCount}</p>
-            </div>
+            <Tilt4DCard glowColor="rgba(255,255,255,0.28)" className="rounded-2xl">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F97316] to-orange-600 text-white p-5 shadow-lg shadow-orange-500/20">
+                <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
+                <p className="text-xs font-bold uppercase tracking-wide opacity-90">Total Orders</p>
+                <p className="mt-2 text-4xl font-extrabold">{orders.length}</p>
+              </div>
+            </Tilt4DCard>
+            <Tilt4DCard glowColor="rgba(255,255,255,0.28)" className="rounded-2xl">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white p-5 shadow-lg shadow-amber-500/20">
+                <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
+                <p className="text-xs font-bold uppercase tracking-wide opacity-90">Active / Pending</p>
+                <p className="mt-2 text-4xl font-extrabold">{pendingCount}</p>
+              </div>
+            </Tilt4DCard>
+            <Tilt4DCard glowColor="rgba(255,255,255,0.28)" className="rounded-2xl">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 shadow-lg shadow-emerald-500/20">
+                <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
+                <p className="text-xs font-bold uppercase tracking-wide opacity-90">Delivered / Completed</p>
+                <p className="mt-2 text-4xl font-extrabold">{completedCount}</p>
+              </div>
+            </Tilt4DCard>
           </div>
 
           <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-xs">
@@ -671,11 +753,31 @@ export function CustomerDashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={handleSaveAddress}
-            className="lg:col-span-7 rounded-3xl bg-white border border-zinc-200 p-5 sm:p-6 space-y-3"
+            className="lg:col-span-7 rounded-3xl bg-white border border-zinc-200 p-5 sm:p-6 space-y-3 shadow-xs"
           >
-            <h2 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
-              <Plus className="h-4 w-4 text-[#F97316]" /> Add Delivery Address &amp; Map Pin
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+                {editingAddressId ? (
+                  <>
+                    <Edit3 className="h-4 w-4 text-[#F97316]" /> Edit Saved Address
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 text-[#F97316]" /> Add Delivery Address &amp; Map Pin
+                  </>
+                )}
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => void handleAutoLocateAddress()}
+                disabled={autoLocatingAddr}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-extrabold text-[#F97316] hover:bg-orange-100 cursor-pointer disabled:opacity-60"
+              >
+                <LocateFixed className={`h-3.5 w-3.5 ${autoLocatingAddr ? 'animate-spin' : ''}`} />
+                {autoLocatingAddr ? 'Detecting GPS...' : 'Turn On Location (Auto-Pin & Fill)'}
+              </button>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
@@ -752,18 +854,34 @@ export function CustomerDashboardPage() {
               value={addrCoords}
               pinLabel={addrLabel || 'Delivery Pin'}
               heightClass="h-52"
-              onChange={(c, resolved) => {
+              onChange={(c, resolved, parts) => {
                 setAddrCoords(c);
+                applyStructuredAddress(parts, false);
                 if (resolved && !addrComplete) setAddrComplete(resolved);
               }}
             />
-            <button
-              type="submit"
-              disabled={addrSaving}
-              className="w-full rounded-xl bg-[#F97316] py-2.5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer"
-            >
-              {addrSaving ? 'Saving Address...' : 'Save Address'}
-            </button>
+            <div className="flex gap-2">
+              {editingAddressId && (
+                <button
+                  type="button"
+                  onClick={resetAddressForm}
+                  className="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={addrSaving}
+                className="flex-1 rounded-xl bg-[#F97316] py-2.5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer"
+              >
+                {addrSaving
+                  ? 'Saving...'
+                  : editingAddressId
+                    ? 'Save Address Changes'
+                    : 'Save Address'}
+              </button>
+            </div>
           </form>
 
           <div className="lg:col-span-5 space-y-3">
@@ -772,13 +890,17 @@ export function CustomerDashboardPage() {
             </h2>
             {addresses.length === 0 ? (
               <div className="rounded-2xl bg-white border border-zinc-200 p-6 text-xs text-zinc-500">
-                No saved addresses yet. Pin one on the left!
+                No saved addresses yet. Turn on location or pin one on the left!
               </div>
             ) : (
               addresses.map((a) => (
                 <div
                   key={a.id}
-                  className="rounded-2xl bg-white border border-zinc-200 p-4 space-y-1.5"
+                  className={`rounded-2xl bg-white border p-4 space-y-1.5 transition ${
+                    editingAddressId === a.id
+                      ? 'border-[#F97316] ring-2 ring-orange-500/20'
+                      : 'border-zinc-200'
+                  }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
@@ -790,16 +912,28 @@ export function CustomerDashboardPage() {
                         </span>
                       )}
                     </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await supabase.from('addresses').delete().eq('id', a.id);
-                        await loadCustomerData();
-                      }}
-                      className="text-red-500 hover:text-red-700 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditAddress(a)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 hover:bg-orange-50 px-2 py-1 text-[11px] font-bold text-zinc-700 hover:text-[#F97316] cursor-pointer"
+                        title="Edit Address"
+                      >
+                        <Edit3 className="h-3 w-3" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (editingAddressId === a.id) resetAddressForm();
+                          await supabase.from('addresses').delete().eq('id', a.id);
+                          await loadCustomerData();
+                        }}
+                        className="text-red-500 hover:text-red-700 cursor-pointer p-1"
+                        title="Delete Address"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                   <p className="text-xs text-zinc-600">{a.complete_address}</p>
                   <div className="flex items-center justify-between pt-1">

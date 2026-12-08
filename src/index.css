@@ -9,11 +9,11 @@
     overflow-x: hidden;
   }
 
-  /* Tactile Gen Z focus glow on all inputs, textareas, and selects */
+  /* Kinetic 4D focus lift + halo glow on all inputs, textareas, and selects */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   textarea,
   select {
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 180ms ease, background-color 200ms ease;
+    transition: border-color 200ms ease, box-shadow 220ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
@@ -21,46 +21,73 @@
   select:focus {
     outline: none;
     border-color: #f97316 !important;
-    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.16), 0 8px 20px -6px rgba(249, 115, 22, 0.25);
-    transform: translateY(-1px);
+    box-shadow:
+      0 0 0 4px rgba(249, 115, 22, 0.18),
+      0 10px 26px -8px rgba(249, 115, 22, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    transform: translateY(-2px);
   }
 }
 
 @keyframes hgFloat {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: translate3d(0px, 0px, 0px) rotate(0deg);
   }
   50% {
-    transform: translateY(-10px) rotate(1deg);
+    transform: translate3d(0px, -11px, 14px) rotate(1.2deg);
   }
 }
 
 @keyframes hgFloatReverse {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: translate3d(0px, 0px, 0px) rotate(0deg);
   }
   50% {
-    transform: translateY(8px) rotate(-1.2deg);
+    transform: translate3d(0px, 9px, 10px) rotate(-1.4deg);
+  }
+}
+
+@keyframes hgAuroraMorph {
+  0%, 100% {
+    border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    border-radius: 68% 32% 40% 60% / 60% 35% 65% 40%;
+    transform: translate3d(18px, -14px, 0) scale(1.06) rotate(28deg);
+  }
+  66% {
+    border-radius: 38% 62% 52% 48% / 35% 62% 38% 65%;
+    transform: translate3d(-14px, 16px, 0) scale(0.96) rotate(-22deg);
+  }
+}
+
+@keyframes hgScanline {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
   }
 }
 
 @keyframes hgPopIn {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.97);
+    transform: translate3d(0, 16px, -20px) scale(0.96);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes hgPulseGlow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45);
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.48), 0 12px 24px -8px rgba(249, 115, 22, 0.4);
   }
   50% {
-    box-shadow: 0 0 24px 4px rgba(249, 115, 22, 0.28);
+    box-shadow: 0 0 28px 6px rgba(249, 115, 22, 0.3), 0 16px 30px -8px rgba(249, 115, 22, 0.5);
   }
 }
 
@@ -85,8 +112,16 @@
   animation: hgFloat 6.5s ease-in-out infinite 1.2s;
 }
 
+.animate-hg-aurora {
+  animation: hgAuroraMorph 11s ease-in-out infinite;
+}
+
+.animate-hg-scan {
+  animation: hgScanline 3.2s linear infinite;
+}
+
 .animate-hg-pop {
-  animation: hgPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hgPopIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-hg-glow {
@@ -94,17 +129,27 @@
 }
 
 .animate-hg-gradient {
-  background-size: 200% 200%;
-  animation: hgGradientShift 6s ease infinite;
+  background-size: 220% 220%;
+  animation: hgGradientShift 5s ease infinite;
 }
 
-/* Tactile Bento Card Hover */
+/* 4D Interactive Card Lift + Depth Shadow */
 .hg-card-hover {
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease, border-color 250ms ease;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease, border-color 280ms ease;
+  transform-style: preserve-3d;
 }
 .hg-card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 35px -12px rgba(24, 24, 27, 0.14);
+  transform: translate3d(0, -5px, 8px);
+  box-shadow: 0 24px 40px -14px rgba(24, 24, 27, 0.16), 0 0 0 1px rgba(249, 115, 22, 0.25);
+}
+
+/* 4D Holographic Glass Surface */
+.hg-4d-glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(255, 251, 247, 0.88));
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 25px 60px -15px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 /* Custom sleek scrollbar */

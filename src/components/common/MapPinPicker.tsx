@@ -1,7 +1,12 @@
 import L from 'leaflet';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_MAP_CENTER, type LatLng } from '../../lib/geo';
+import {
+  DEFAULT_MAP_CENTER,
+  reverseGeocodeStructured,
+  type LatLng,
+  type StructuredAddress,
+} from '../../lib/geo';
 
 interface SecondaryPin {
   lat: number;
@@ -11,7 +16,11 @@ interface SecondaryPin {
 
 interface MapPinPickerProps {
   value: LatLng | null;
-  onChange?: (coords: LatLng, resolvedAddress?: string) => void;
+  onChange?: (
+    coords: LatLng,
+    resolvedAddress?: string,
+    parts?: StructuredAddress | null
+  ) => void;
   radiusKm?: number;
   secondaryPin?: SecondaryPin | null;
   readOnly?: boolean;
@@ -56,17 +65,8 @@ export function MapPinPicker({
 
   const activeCoords = value ?? DEFAULT_MAP_CENTER;
 
-  const reverseGeocode = async (coords: LatLng): Promise<string | undefined> => {
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lng}`
-      );
-      if (!res.ok) return undefined;
-      const json = (await res.json()) as { display_name?: string };
-      return json.display_name;
-    } catch {
-      return undefined;
-    }
+  const reverseGeocode = async (coords: LatLng): Promise<StructuredAddress | null> => {
+    return reverseGeocodeStructured(coords);
   };
 
   useEffect(() => {
@@ -95,8 +95,8 @@ export function MapPinPicker({
           lat: Number(pos.lat.toFixed(6)),
           lng: Number(pos.lng.toFixed(6)),
         };
-        const resolved = await reverseGeocode(coords);
-        onChange?.(coords, resolved);
+        const parts = await reverseGeocode(coords);
+        onChange?.(coords, parts?.completeAddress, parts);
       });
 
       map.on('click', async (e: L.LeafletMouseEvent) => {
@@ -105,8 +105,8 @@ export function MapPinPicker({
           lng: Number(e.latlng.lng.toFixed(6)),
         };
         marker.setLatLng([coords.lat, coords.lng]);
-        const resolved = await reverseGeocode(coords);
-        onChange?.(coords, resolved);
+        const parts = await reverseGeocode(coords);
+        onChange?.(coords, parts?.completeAddress, parts);
       });
     }
 
@@ -200,7 +200,8 @@ export function MapPinPicker({
           lng: Number(Number(data[0].lon).toFixed(6)),
         };
         mapRef.current?.setView([coords.lat, coords.lng], 15);
-        onChange?.(coords, data[0].display_name);
+        const parts = await reverseGeocode(coords);
+        onChange?.(coords, parts?.completeAddress || data[0].display_name, parts);
       }
     } catch {
       setSearchError('Could not search location right now.');
@@ -223,8 +224,8 @@ export function MapPinPicker({
           lng: Number(pos.coords.longitude.toFixed(6)),
         };
         mapRef.current?.setView([coords.lat, coords.lng], 15);
-        const resolved = await reverseGeocode(coords);
-        onChange?.(coords, resolved || 'Current GPS Location');
+        const parts = await reverseGeocode(coords);
+        onChange?.(coords, parts?.completeAddress || 'Current GPS Location', parts);
         setLocating(false);
       },
       (err) => {

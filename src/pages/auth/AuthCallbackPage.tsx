@@ -85,6 +85,18 @@ export function AuthCallbackPage() {
         // Non-blocking storage cleanup
       }
 
+      const needsCompletion =
+        !profile.mobile_number ||
+        profile.mobile_number.trim().length < 7 ||
+        (finalRole === 'customer' &&
+          profile.default_lat == null &&
+          profile.default_lng == null);
+
+      if (needsCompletion) {
+        navigate('/complete-profile', { replace: true });
+        return;
+      }
+
       if (finalRole === 'admin') navigate('/admin', { replace: true });
       else if (finalRole === 'seller') navigate('/seller', { replace: true });
       else navigate('/', { replace: true });

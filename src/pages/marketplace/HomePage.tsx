@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LocationRangeModal } from '../../components/common/LocationRangeModal';
 import { ProductStatusBadge, StoreStatusBadge } from '../../components/common/StatusBadge';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { Navbar } from '../../components/layout/Navbar';
 import { CartSidebar } from '../../components/marketplace/CartSidebar';
 import { ProductDetailModal } from '../../components/marketplace/ProductDetailModal';
@@ -500,31 +501,37 @@ export function HomePage() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {CRAVING_VIBES.map((vibe) => (
-            <button
+            <Tilt4DCard
               key={vibe.title}
-              type="button"
-              onClick={() => {
-                setSelectedCategorySlug(vibe.slug);
-                document.getElementById('menu-section')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="relative h-32 rounded-2xl overflow-hidden text-left group cursor-pointer border border-zinc-200 shadow-sm hg-card-hover"
+              maxTilt={8}
+              glowColor="rgba(249, 115, 22, 0.24)"
+              className="rounded-2xl"
             >
-              <img
-                src={vibe.image}
-                alt={vibe.title}
-                className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
-              <div className="absolute inset-0 p-4 flex flex-col justify-between">
-                <span className="w-fit rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
-                  {vibe.badge}
-                </span>
-                <div>
-                  <h3 className="text-sm font-extrabold text-white">{vibe.title}</h3>
-                  <p className="text-[11px] text-zinc-200">{vibe.subtitle}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategorySlug(vibe.slug);
+                  document.getElementById('menu-section')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="relative w-full h-32 rounded-2xl overflow-hidden text-left group cursor-pointer border border-zinc-200 shadow-sm hg-card-hover block"
+              >
+                <img
+                  src={vibe.image}
+                  alt={vibe.title}
+                  className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
+                <div className="absolute inset-0 p-4 flex flex-col justify-between">
+                  <span className="w-fit rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                    {vibe.badge}
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white">{vibe.title}</h3>
+                    <p className="text-[11px] text-zinc-200">{vibe.subtitle}</p>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </Tilt4DCard>
           ))}
         </div>
       </section>

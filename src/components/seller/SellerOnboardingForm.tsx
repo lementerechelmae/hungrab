@@ -1,7 +1,13 @@
-import { Clock, ImagePlus, MapPin, Store } from 'lucide-react';
+import { Clock, ImagePlus, LocateFixed, MapPin, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { DEFAULT_MAP_CENTER, slugify, type LatLng } from '../../lib/geo';
+import {
+  DEFAULT_MAP_CENTER,
+  getCurrentGpsWithAddress,
+  slugify,
+  type LatLng,
+  type StructuredAddress,
+} from '../../lib/geo';
 import { uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
 import type { Business, Category } from '../../types/database';
@@ -85,6 +91,7 @@ export function SellerOnboardingForm({
   );
 
   const [mapExpanded, setMapExpanded] = useState(true);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -458,18 +465,51 @@ export function SellerOnboardingForm({
 
       {/* Address & Map Pin */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
             <MapPin className="h-4 w-4 text-[#F97316]" />
             Business Address &amp; Shop Map Pin *
           </span>
-          <button
-            type="button"
-            onClick={() => setMapExpanded((v) => !v)}
-            className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
-          >
-            {mapExpanded ? 'Hide Map' : 'Open Map'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={locatingGps}
+              onClick={async () => {
+                setError(null);
+                setLocatingGps(true);
+                try {
+                  const res = await getCurrentGpsWithAddress();
+                  setCoords(res.coords);
+                  if (res.address) {
+                    const p = res.address;
+                    if (p.street || p.houseBuilding) {
+                      setAddressLine([p.houseBuilding, p.street].filter(Boolean).join(' '));
+                    } else if (p.completeAddress) {
+                      setAddressLine(p.completeAddress.split(',').slice(0, 2).join(', '));
+                    }
+                    if (p.barangay) setBarangay(p.barangay);
+                    if (p.city) setCity(p.city);
+                    if (p.province) setProvince(p.province);
+                  }
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Unable to get GPS location.');
+                } finally {
+                  setLocatingGps(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-bold text-[#F97316] hover:bg-orange-100 cursor-pointer"
+            >
+              <LocateFixed className={`h-3.5 w-3.5 ${locatingGps ? 'animate-spin' : ''}`} />
+              {locatingGps ? 'Locating...' : 'Turn On Location (Auto-Fill)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapExpanded((v) => !v)}
+              className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+            >
+              {mapExpanded ? 'Hide Map' : 'Open Map'}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -518,9 +558,16 @@ export function SellerOnboardingForm({
           <MapPinPicker
             value={coords}
             pinLabel={name || 'Your Shop Location'}
-            onChange={(c, resolved) => {
+            onChange={(c, resolved, parts?: StructuredAddress | null) => {
               setCoords(c);
-              if (resolved && !addressLine) {
+              if (parts) {
+                if (!addressLine && (parts.street || parts.houseBuilding)) {
+                  setAddressLine([parts.houseBuilding, parts.street].filter(Boolean).join(' '));
+                }
+                if (parts.barangay && !barangay) setBarangay(parts.barangay);
+                if (parts.city && !city) setCity(parts.city);
+                if (parts.province && !province) setProvince(parts.province);
+              } else if (resolved && !addressLine) {
                 setAddressLine(resolved.split(',').slice(0, 2).join(', '));
               }
             }}

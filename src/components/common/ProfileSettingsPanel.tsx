@@ -1,10 +1,12 @@
-import { ImagePlus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { AlertOctagon, ImagePlus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLocationPreference } from '../../context/LocationContext';
 import { validateImageFile } from '../../lib/geo';
 import { uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
+import { ConfirmDialog } from './ConfirmDialog';
 import { UserAvatar } from './UserAvatar';
 
 interface ProfileSettingsPanelProps {
@@ -16,8 +18,9 @@ export function ProfileSettingsPanel({
   showRangeSetting = false,
   onStatusMessage,
 }: ProfileSettingsPanelProps) {
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile, signOut } = useAuth();
   const { location, setRangeKm } = useLocationPreference();
+  const navigate = useNavigate();
 
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [mobileNumber, setMobileNumber] = useState(profile?.mobile_number ?? '');
@@ -25,6 +28,7 @@ export function ProfileSettingsPanel({
 
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -283,6 +287,49 @@ export function ProfileSettingsPanel({
           {saving ? 'Saving...' : 'Save Profile Changes'}
         </button>
       </form>
+
+      {/* Customer Self-Account Deletion */}
+      {profile?.role === 'customer' && (
+        <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-red-700">
+            <AlertOctagon className="h-4 w-4 shrink-0" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wide">
+              Danger Zone — Delete Customer Account
+            </h3>
+          </div>
+          <p className="text-xs text-red-700/90 leading-relaxed">
+            Permanently remove your login credentials, saved delivery addresses, notifications, and favorites. Past store order invoices remain anonymized for store accounting.
+          </p>
+          <button
+            type="button"
+            onClick={() => setDeleteDialogOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer transition"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete My Account
+          </button>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title="Permanently Delete Your Account?"
+        description="This action cannot be undone. Your profile, saved addresses, and favorites will be permanently deleted and you will be signed out immediately."
+        confirmLabel="Yes, Delete My Account"
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={async () => {
+          setError(null);
+          const { error: delErr } = await supabase.rpc('delete_own_customer_account');
+          if (delErr) {
+            setError(delErr.message);
+            setDeleteDialogOpen(false);
+            return;
+          }
+          setDeleteDialogOpen(false);
+          await signOut();
+          navigate('/', { replace: true });
+        }}
+      />
     </div>
   );
 }

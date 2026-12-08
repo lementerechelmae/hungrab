@@ -1,9 +1,10 @@
-import { Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { useAuth } from '../../context/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
@@ -54,12 +55,20 @@ export function LoginPage() {
 
   return (
     <FloatingFoodBackdrop imageUrl="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80">
-      <div className="w-full max-w-md rounded-3xl bg-white/95 backdrop-blur-md p-7 sm:p-8 shadow-2xl border border-white/40">
-        <div className="flex flex-col items-center text-center">
-          <HunGrabLogo variant="light-bg" size="lg" />
-          <h1 className="mt-4 text-2xl font-extrabold text-zinc-900">
-            {resetMode ? 'Reset Password' : 'Welcome Back!'}
-          </h1>
+      <Tilt4DCard
+        maxTilt={5}
+        glowColor="rgba(249, 115, 22, 0.22)"
+        className="w-full max-w-md rounded-3xl"
+      >
+        <div className="w-full rounded-3xl bg-white/92 backdrop-blur-xl p-7 sm:p-8 shadow-2xl border border-white/60 hg-4d-glass">
+          <div className="flex flex-col items-center text-center">
+            <HunGrabLogo variant="light-bg" size="lg" />
+            <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-orange-50 border border-orange-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F97316]">
+              <Sparkles className="h-3 w-3" /> Crave. Pin. Feast.
+            </span>
+            <h1 className="mt-2.5 text-2xl font-extrabold text-zinc-900">
+              {resetMode ? 'Reset Password' : 'Welcome Back!'}
+            </h1>
           <p className="mt-1 text-sm text-zinc-500">
             {resetMode
               ? 'Enter your registered email to receive a reset link'
@@ -205,7 +214,8 @@ export function LoginPage() {
             Administrator Portal Login
           </Link>
         </div>
-      </div>
+        </div>
+      </Tilt4DCard>
     </FloatingFoodBackdrop>
   );
 }

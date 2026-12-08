@@ -10,15 +10,19 @@ import {
   Package,
   ShieldAlert,
   Store,
+  UserCog,
   Users,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
 import {
   OrderStatusBadge,
   ProductStatusBadge,
 } from '../../components/common/StatusBadge';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import {
   DashboardLayout,
   type SidebarNavItem,
@@ -46,7 +50,7 @@ export function AdminDashboardPage() {
 
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [customers, setCustomers] = useState<Profile[]>([]);
+  const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -56,12 +60,15 @@ export function AdminDashboardPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
-  const [sellerTab, setSellerTab] = useState<'pending' | 'approved' | 'rejected' | 'suspended'>('pending');
+  const [sellerTab, setSellerTab] = useState<
+    'pending' | 'no_store' | 'approved' | 'rejected' | 'suspended'
+  >('pending');
   const [bizModerationTarget, setBizModerationTarget] = useState<{
     biz: Business;
     action: 'rejected' | 'suspended';
   } | null>(null);
   const [prodSuspendTarget, setProdSuspendTarget] = useState<Product | null>(null);
+  const [userSuspendTarget, setUserSuspendTarget] = useState<Profile | null>(null);
 
   const [productSearch, setProductSearch] = useState('');
   const [txSearch, setTxSearch] = useState('');
@@ -125,7 +132,7 @@ export function AdminDashboardPage() {
 
       if (sumRow) setSummary(sumRow as AdminDashboardSummary);
       if (bizRows) setBusinesses(bizRows as Business[]);
-      if (profRows) setCustomers(profRows as Profile[]);
+      if (profRows) setAllProfiles(profRows as Profile[]);
       if (prodRows) setProducts(prodRows as Product[]);
       if (catRows) setCategories(catRows as Category[]);
       if (ordRows) setOrders(ordRows as Order[]);
@@ -170,14 +177,29 @@ export function AdminDashboardPage() {
     return { months, maxVal };
   }, [transactions]);
 
+  const onlyCustomers = useMemo(
+    () => allProfiles.filter((p) => p.role === 'customer'),
+    [allProfiles]
+  );
+
+  const sellersWithoutStore = useMemo(
+    () =>
+      allProfiles.filter(
+        (p) =>
+          p.role === 'seller' && !businesses.some((b) => b.owner_id === p.id)
+      ),
+    [allProfiles, businesses]
+  );
+
   const sellerCounts = useMemo(
     () => ({
       pending: businesses.filter((b) => b.approval_status === 'pending').length,
+      no_store: sellersWithoutStore.length,
       approved: businesses.filter((b) => b.approval_status === 'approved').length,
       rejected: businesses.filter((b) => b.approval_status === 'rejected').length,
       suspended: businesses.filter((b) => b.approval_status === 'suspended').length,
     }),
-    [businesses]
+    [businesses, sellersWithoutStore]
   );
 
   const filteredSellers = businesses.filter((b) => b.approval_status === sellerTab);
@@ -207,7 +229,7 @@ export function AdminDashboardPage() {
       id: 'sellers',
       label: 'Manage Sellers',
       icon: <Store className="h-4 w-4" />,
-      badge: sellerCounts.pending,
+      badge: sellerCounts.pending + sellerCounts.no_store,
     },
     { id: 'customers', label: 'Manage Customers', icon: <Users className="h-4 w-4" /> },
     { id: 'transactions', label: 'Transactions', icon: <Banknote className="h-4 w-4" /> },
@@ -216,6 +238,7 @@ export function AdminDashboardPage() {
     { id: 'orders', label: 'Orders', icon: <ClipboardList className="h-4 w-4" /> },
     { id: 'announcements', label: 'Announcements', icon: <Megaphone className="h-4 w-4" /> },
     { id: 'audit', label: 'Audit Logs', icon: <Activity className="h-4 w-4" /> },
+    { id: 'profile', label: 'My Profile', icon: <UserCog className="h-4 w-4" /> },
   ];
 
   const handleReviewBusiness = async (
@@ -249,112 +272,127 @@ export function AdminDashboardPage() {
           {/* DASHBOARD OVERVIEW matching UI Image + Command Center Upgrade */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6 animate-hg-pop">
-              {/* Command Center Hero Banner */}
-              <div
-                className="relative rounded-3xl overflow-hidden bg-[#121215] text-white p-6 shadow-xl"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(120deg, rgba(18,18,21,0.94), rgba(24,24,27,0.82)), url("https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80")',
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                }}
+              {/* Command Center Hero Banner (4D Depth Card) */}
+              <Tilt4DCard
+                className="rounded-3xl"
+                maxTilt={5}
+                glowColor="rgba(249, 115, 22, 0.25)"
               >
-                <div className="pointer-events-none absolute -top-12 right-16 h-40 w-40 rounded-full bg-[#F97316]/30 blur-3xl" />
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-0.5 text-[10px] font-extrabold text-emerald-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      MARKETPLACE LIVE • RLS ENFORCED
-                    </span>
-                    <h2 className="mt-2 text-xl sm:text-2xl font-extrabold">
-                      HunGrab Command Center
-                    </h2>
-                    <p className="text-xs text-zinc-300 mt-0.5">
-                      Monitor vendor approvals, live cash transactions, product compliance, and platform growth.
+                <div
+                  className="relative rounded-3xl overflow-hidden bg-[#121215] text-white p-6 shadow-xl"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(120deg, rgba(18,18,21,0.94), rgba(24,24,27,0.82)), url("https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80")',
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }}
+                >
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F97316] to-transparent animate-hg-scan" />
+                  <div className="pointer-events-none absolute -top-12 right-16 h-40 w-40 rounded-full bg-[#F97316]/30 blur-3xl animate-hg-aurora" />
+                  <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        MARKETPLACE LIVE • RLS ENFORCED
+                      </span>
+                      <h2 className="mt-2 text-xl sm:text-2xl font-extrabold">
+                        HunGrab Command Center
+                      </h2>
+                      <p className="text-xs text-zinc-300 mt-0.5">
+                        Monitor vendor approvals, live cash transactions, product compliance, and platform growth.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="hidden md:flex -space-x-2.5 mr-2 animate-hg-float">
+                        <img
+                          src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=150&q=80"
+                          alt=""
+                          className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                        />
+                        <img
+                          src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=150&q=80"
+                          alt=""
+                          className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                        />
+                        <img
+                          src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=150&q=80"
+                          alt=""
+                          className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('sellers')}
+                        className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 cursor-pointer"
+                      >
+                        Pending Stores ({sellerCounts.pending})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('transactions')}
+                        className="rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                      >
+                        Transactions
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </Tilt4DCard>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <Tilt4DCard className="rounded-2xl">
+                  <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-5 h-full">
+                    <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Total Sellers</p>
+                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                      {allProfiles.filter((p) => p.role === 'seller').length || businesses.length}
+                    </p>
+                    <p className="text-[11px] text-emerald-700 mt-1">
+                      {summary?.approved_businesses ?? sellerCounts.approved} approved stores
                     </p>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="hidden md:flex -space-x-2.5 mr-2 animate-hg-float">
-                      <img
-                        src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=150&q=80"
-                        alt=""
-                        className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
-                      />
-                      <img
-                        src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=150&q=80"
-                        alt=""
-                        className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
-                      />
-                      <img
-                        src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=150&q=80"
-                        alt=""
-                        className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
-                      />
-                    </div>
+                </Tilt4DCard>
+                <Tilt4DCard className="rounded-2xl">
+                  <div className="rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 p-5 h-full">
+                    <p className="text-xs font-bold text-orange-800 uppercase tracking-wide">Total Customers</p>
+                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                      {onlyCustomers.length}
+                    </p>
+                    <p className="text-[11px] text-orange-700 mt-1">
+                      {summary?.total_products ?? products.length} active menu items
+                    </p>
+                  </div>
+                </Tilt4DCard>
+                <Tilt4DCard className="rounded-2xl">
+                  <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-lime-50 border border-emerald-200 p-5 h-full">
+                    <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
+                      Total Transactions
+                    </p>
+                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                      {formatCurrency(summary?.gross_order_volume ?? 0)}
+                    </p>
+                    <p className="text-[11px] text-emerald-700 mt-1">
+                      {summary?.total_transactions ?? transactions.length} cash records
+                    </p>
+                  </div>
+                </Tilt4DCard>
+                <Tilt4DCard className="rounded-2xl">
+                  <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200 p-5 h-full">
+                    <p className="text-xs font-bold text-amber-800 uppercase tracking-wide">
+                      Pending Approvals
+                    </p>
+                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                      {sellerCounts.pending + sellerCounts.no_store}
+                    </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab('sellers')}
-                      className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 cursor-pointer"
+                      className="text-[11px] font-bold text-[#F97316] hover:underline mt-1 cursor-pointer"
                     >
-                      Pending Stores ({sellerCounts.pending})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('transactions')}
-                      className="rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                    >
-                      Transactions
+                      Review Sellers &rarr;
                     </button>
                   </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-5 hg-card-hover">
-                  <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Total Sellers</p>
-                  <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                    {summary?.total_businesses ?? businesses.length}
-                  </p>
-                  <p className="text-[11px] text-emerald-700 mt-1">
-                    {summary?.approved_businesses ?? sellerCounts.approved} approved
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 p-5 hg-card-hover">
-                  <p className="text-xs font-bold text-orange-800 uppercase tracking-wide">Total Customers</p>
-                  <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                    {summary?.total_customers ?? 0}
-                  </p>
-                  <p className="text-[11px] text-orange-700 mt-1">
-                    {summary?.total_products ?? products.length} active menu items
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-lime-50 border border-emerald-200 p-5 hg-card-hover">
-                  <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
-                    Total Transactions
-                  </p>
-                  <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                    {formatCurrency(summary?.gross_order_volume ?? 0)}
-                  </p>
-                  <p className="text-[11px] text-emerald-700 mt-1">
-                    {summary?.total_transactions ?? transactions.length} cash records
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200 p-5 hg-card-hover">
-                  <p className="text-xs font-bold text-amber-800 uppercase tracking-wide">
-                    Pending Approvals
-                  </p>
-                  <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                    {summary?.pending_businesses ?? sellerCounts.pending}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('sellers')}
-                    className="text-[11px] font-bold text-[#F97316] hover:underline mt-1 cursor-pointer"
-                  >
-                    Review Applications &rarr;
-                  </button>
-                </div>
+                </Tilt4DCard>
               </div>
 
               {/* Sales Overview Chart + Recent Activities */}
@@ -434,154 +472,251 @@ export function AdminDashboardPage() {
             </div>
           )}
 
-          {/* MANAGE SELLERS TAB matching UI Image */}
+          {/* MANAGE SELLERS TAB (Stores + Registered Seller Accounts) */}
           {activeTab === 'sellers' && (
             <div className="space-y-5">
               <div className="flex flex-wrap gap-2">
-                {(['pending', 'approved', 'rejected', 'suspended'] as const).map(
-                  (tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setSellerTab(tab)}
-                      className={`rounded-xl px-4 py-2 text-xs font-bold capitalize cursor-pointer transition ${
-                        sellerTab === tab
-                          ? 'bg-[#F97316] text-white'
-                          : 'bg-white border border-zinc-200 text-zinc-700'
-                      }`}
-                    >
-                      {tab} ({sellerCounts[tab]})
-                    </button>
-                  )
-                )}
+                {(
+                  [
+                    { key: 'pending', label: `Pending Stores (${sellerCounts.pending})` },
+                    { key: 'no_store', label: `Registered Accounts (${sellerCounts.no_store})` },
+                    { key: 'approved', label: `Approved (${sellerCounts.approved})` },
+                    { key: 'rejected', label: `Rejected (${sellerCounts.rejected})` },
+                    { key: 'suspended', label: `Suspended (${sellerCounts.suspended})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setSellerTab(tab.key)}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold cursor-pointer transition ${
+                      sellerTab === tab.key
+                        ? 'bg-[#F97316] text-white shadow-md shadow-orange-500/20'
+                        : 'bg-white border border-zinc-200 text-zinc-700 hover:border-[#F97316]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
-              {filteredSellers.length === 0 ? (
+              {sellerTab === 'no_store' ? (
+                sellersWithoutStore.length === 0 ? (
+                  <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+                    All registered seller accounts have already submitted a store application.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {sellersWithoutStore.map((seller) => (
+                      <div
+                        key={seller.id}
+                        className="rounded-3xl bg-white border border-zinc-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
+                      >
+                        <div className="flex items-center gap-4">
+                          <UserAvatar
+                            avatarUrl={seller.avatar_url}
+                            fullName={seller.full_name}
+                            size="lg"
+                          />
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-base font-extrabold text-zinc-900">
+                                {seller.full_name}
+                              </h3>
+                              <OrderStatusBadge status={seller.status} />
+                              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                Awaiting Store Application
+                              </span>
+                            </div>
+                            <p className="text-xs text-zinc-600 mt-0.5">
+                              {seller.email} • {seller.mobile_number || 'No mobile yet'}
+                            </p>
+                            <p className="text-[11px] text-zinc-400 mt-0.5">
+                              Registered: {new Date(seller.created_at).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (seller.status === 'active') {
+                              setUserSuspendTarget(seller);
+                            } else {
+                              await supabase.rpc('admin_set_user_status', {
+                                p_user_id: seller.id,
+                                p_status: 'active',
+                                p_reason: 'Seller reactivated by admin',
+                              });
+                              await loadAdminData();
+                            }
+                          }}
+                          className={`rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer ${
+                            seller.status === 'active'
+                              ? 'bg-red-600 hover:bg-red-700'
+                              : 'bg-emerald-600 hover:bg-emerald-700'
+                          }`}
+                        >
+                          {seller.status === 'active' ? 'Suspend Account' : 'Reactivate'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : filteredSellers.length === 0 ? (
                 <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
-                  No {sellerTab} seller applications.
+                  No {sellerTab} seller store applications.
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {filteredSellers.map((biz) => (
-                    <div
-                      key={biz.id}
-                      className="rounded-3xl bg-white border border-zinc-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs"
-                    >
-                      <div className="flex items-start gap-4 max-w-2xl">
-                        <img
-                          src={biz.logo_url || 'https://placehold.co/96x96?text=Store'}
-                          alt={biz.name}
-                          className="h-16 w-16 rounded-2xl object-cover border border-zinc-200 shrink-0"
-                        />
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-extrabold text-zinc-900">
-                              {biz.name}
-                            </h3>
-                            <OrderStatusBadge status={biz.approval_status} />
-                          </div>
-                          <p className="text-xs text-zinc-600 mt-0.5">
-                            {biz.description}
-                          </p>
-                          <p className="text-[11px] text-zinc-500 mt-1">
-                            {biz.address_line}, {biz.city_municipality}, {biz.province} •{' '}
-                            {biz.contact_phone} • Pin: {biz.latitude.toFixed(4)},{' '}
-                            {biz.longitude.toFixed(4)}
-                          </p>
-                          {biz.rejection_reason && (
-                            <p className="text-[11px] text-red-600 mt-1">
-                              Note: {biz.rejection_reason}
+                  {filteredSellers.map((biz) => {
+                    const owner = allProfiles.find((p) => p.id === biz.owner_id);
+                    return (
+                      <div
+                        key={biz.id}
+                        className="rounded-3xl bg-white border border-zinc-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
+                      >
+                        <div className="flex items-start gap-4 max-w-2xl">
+                          <img
+                            src={biz.logo_url || 'https://placehold.co/96x96?text=Store'}
+                            alt={biz.name}
+                            className="h-16 w-16 rounded-2xl object-cover border border-zinc-200 shrink-0"
+                          />
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-base font-extrabold text-zinc-900">
+                                {biz.name}
+                              </h3>
+                              <OrderStatusBadge status={biz.approval_status} />
+                            </div>
+                            {owner && (
+                              <p className="text-xs font-semibold text-[#F97316] mt-0.5">
+                                Owner: {owner.full_name} ({owner.email})
+                              </p>
+                            )}
+                            <p className="text-xs text-zinc-600 mt-0.5">
+                              {biz.description}
                             </p>
+                            <p className="text-[11px] text-zinc-500 mt-1">
+                              {biz.address_line}, {biz.city_municipality}, {biz.province} •{' '}
+                              {biz.contact_phone} • Pin: {biz.latitude.toFixed(4)},{' '}
+                              {biz.longitude.toFixed(4)}
+                            </p>
+                            {biz.rejection_reason && (
+                              <p className="text-[11px] text-red-600 mt-1">
+                                Note: {biz.rejection_reason}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {biz.approval_status !== 'approved' && (
+                            <button
+                              type="button"
+                              onClick={() => handleReviewBusiness(biz.id, 'approved')}
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                            >
+                              <CheckCircle2 className="h-4 w-4" /> Approve
+                            </button>
+                          )}
+                          {biz.approval_status === 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBizModerationTarget({ biz, action: 'rejected' })
+                              }
+                              className="inline-flex items-center gap-1 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                            >
+                              <XCircle className="h-4 w-4" /> Reject
+                            </button>
+                          )}
+                          {biz.approval_status === 'approved' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBizModerationTarget({ biz, action: 'suspended' })
+                              }
+                              className="inline-flex items-center gap-1 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                            >
+                              Suspend
+                            </button>
                           )}
                         </div>
                       </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        {biz.approval_status !== 'approved' && (
-                          <button
-                            type="button"
-                            onClick={() => handleReviewBusiness(biz.id, 'approved')}
-                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                          >
-                            <CheckCircle2 className="h-4 w-4" /> Approve
-                          </button>
-                        )}
-                        {biz.approval_status === 'pending' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setBizModerationTarget({ biz, action: 'rejected' })
-                            }
-                            className="inline-flex items-center gap-1 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                          >
-                            <XCircle className="h-4 w-4" /> Reject
-                          </button>
-                        )}
-                        {biz.approval_status === 'approved' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setBizModerationTarget({ biz, action: 'suspended' })
-                            }
-                            className="inline-flex items-center gap-1 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                          >
-                            Suspend
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
 
-          {/* MANAGE CUSTOMERS TAB */}
+          {/* MANAGE CUSTOMERS TAB — STRICTLY CUSTOMERS ONLY */}
           {activeTab === 'customers' && (
-            <div className="rounded-3xl bg-white border border-zinc-200 p-6 overflow-x-auto">
-              <h2 className="text-base font-extrabold text-zinc-900 mb-4">
-                Registered Platform Users ({customers.length})
-              </h2>
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
-                    <th className="py-3 pr-4">Name</th>
-                    <th className="py-3 pr-4">Email</th>
-                    <th className="py-3 pr-4">Mobile</th>
-                    <th className="py-3 pr-4">Role</th>
-                    <th className="py-3 pr-4">Status</th>
-                    <th className="py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {customers.map((u) => (
-                    <tr key={u.id}>
-                      <td className="py-3 pr-4 font-bold text-zinc-900">{u.full_name}</td>
-                      <td className="py-3 pr-4">{u.email}</td>
-                      <td className="py-3 pr-4">{u.mobile_number || '—'}</td>
-                      <td className="py-3 pr-4 uppercase font-bold text-[#F97316]">
-                        {u.role}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <OrderStatusBadge status={u.status} />
-                      </td>
-                      <td className="py-3 text-right">
-                        {u.role !== 'admin' && (
+            <div className="rounded-3xl bg-white border border-zinc-200 p-6 overflow-x-auto shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 className="text-base font-extrabold text-zinc-900">
+                    Customer Accounts ({onlyCustomers.length})
+                  </h2>
+                  <p className="text-xs text-zinc-500">
+                    Showing registered Customers only. Suspend or reactivate accounts cleanly.
+                  </p>
+                </div>
+              </div>
+              {onlyCustomers.length === 0 ? (
+                <p className="text-sm text-zinc-500 py-8 text-center">
+                  No registered customer accounts yet.
+                </p>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
+                      <th className="py-3 pr-4">Customer</th>
+                      <th className="py-3 pr-4">Email</th>
+                      <th className="py-3 pr-4">Mobile</th>
+                      <th className="py-3 pr-4">Pinned Area</th>
+                      <th className="py-3 pr-4">Status</th>
+                      <th className="py-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {onlyCustomers.map((u) => (
+                      <tr key={u.id} className="hover:bg-zinc-50/80 transition">
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <UserAvatar
+                              avatarUrl={u.avatar_url}
+                              fullName={u.full_name}
+                              size="sm"
+                            />
+                            <span className="font-bold text-zinc-900">{u.full_name}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">{u.email}</td>
+                        <td className="py-3 pr-4">{u.mobile_number || '—'}</td>
+                        <td className="py-3 pr-4 text-zinc-500 max-w-[180px] truncate">
+                          {u.default_location_label || 'Not pinned'}
+                        </td>
+                        <td className="py-3 pr-4">
+                          <OrderStatusBadge status={u.status} />
+                        </td>
+                        <td className="py-3 text-right">
                           <button
                             type="button"
                             onClick={async () => {
-                              const next = u.status === 'active' ? 'suspended' : 'active';
-                              await supabase.rpc('admin_set_user_status', {
-                                p_user_id: u.id,
-                                p_status: next,
-                                p_reason:
-                                  next === 'suspended'
-                                    ? 'Suspended by administrator'
-                                    : 'Reactivated',
-                              });
-                              await loadAdminData();
+                              if (u.status === 'active') {
+                                setUserSuspendTarget(u);
+                              } else {
+                                await supabase.rpc('admin_set_user_status', {
+                                  p_user_id: u.id,
+                                  p_status: 'active',
+                                  p_reason: 'Customer reactivated by administrator',
+                                });
+                                await loadAdminData();
+                              }
                             }}
-                            className={`rounded-lg px-3 py-1 font-bold text-white cursor-pointer ${
+                            className={`rounded-xl px-3.5 py-1.5 font-bold text-white cursor-pointer transition ${
                               u.status === 'active'
                                 ? 'bg-red-600 hover:bg-red-700'
                                 : 'bg-emerald-600 hover:bg-emerald-700'
@@ -589,12 +724,12 @@ export function AdminDashboardPage() {
                           >
                             {u.status === 'active' ? 'Suspend' : 'Reactivate'}
                           </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           )}
 
@@ -1004,8 +1139,30 @@ export function AdminDashboardPage() {
               </table>
             </div>
           )}
+          {/* ADMIN PERSONAL PROFILE TAB */}
+          {activeTab === 'profile' && <ProfileSettingsPanel />}
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(userSuspendTarget)}
+        title={`Suspend ${userSuspendTarget?.role === 'seller' ? 'Seller' : 'Customer'} Account?`}
+        description={`"${userSuspendTarget?.full_name}" (${userSuspendTarget?.email}) will be blocked from signing in or placing/managing orders until reactivated.`}
+        confirmLabel="Suspend Account"
+        requireReason
+        reasonPlaceholder="e.g., Repeated policy violations or fraudulent activity..."
+        onCancel={() => setUserSuspendTarget(null)}
+        onConfirm={async (reason) => {
+          if (!userSuspendTarget) return;
+          await supabase.rpc('admin_set_user_status', {
+            p_user_id: userSuspendTarget.id,
+            p_status: 'suspended',
+            p_reason: reason ?? 'Suspended by administrator',
+          });
+          setUserSuspendTarget(null);
+          await loadAdminData();
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(bizModerationTarget)}

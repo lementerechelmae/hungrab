@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
 import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import {
   OrderStatusBadge,
   ProductStatusBadge,
@@ -455,94 +456,103 @@ export function SellerDashboardPage() {
       {/* OVERVIEW TAB */}
       {activeTab === 'overview' && (
         <div className="space-y-6 animate-hg-pop">
-          {/* Storefront Visual Showcase Banner */}
-          <div
-            className="relative rounded-3xl overflow-hidden bg-[#141417] text-white p-6 shadow-xl"
-            style={{
-              backgroundImage: `linear-gradient(115deg, rgba(17,17,20,0.92), rgba(24,24,27,0.75)), url("${
-                business.cover_url ||
-                'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80'
-              }")`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }}
-          >
-            <div className="pointer-events-none absolute -bottom-10 right-10 h-44 w-44 rounded-full bg-[#F97316]/30 blur-3xl" />
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <img
-                  src={
-                    business.logo_url ||
-                    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=200&q=80'
-                  }
-                  alt={business.name}
-                  className="h-16 w-16 rounded-2xl object-cover border-2 border-white/80 shadow-lg shrink-0"
-                />
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-extrabold text-[#FB923C]">
-                    STOREFRONT LIVE PULSE
-                  </span>
-                  <h2 className="mt-1 text-xl sm:text-2xl font-extrabold">{business.name}</h2>
-                  <p className="text-xs text-zinc-300 truncate max-w-md">
-                    {business.description}
-                  </p>
+          {/* Storefront Visual Showcase Banner (4D Depth Card) */}
+          <Tilt4DCard className="rounded-3xl" maxTilt={5} glowColor="rgba(249, 115, 22, 0.25)">
+            <div
+              className="relative rounded-3xl overflow-hidden bg-[#141417] text-white p-6 shadow-xl"
+              style={{
+                backgroundImage: `linear-gradient(115deg, rgba(17,17,20,0.92), rgba(24,24,27,0.75)), url("${
+                  business.cover_url ||
+                  'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80'
+                }")`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }}
+            >
+              <div className="pointer-events-none absolute -top-10 -left-10 h-36 w-36 rounded-full bg-amber-400/20 blur-3xl animate-hg-aurora" />
+              <div className="pointer-events-none absolute -bottom-10 right-10 h-44 w-44 rounded-full bg-[#F97316]/30 blur-3xl animate-hg-float" />
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <img
+                    src={
+                      business.logo_url ||
+                      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=200&q=80'
+                    }
+                    alt={business.name}
+                    className="h-16 w-16 rounded-2xl object-cover border-2 border-white/80 shadow-lg shrink-0"
+                  />
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-extrabold text-[#FB923C]">
+                      STOREFRONT LIVE PULSE
+                    </span>
+                    <h2 className="mt-1 text-xl sm:text-2xl font-extrabold">{business.name}</h2>
+                    <p className="text-xs text-zinc-300 truncate max-w-md">
+                      {business.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('orders')}
-                  className="rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                >
-                  Incoming Orders ({pendingOrdersCount})
-                </button>
-                {business.approval_status === 'approved' && (
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingProduct(null);
-                      setProductModalOpen(true);
-                    }}
-                    className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 cursor-pointer"
+                    onClick={() => setActiveTab('orders')}
+                    className="rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 px-4 py-2 text-xs font-bold text-white cursor-pointer"
                   >
-                    + Add Menu Item
+                    Incoming Orders ({pendingOrdersCount})
                   </button>
-                )}
+                  {business.approval_status === 'approved' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingProduct(null);
+                        setProductModalOpen(true);
+                      }}
+                      className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 cursor-pointer"
+                    >
+                      + Add Menu Item
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          </Tilt4DCard>
 
-          {/* 3 Highlight KPI Cards with Bento Hover */}
+          {/* 3 Highlight KPI Cards with 4D Tilt & Bento Hover */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-5 hg-card-hover">
-              <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Total Sales</p>
-              <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                {formatCurrency(summary?.total_sales ?? 0)}
-              </p>
-              <p className="mt-1 text-xs text-emerald-700">
-                {summary?.completed_orders ?? 0} completed orders
-              </p>
-            </div>
-            <div className="rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 p-5 hg-card-hover">
-              <p className="text-xs font-bold text-orange-800 uppercase tracking-wide">Total Orders</p>
-              <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                {summary?.total_orders ?? orders.length}
-              </p>
-              <p className="mt-1 text-xs text-orange-700">
-                {summary?.pending_orders ?? pendingOrdersCount} pending action
-              </p>
-            </div>
-            <div className="rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-50 border border-zinc-200 p-5 hg-card-hover">
-              <p className="text-xs font-bold text-zinc-700 uppercase tracking-wide">Menu Products</p>
-              <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                {summary?.total_products ?? products.length}
-              </p>
-              <p className="mt-1 text-xs text-zinc-600">
-                {summary?.available_products ?? 0} available •{' '}
-                {summary?.sold_out_products ?? 0} sold out
-              </p>
-            </div>
+            <Tilt4DCard maxTilt={9} glowColor="rgba(16, 185, 129, 0.2)" className="rounded-2xl">
+              <div className="h-full rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-5 hg-card-hover">
+                <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Total Sales</p>
+                <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                  {formatCurrency(summary?.total_sales ?? 0)}
+                </p>
+                <p className="mt-1 text-xs text-emerald-700">
+                  {summary?.completed_orders ?? 0} completed orders
+                </p>
+              </div>
+            </Tilt4DCard>
+            <Tilt4DCard maxTilt={9} glowColor="rgba(249, 115, 22, 0.22)" className="rounded-2xl">
+              <div className="h-full rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 p-5 hg-card-hover">
+                <p className="text-xs font-bold text-orange-800 uppercase tracking-wide">Total Orders</p>
+                <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                  {summary?.total_orders ?? orders.length}
+                </p>
+                <p className="mt-1 text-xs text-orange-700">
+                  {summary?.pending_orders ?? pendingOrdersCount} pending action
+                </p>
+              </div>
+            </Tilt4DCard>
+            <Tilt4DCard maxTilt={9} glowColor="rgba(113, 113, 122, 0.16)" className="rounded-2xl">
+              <div className="h-full rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-50 border border-zinc-200 p-5 hg-card-hover">
+                <p className="text-xs font-bold text-zinc-700 uppercase tracking-wide">Menu Products</p>
+                <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                  {summary?.total_products ?? products.length}
+                </p>
+                <p className="mt-1 text-xs text-zinc-600">
+                  {summary?.available_products ?? 0} available •{' '}
+                  {summary?.sold_out_products ?? 0} sold out
+                </p>
+              </div>
+            </Tilt4DCard>
           </div>
 
           {/* Secondary Status Row */}
