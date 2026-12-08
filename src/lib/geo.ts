@@ -1,0 +1,140 @@
+import type { Business } from '../types/database';
+
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+// Default center (Davao Oriental / Philippines general fallback until user pins/GPS)
+export const DEFAULT_MAP_CENTER: LatLng = {
+  lat: 6.9551,
+  lng: 126.2166,
+};
+
+/**
+ * Haversine formula computing great-circle distance in kilometers.
+ */
+export function calculateDistanceKm(a: LatLng, b: LatLng): number {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+
+  const sinDLat = Math.sin(dLat / 2);
+  const sinDLng = Math.sin(dLng / 2);
+  const h =
+    sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLng * sinDLng;
+  const c = 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  return Math.round(R * c * 100) / 100;
+}
+
+export function formatDistanceLabel(km: number | null | undefined): string {
+  if (km == null || Number.isNaN(km)) return 'Distance unknown';
+  if (km < 1) return `${Math.max(50, Math.round(km * 1000))} m away`;
+  return `${km.toFixed(1)} km away`;
+}
+
+/**
+ * Evaluates whether a store is effectively open right now, combining
+ * admin status, manual seller override, operating days, and opening/closing hours.
+ */
+export function evaluateStoreOpenStatus(business: Business): {
+  isOpen: boolean;
+  reason: string;
+} {
+  if (business.approval_status !== 'approved') {
+    return { isOpen: false, reason: `Store is ${business.approval_status}` };
+  }
+  if (business.store_status === 'suspended') {
+    return { isOpen: false, reason: 'Suspended by administrator' };
+  }
+  if (business.store_status === 'temporarily_hidden') {
+    return { isOpen: false, reason: 'Temporarily hidden by seller' };
+  }
+  if (business.store_status === 'closed' || business.manual_override_closed) {
+    return { isOpen: false, reason: 'Closed manually by seller' };
+  }
+
+  const now = new Date();
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const currentDay = dayNames[now.getDay()];
+
+  if (
+    Array.isArray(business.operating_days) &&
+    business.operating_days.length > 0 &&
+    !business.operating_days.includes(currentDay)
+  ) {
+    return { isOpen: false, reason: `Closed on ${currentDay}` };
+  }
+
+  const [openH, openM] = (business.opening_time || '08:00:00')
+    .split(':')
+    .map(Number);
+  const [closeH, closeM] = (business.closing_time || '21:00:00')
+    .split(':')
+    .map(Number);
+
+  const currentMins = now.getHours() * 60 + now.getMinutes();
+  const openMins = openH * 60 + openM;
+  const closeMins = closeH * 60 + closeM;
+
+  if (closeMins >= openMins) {
+    if (currentMins < openMins || currentMins > closeMins) {
+      return {
+        isOpen: false,
+        reason: `Opens ${formatTime12h(business.opening_time)} - ${formatTime12h(business.closing_time)}`,
+      };
+    }
+  } else {
+    // Overnight hours (e.g., 18:00 to 02:00)
+    if (currentMins > closeMins && currentMins < openMins) {
+      return {
+        isOpen: false,
+        reason: `Opens ${formatTime12h(business.opening_time)} - ${formatTime12h(business.closing_time)}`,
+      };
+    }
+  }
+
+  return { isOpen: true, reason: 'Open now' };
+}
+
+export function formatTime12h(timeStr: string | null | undefined): string {
+  if (!timeStr) return '';
+  const [hStr, mStr] = timeStr.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr ?? '0');
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+export function formatCurrency(amount: number | string | null | undefined): string {
+  const num = Number(amount ?? 0);
+  return `₱${num.toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export function validateImageFile(file: File): string | null {
+  if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
+    return `"${file.name}" has an unsupported format. Please upload JPG, JPEG, PNG, or WebP.`;
+  }
+  if (file.size > MAX_IMAGE_SIZE_BYTES) {
+    return `"${file.name}" exceeds the 5 MB file size limit.`;
+  }
+  return null;
+}
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .concat('-', Math.random().toString(36).slice(2, 6));
+}
