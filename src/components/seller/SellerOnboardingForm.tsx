@@ -175,7 +175,7 @@ export function SellerOnboardingForm({
       if (isEditing && businessId) {
         const updateData =
           existingBusiness?.approval_status === 'rejected'
-            ? { ...payload }
+            ? { ...payload, approval_status: 'pending' as const }
             : payload;
         const { error: upErr } = await supabase
           .from('businesses')
