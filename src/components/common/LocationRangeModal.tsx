@@ -1,7 +1,7 @@
 import { MapPin, Navigation, SlidersHorizontal, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocationPreference } from '../../context/LocationContext';
-import type { LatLng } from '../../lib/geo';
+import { getCurrentGpsWithAddress, type LatLng } from '../../lib/geo';
 import { MapPinPicker } from './MapPinPicker';
 
 interface LocationRangeModalProps {
@@ -12,13 +12,24 @@ interface LocationRangeModalProps {
 const RANGE_PRESETS = [2, 5, 10, 15, 25, 50, 0];
 
 export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
-  const { location, setPinnedLocation, setRangeKm, detectCurrentGps, detectingGps, gpsError } =
+  const { location, setPinnedLocation, setRangeKm, gpsError } =
     useLocationPreference();
 
   const [draftCoords, setDraftCoords] = useState<LatLng>(location.coords);
   const [draftLabel, setDraftLabel] = useState<string>(location.label);
   const [draftRange, setDraftRange] = useState<number>(location.rangeKm);
+  const [locatingNow, setLocatingNow] = useState(false);
+  const [localGpsError, setLocalGpsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setDraftCoords(location.coords);
+      setDraftLabel(location.label);
+      setDraftRange(location.rangeKm);
+      setLocalGpsError(null);
+    }
+  }, [open, location.coords, location.label, location.rangeKm]);
 
   if (!open) return null;
 
@@ -110,18 +121,36 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
               <button
                 type="button"
                 onClick={async () => {
-                  await detectCurrentGps();
-                  setDraftCoords(location.coords);
-                  setDraftLabel('Current GPS Location');
+                  setLocalGpsError(null);
+                  setLocatingNow(true);
+                  try {
+                    const res = await getCurrentGpsWithAddress();
+                    setDraftCoords(res.coords);
+                    setDraftLabel(
+                      res.address?.completeAddress
+                        ? res.address.completeAddress.split(',').slice(0, 3).join(', ')
+                        : 'Current GPS Location'
+                    );
+                  } catch (err) {
+                    setLocalGpsError(
+                      err instanceof Error
+                        ? err.message
+                        : 'Unable to detect your GPS location.'
+                    );
+                  } finally {
+                    setLocatingNow(false);
+                  }
                 }}
-                disabled={detectingGps}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 cursor-pointer"
+                disabled={locatingNow}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 cursor-pointer disabled:opacity-60"
               >
                 <Navigation className="h-3.5 w-3.5" />
-                {detectingGps ? 'Detecting...' : 'GPS'}
+                {locatingNow ? 'Detecting...' : 'GPS'}
               </button>
             </div>
-            {gpsError && <p className="text-xs text-red-600 mt-1">{gpsError}</p>}
+            {(localGpsError || gpsError) && (
+              <p className="text-xs text-red-600 mt-1">{localGpsError || gpsError}</p>
+            )}
           </div>
 
           <MapPinPicker

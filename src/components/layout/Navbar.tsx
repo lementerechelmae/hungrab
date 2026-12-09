@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -9,7 +10,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -33,6 +34,17 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
 
   const dashboardPath =
     profile?.role === 'admin'
@@ -50,6 +62,20 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
 
   return (
     <>
+      {profile?.status === 'suspended' && (
+        <div className="bg-red-600 text-white px-4 py-2 text-xs font-bold text-center flex flex-wrap items-center justify-center gap-2">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>Your account is suspended.</span>
+          <Link
+            to={profile.role === 'seller' ? '/seller' : '/customer'}
+            className="underline font-extrabold hover:text-amber-200"
+          >
+            {profile.role === 'seller'
+              ? 'Request Re-Registration →'
+              : 'Register a New Account →'}
+          </Link>
+        </div>
+      )}
       <header className="sticky top-0 z-40 bg-[#141417]/90 backdrop-blur-md text-white border-b border-white/10 shadow-lg shadow-black/20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-3">
@@ -138,7 +164,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
               </Link>
 
               {user && profile ? (
-                <div className="relative">
+                <div className="relative" ref={userMenuRef}>
                   <button
                     type="button"
                     onClick={() => setUserMenuOpen((v) => !v)}

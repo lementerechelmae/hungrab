@@ -1,8 +1,9 @@
-import { MapPin, Star, Store } from 'lucide-react';
+import { MapPin, Sparkles, Star, Store } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LocationRangeModal } from '../../components/common/LocationRangeModal';
 import { StoreStatusBadge } from '../../components/common/StatusBadge';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { Navbar } from '../../components/layout/Navbar';
 import { useLocationPreference } from '../../context/LocationContext';
 import {
@@ -67,41 +68,81 @@ export function BrowseStoresPage() {
       <Navbar searchTerm={search} onSearchChange={setSearch} />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-zinc-900">
-              Browse Local Stores
-            </h1>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              Filtered within {location.rangeKm === 0 ? 'all distances' : `${location.rangeKm} km`} of{' '}
-              <strong>{location.label}</strong>
-            </p>
-          </div>
+        {/* Visual Photo Hero Header */}
+        <Tilt4DCard maxTilt={4} className="rounded-3xl">
+          <div
+            className="relative rounded-3xl overflow-hidden bg-[#121215] text-white p-6 sm:p-8 shadow-xl"
+            style={{
+              backgroundImage:
+                'linear-gradient(120deg, rgba(17,17,20,0.92), rgba(24,24,27,0.72)), url("https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80")',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
+            <div className="pointer-events-none absolute -top-10 right-16 h-40 w-40 rounded-full bg-[#F97316]/30 blur-3xl animate-hg-aurora" />
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[10px] font-extrabold text-[#FB923C]">
+                  <Sparkles className="h-3 w-3" /> LOCAL SPOTLIGHTS NEAR PIN
+                </span>
+                <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold">
+                  Browse Local Stores &amp; Kitchens
+                </h1>
+                <p className="text-xs text-zinc-300 mt-1">
+                  Showing spots within{' '}
+                  <strong className="text-white">
+                    {location.rangeKm === 0 ? 'all distances' : `${location.rangeKm} km`}
+                  </strong>{' '}
+                  of <strong>{location.label}</strong>
+                </p>
+              </div>
 
+              <div className="hidden sm:flex -space-x-3 animate-hg-float">
+                <img
+                  src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=160&q=80"
+                  alt=""
+                  className="h-12 w-12 rounded-2xl object-cover border-2 border-white shadow-lg -rotate-6"
+                />
+                <img
+                  src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=160&q=80"
+                  alt=""
+                  className="h-12 w-12 rounded-2xl object-cover border-2 border-white shadow-lg rotate-3"
+                />
+                <img
+                  src="https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=160&q=80"
+                  alt=""
+                  className="h-12 w-12 rounded-2xl object-cover border-2 border-white shadow-lg rotate-6"
+                />
+              </div>
+            </div>
+          </div>
+        </Tilt4DCard>
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">
             {(['all', 'delivery', 'pickup', 'reservation'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setModeFilter(m)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-bold capitalize cursor-pointer ${
+                className={`rounded-xl px-3.5 py-2 text-xs font-bold capitalize cursor-pointer transition ${
                   modeFilter === m
-                    ? 'bg-[#F97316] text-white'
-                    : 'bg-white border border-zinc-200 text-zinc-700'
+                    ? 'bg-[#F97316] text-white shadow-md shadow-orange-500/20'
+                    : 'bg-white border border-zinc-200 text-zinc-700 hover:border-[#F97316]'
                 }`}
               >
                 {m === 'all' ? 'All Modes' : m}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setLocationModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] px-4 py-2 text-xs font-bold text-white cursor-pointer"
-            >
-              <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
-              Adjust Map Range
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={() => setLocationModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] hover:bg-zinc-800 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+          >
+            <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
+            Adjust Map Range
+          </button>
         </div>
 
         {loading ? (
@@ -132,11 +173,11 @@ export function BrowseStoresPage() {
             {nearbyStores.map(({ biz, distanceKm }) => {
               const evalOpen = evaluateStoreOpenStatus(biz);
               return (
-                <Link
-                  key={biz.id}
-                  to={`/store/${biz.slug}`}
-                  className="rounded-3xl bg-white border border-zinc-200 overflow-hidden hg-card-hover group flex flex-col justify-between"
-                >
+                <Tilt4DCard key={biz.id} maxTilt={6} className="rounded-3xl">
+                  <Link
+                    to={`/store/${biz.slug}`}
+                    className="h-full rounded-3xl bg-white border border-zinc-200 overflow-hidden hg-card-hover group flex flex-col justify-between"
+                  >
                   <div>
                     <div className="relative h-40 bg-zinc-900 overflow-hidden">
                       <img
@@ -194,8 +235,9 @@ export function BrowseStoresPage() {
                     )}
                   </div>
                 </Link>
-              );
-            })}
+              </Tilt4DCard>
+            );
+          })}
           </div>
         )}
       </div>

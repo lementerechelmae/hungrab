@@ -18,8 +18,10 @@ export function AdminLoginPage() {
 
   useEffect(() => {
     if (user && profile) {
-      if (profile.role === 'admin') {
+      if (profile.role === 'admin' && profile.status === 'active') {
         navigate('/admin', { replace: true });
+      } else if (profile.role === 'admin' && profile.status === 'suspended') {
+        setError('This administrator account has been suspended.');
       } else {
         setError('Access denied: This portal is strictly restricted to authorized HunGrab administrators.');
       }
@@ -177,9 +179,6 @@ export function AdminLoginPage() {
             disabled={submitting}
             label="Continue with Google (Existing Admins)"
           />
-          <p className="mt-2 text-center text-[11px] text-zinc-500">
-            Missing admin details (e.g. mobile number) will be prompted upon verification.
-          </p>
 
           <div className="mt-6 text-center">
             <Link to="/login" className="text-xs text-zinc-400 hover:text-white">

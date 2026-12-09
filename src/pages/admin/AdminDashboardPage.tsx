@@ -8,15 +8,15 @@ import {
   LayoutDashboard,
   Megaphone,
   Package,
+  RefreshCw,
   ShieldAlert,
+  Sparkles,
   Store,
-  UserCog,
   Users,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
-import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
 import {
   OrderStatusBadge,
   ProductStatusBadge,
@@ -61,7 +61,7 @@ export function AdminDashboardPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
   const [sellerTab, setSellerTab] = useState<
-    'pending' | 'no_store' | 'approved' | 'rejected' | 'suspended'
+    'pending' | 'no_store' | 'appeals' | 'approved' | 'rejected' | 'suspended'
   >('pending');
   const [bizModerationTarget, setBizModerationTarget] = useState<{
     biz: Business;
@@ -69,6 +69,9 @@ export function AdminDashboardPage() {
   } | null>(null);
   const [prodSuspendTarget, setProdSuspendTarget] = useState<Product | null>(null);
   const [userSuspendTarget, setUserSuspendTarget] = useState<Profile | null>(null);
+
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const [productSearch, setProductSearch] = useState('');
   const [txSearch, setTxSearch] = useState('');
@@ -191,15 +194,28 @@ export function AdminDashboardPage() {
     [allProfiles, businesses]
   );
 
+  const suspendedAndAppealSellers = useMemo(
+    () =>
+      allProfiles
+        .filter((p) => p.role === 'seller' && (p.status === 'suspended' || p.re_registration_requested))
+        .sort(
+          (a, b) =>
+            Number(Boolean(b.re_registration_requested)) -
+            Number(Boolean(a.re_registration_requested))
+        ),
+    [allProfiles]
+  );
+
   const sellerCounts = useMemo(
     () => ({
       pending: businesses.filter((b) => b.approval_status === 'pending').length,
       no_store: sellersWithoutStore.length,
+      appeals: suspendedAndAppealSellers.length,
       approved: businesses.filter((b) => b.approval_status === 'approved').length,
       rejected: businesses.filter((b) => b.approval_status === 'rejected').length,
       suspended: businesses.filter((b) => b.approval_status === 'suspended').length,
     }),
-    [businesses, sellersWithoutStore]
+    [businesses, sellersWithoutStore, suspendedAndAppealSellers]
   );
 
   const filteredSellers = businesses.filter((b) => b.approval_status === sellerTab);
@@ -229,7 +245,7 @@ export function AdminDashboardPage() {
       id: 'sellers',
       label: 'Manage Sellers',
       icon: <Store className="h-4 w-4" />,
-      badge: sellerCounts.pending + sellerCounts.no_store,
+      badge: sellerCounts.pending + sellerCounts.no_store + sellerCounts.appeals,
     },
     { id: 'customers', label: 'Manage Customers', icon: <Users className="h-4 w-4" /> },
     { id: 'transactions', label: 'Transactions', icon: <Banknote className="h-4 w-4" /> },
@@ -238,7 +254,6 @@ export function AdminDashboardPage() {
     { id: 'orders', label: 'Orders', icon: <ClipboardList className="h-4 w-4" /> },
     { id: 'announcements', label: 'Announcements', icon: <Megaphone className="h-4 w-4" /> },
     { id: 'audit', label: 'Audit Logs', icon: <Activity className="h-4 w-4" /> },
-    { id: 'profile', label: 'My Profile', icon: <UserCog className="h-4 w-4" /> },
   ];
 
   const handleReviewBusiness = async (
@@ -246,11 +261,18 @@ export function AdminDashboardPage() {
     status: 'approved' | 'rejected' | 'suspended',
     reason?: string
   ) => {
-    await supabase.rpc('admin_review_business', {
+    setActionError(null);
+    setActionSuccess(null);
+    const { error } = await supabase.rpc('admin_review_business', {
       p_business_id: bizId,
       p_approval_status: status,
       p_reason: reason ?? null,
     });
+    if (error) {
+      setActionError(error.message);
+      return;
+    }
+    setActionSuccess(`Business status updated to "${status}".`);
     await loadAdminData();
   };
 
@@ -263,6 +285,22 @@ export function AdminDashboardPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
     >
+      {actionError && (
+        <div className="mb-4 rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-bold text-red-700 flex justify-between items-center">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="underline cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+      {actionSuccess && (
+        <div className="mb-4 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-700 flex justify-between items-center">
+          <span>{actionSuccess}</span>
+          <button type="button" onClick={() => setActionSuccess(null)} className="underline cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
       {loading ? (
         <div className="flex justify-center py-20">
           <div className="h-10 w-10 rounded-full border-4 border-[#F97316] border-t-transparent animate-spin" />
@@ -382,7 +420,7 @@ export function AdminDashboardPage() {
                       Pending Approvals
                     </p>
                     <p className="mt-2 text-3xl font-extrabold text-zinc-900">
-                      {sellerCounts.pending + sellerCounts.no_store}
+                      {sellerCounts.pending + sellerCounts.no_store + sellerCounts.appeals}
                     </p>
                     <button
                       type="button"
@@ -392,6 +430,72 @@ export function AdminDashboardPage() {
                       Review Sellers &rarr;
                     </button>
                   </div>
+                </Tilt4DCard>
+              </div>
+
+              {/* Photo-Backed Platform Visual Pulse Strip */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Tilt4DCard maxTilt={6} className="rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSellerTab('appeals');
+                      setActiveTab('sellers');
+                    }}
+                    className="w-full relative h-32 rounded-2xl overflow-hidden text-left group cursor-pointer shadow-sm"
+                  >
+                    <img
+                      src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=650&q=80"
+                      alt=""
+                      className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent p-4 flex flex-col justify-between text-white">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-extrabold">
+                        <RefreshCw className="h-3 w-3" /> {sellerCounts.appeals} Suspended / Appeals
+                      </span>
+                      <span className="text-sm font-extrabold">Seller Re-Registration Queue &rarr;</span>
+                    </div>
+                  </button>
+                </Tilt4DCard>
+
+                <Tilt4DCard maxTilt={6} className="rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('products')}
+                    className="w-full relative h-32 rounded-2xl overflow-hidden text-left group cursor-pointer shadow-sm"
+                  >
+                    <img
+                      src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=650&q=80"
+                      alt=""
+                      className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent p-4 flex flex-col justify-between text-white">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold">
+                        <Sparkles className="h-3 w-3" /> {products.length} Menu Items
+                      </span>
+                      <span className="text-sm font-extrabold">Moderate Live Products &rarr;</span>
+                    </div>
+                  </button>
+                </Tilt4DCard>
+
+                <Tilt4DCard maxTilt={6} className="rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('customers')}
+                    className="w-full relative h-32 rounded-2xl overflow-hidden text-left group cursor-pointer shadow-sm"
+                  >
+                    <img
+                      src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=650&q=80"
+                      alt=""
+                      className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent p-4 flex flex-col justify-between text-white">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold">
+                        <Users className="h-3 w-3" /> {onlyCustomers.length} Customers
+                      </span>
+                      <span className="text-sm font-extrabold">Customer Directory &amp; Status &rarr;</span>
+                    </div>
+                  </button>
                 </Tilt4DCard>
               </div>
 
@@ -480,9 +584,10 @@ export function AdminDashboardPage() {
                   [
                     { key: 'pending', label: `Pending Stores (${sellerCounts.pending})` },
                     { key: 'no_store', label: `Registered Accounts (${sellerCounts.no_store})` },
+                    { key: 'appeals', label: `Re-Registration & Suspended (${sellerCounts.appeals})` },
                     { key: 'approved', label: `Approved (${sellerCounts.approved})` },
                     { key: 'rejected', label: `Rejected (${sellerCounts.rejected})` },
-                    { key: 'suspended', label: `Suspended (${sellerCounts.suspended})` },
+                    { key: 'suspended', label: `Suspended Stores (${sellerCounts.suspended})` },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -543,12 +648,17 @@ export function AdminDashboardPage() {
                             if (seller.status === 'active') {
                               setUserSuspendTarget(seller);
                             } else {
-                              await supabase.rpc('admin_set_user_status', {
+                              setActionError(null);
+                              const { error } = await supabase.rpc('admin_set_user_status', {
                                 p_user_id: seller.id,
                                 p_status: 'active',
                                 p_reason: 'Seller reactivated by admin',
                               });
-                              await loadAdminData();
+                              if (error) setActionError(error.message);
+                              else {
+                                setActionSuccess(`Seller "${seller.full_name}" reactivated.`);
+                                await loadAdminData();
+                              }
                             }
                           }}
                           className={`rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer ${
@@ -561,6 +671,84 @@ export function AdminDashboardPage() {
                         </button>
                       </div>
                     ))}
+                  </div>
+                )
+              ) : sellerTab === 'appeals' ? (
+                suspendedAndAppealSellers.length === 0 ? (
+                  <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+                    No suspended seller accounts or pending re-registration appeals.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {suspendedAndAppealSellers.map((seller) => {
+                      const sellerBiz = businesses.find((b) => b.owner_id === seller.id);
+                      return (
+                        <div
+                          key={seller.id}
+                          className="rounded-3xl bg-white border border-zinc-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
+                        >
+                          <div className="flex items-start gap-4 max-w-2xl">
+                            <UserAvatar
+                              avatarUrl={seller.avatar_url}
+                              fullName={seller.full_name}
+                              size="lg"
+                            />
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-base font-extrabold text-zinc-900">
+                                  {seller.full_name}
+                                </h3>
+                                <OrderStatusBadge status={seller.status} />
+                                {seller.re_registration_requested && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[#EA580C]">
+                                    <RefreshCw className="h-3 w-3" /> Re-Registration Requested
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-zinc-600 mt-0.5">
+                                {seller.email} • {seller.mobile_number || 'No mobile'}
+                                {sellerBiz && ` • Store: ${sellerBiz.name}`}
+                              </p>
+                              {seller.suspension_reason && (
+                                <p className="text-[11px] text-red-600 mt-1">
+                                  Suspension Reason: {seller.suspension_reason}
+                                </p>
+                              )}
+                              {seller.re_registration_note && (
+                                <div className="mt-1.5 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+                                  <strong>Seller Appeal:</strong> &ldquo;{seller.re_registration_note}&rdquo;
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                setActionError(null);
+                                const { error } = await supabase.rpc('admin_set_user_status', {
+                                  p_user_id: seller.id,
+                                  p_status: 'active',
+                                  p_reason: 'Seller re-registration approved by admin',
+                                });
+                                if (error) {
+                                  setActionError(error.message);
+                                  return;
+                                }
+                                setActionSuccess(
+                                  `Approved re-registration for "${seller.full_name}".`
+                                );
+                                await loadAdminData();
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                            >
+                              <CheckCircle2 className="h-4 w-4" /> Approve Re-Registration
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )
               ) : filteredSellers.length === 0 ? (
@@ -588,6 +776,11 @@ export function AdminDashboardPage() {
                                 {biz.name}
                               </h3>
                               <OrderStatusBadge status={biz.approval_status} />
+                              {owner?.status === 'suspended' && (
+                                <span className="rounded-full bg-red-100 border border-red-200 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                                  Owner Suspended
+                                </span>
+                              )}
                             </div>
                             {owner && (
                               <p className="text-xs font-semibold text-[#F97316] mt-0.5">
@@ -639,7 +832,36 @@ export function AdminDashboardPage() {
                               }
                               className="inline-flex items-center gap-1 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white cursor-pointer"
                             >
-                              Suspend
+                              Suspend Store
+                            </button>
+                          )}
+                          {owner && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (owner.status === 'active') {
+                                  setUserSuspendTarget(owner);
+                                } else {
+                                  setActionError(null);
+                                  const { error } = await supabase.rpc('admin_set_user_status', {
+                                    p_user_id: owner.id,
+                                    p_status: 'active',
+                                    p_reason: 'Seller account reactivated by admin',
+                                  });
+                                  if (error) setActionError(error.message);
+                                  else {
+                                    setActionSuccess(`Seller "${owner.full_name}" reactivated.`);
+                                    await loadAdminData();
+                                  }
+                                }
+                              }}
+                              className={`rounded-xl px-3.5 py-2 text-xs font-bold border cursor-pointer ${
+                                owner.status === 'active'
+                                  ? 'border-zinc-300 bg-white text-zinc-700 hover:border-red-400 hover:text-red-600'
+                                  : 'border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              }`}
+                            >
+                              {owner.status === 'active' ? 'Suspend Owner' : 'Reactivate Owner'}
                             </button>
                           )}
                         </div>
@@ -708,12 +930,17 @@ export function AdminDashboardPage() {
                               if (u.status === 'active') {
                                 setUserSuspendTarget(u);
                               } else {
-                                await supabase.rpc('admin_set_user_status', {
+                                setActionError(null);
+                                const { error } = await supabase.rpc('admin_set_user_status', {
                                   p_user_id: u.id,
                                   p_status: 'active',
                                   p_reason: 'Customer reactivated by administrator',
                                 });
-                                await loadAdminData();
+                                if (error) setActionError(error.message);
+                                else {
+                                  setActionSuccess(`Customer "${u.full_name}" reactivated.`);
+                                  await loadAdminData();
+                                }
                               }
                             }}
                             className={`rounded-xl px-3.5 py-1.5 font-bold text-white cursor-pointer transition ${
@@ -793,8 +1020,8 @@ export function AdminDashboardPage() {
                           {new Date(t.created_at).toLocaleDateString()}
                         </td>
                         <td className="py-3 pr-4 font-bold">{t.order?.order_number}</td>
-                        <td className="py-3 pr-4">{t.customer?.full_name}</td>
-                        <td className="py-3 pr-4">{t.business?.name}</td>
+                        <td className="py-3 pr-4">{t.customer?.full_name ?? 'Deleted Customer'}</td>
+                        <td className="py-3 pr-4">{t.business?.name ?? 'Removed Store'}</td>
                         <td className="py-3 pr-4 capitalize">
                           {t.payment_method.replace(/_/g, ' ')}
                         </td>
@@ -868,12 +1095,17 @@ export function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={async () => {
-                            await supabase.rpc('admin_moderate_product', {
+                            setActionError(null);
+                            const { error } = await supabase.rpc('admin_moderate_product', {
                               p_product_id: p.id,
                               p_new_status: 'AVAILABLE',
                               p_reason: 'Restored by administrator',
                             });
-                            await loadAdminData();
+                            if (error) setActionError(error.message);
+                            else {
+                              setActionSuccess(`Product "${p.name}" restored.`);
+                              await loadAdminData();
+                            }
                           }}
                           className="w-full rounded-xl bg-emerald-600 py-1.5 text-xs font-bold text-white cursor-pointer"
                         >
@@ -894,12 +1126,18 @@ export function AdminDashboardPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!catName.trim()) return;
-                  await supabase.from('categories').insert({
+                  setActionError(null);
+                  const { error } = await supabase.from('categories').insert({
                     name: catName.trim(),
                     slug: slugify(catName),
                     scope: catScope,
                     display_order: categories.length + 1,
                   });
+                  if (error) {
+                    setActionError(error.message);
+                    return;
+                  }
+                  setActionSuccess(`Category "${catName.trim()}" created.`);
                   setCatName('');
                   await loadAdminData();
                 }}
@@ -952,11 +1190,13 @@ export function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          await supabase
+                          setActionError(null);
+                          const { error } = await supabase
                             .from('categories')
                             .update({ is_archived: !c.is_archived })
                             .eq('id', c.id);
-                          await loadAdminData();
+                          if (error) setActionError(error.message);
+                          else await loadAdminData();
                         }}
                         className="rounded-lg bg-zinc-100 px-2.5 py-1 text-[11px] font-bold text-zinc-700 cursor-pointer"
                       >
@@ -990,8 +1230,8 @@ export function AdminDashboardPage() {
                   {orders.map((o) => (
                     <tr key={o.id}>
                       <td className="py-3 pr-4 font-bold">{o.order_number}</td>
-                      <td className="py-3 pr-4">{o.customer?.full_name}</td>
-                      <td className="py-3 pr-4">{o.business?.name}</td>
+                      <td className="py-3 pr-4">{o.customer?.full_name ?? 'Deleted Customer'}</td>
+                      <td className="py-3 pr-4">{o.business?.name ?? 'Removed Store'}</td>
                       <td className="py-3 pr-4 uppercase">{o.order_type}</td>
                       <td className="py-3 pr-4 font-bold">
                         {formatCurrency(o.total_amount)}
@@ -1013,13 +1253,19 @@ export function AdminDashboardPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!user || !annTitle.trim() || !annContent.trim()) return;
-                  await supabase.from('announcements').insert({
+                  setActionError(null);
+                  const { error } = await supabase.from('announcements').insert({
                     created_by: user.id,
                     title: annTitle.trim(),
                     content: annContent.trim(),
                     target_audience: annTarget,
                     is_active: true,
                   });
+                  if (error) {
+                    setActionError(error.message);
+                    return;
+                  }
+                  setActionSuccess('Announcement published.');
                   setAnnTitle('');
                   setAnnContent('');
                   await loadAdminData();
@@ -1083,11 +1329,13 @@ export function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={async () => {
-                        await supabase
+                        setActionError(null);
+                        const { error } = await supabase
                           .from('announcements')
                           .update({ is_active: !a.is_active })
                           .eq('id', a.id);
-                        await loadAdminData();
+                        if (error) setActionError(error.message);
+                        else await loadAdminData();
                       }}
                       className={`h-fit rounded-xl px-3 py-1 text-xs font-bold cursor-pointer ${
                         a.is_active
@@ -1139,28 +1387,31 @@ export function AdminDashboardPage() {
               </table>
             </div>
           )}
-          {/* ADMIN PERSONAL PROFILE TAB */}
-          {activeTab === 'profile' && <ProfileSettingsPanel />}
         </>
       )}
 
       <ConfirmDialog
         open={Boolean(userSuspendTarget)}
         title={`Suspend ${userSuspendTarget?.role === 'seller' ? 'Seller' : 'Customer'} Account?`}
-        description={`"${userSuspendTarget?.full_name}" (${userSuspendTarget?.email}) will be blocked from signing in or placing/managing orders until reactivated.`}
+        description={`"${userSuspendTarget?.full_name}" (${userSuspendTarget?.email}) will be restricted from ordering or selling until reactivated.`}
         confirmLabel="Suspend Account"
         requireReason
         reasonPlaceholder="e.g., Repeated policy violations or fraudulent activity..."
         onCancel={() => setUserSuspendTarget(null)}
         onConfirm={async (reason) => {
           if (!userSuspendTarget) return;
-          await supabase.rpc('admin_set_user_status', {
+          setActionError(null);
+          const { error } = await supabase.rpc('admin_set_user_status', {
             p_user_id: userSuspendTarget.id,
             p_status: 'suspended',
             p_reason: reason ?? 'Suspended by administrator',
           });
           setUserSuspendTarget(null);
-          await loadAdminData();
+          if (error) setActionError(error.message);
+          else {
+            setActionSuccess('User account suspended.');
+            await loadAdminData();
+          }
         }}
       />
 
@@ -1199,13 +1450,18 @@ export function AdminDashboardPage() {
         onCancel={() => setProdSuspendTarget(null)}
         onConfirm={async (reason) => {
           if (!prodSuspendTarget) return;
-          await supabase.rpc('admin_moderate_product', {
+          setActionError(null);
+          const { error } = await supabase.rpc('admin_moderate_product', {
             p_product_id: prodSuspendTarget.id,
             p_new_status: 'ADMIN_SUSPENDED',
             p_reason: reason ?? 'Policy violation',
           });
           setProdSuspendTarget(null);
-          await loadAdminData();
+          if (error) setActionError(error.message);
+          else {
+            setActionSuccess('Product suspended from marketplace.');
+            await loadAdminData();
+          }
         }}
       />
     </DashboardLayout>

@@ -44,6 +44,10 @@ export interface Profile {
   role: UserRole;
   avatar_url: string | null;
   status: AccountStatus;
+  suspension_reason?: string | null;
+  re_registration_requested?: boolean;
+  re_registration_note?: string | null;
+  re_registration_requested_at?: string | null;
   default_lat: number | null;
   default_lng: number | null;
   default_location_label: string | null;
@@ -201,8 +205,8 @@ export interface OrderItem {
 export interface Transaction {
   id: string;
   order_id: string;
-  customer_id: string;
-  business_id: string;
+  customer_id: string | null;
+  business_id: string | null;
   payment_method: PaymentMethod;
   amount: number;
   payment_status: PaymentStatus;
@@ -215,8 +219,8 @@ export interface Transaction {
 export interface Reservation {
   id: string;
   order_id: string | null;
-  customer_id: string;
-  business_id: string;
+  customer_id: string | null;
+  business_id: string | null;
   reservation_date: string;
   reservation_time: string;
   schedule_mode: ScheduleMode;
@@ -242,8 +246,8 @@ export interface OrderStatusHistory {
 export interface Order {
   id: string;
   order_number: string;
-  customer_id: string;
-  business_id: string;
+  customer_id: string | null;
+  business_id: string | null;
   address_id: string | null;
   order_type: OrderType;
   schedule_mode: ScheduleMode;

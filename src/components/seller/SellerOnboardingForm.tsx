@@ -1,4 +1,4 @@
-import { Clock, ImagePlus, LocateFixed, MapPin, Store } from 'lucide-react';
+import { AlertOctagon, Clock, ImagePlus, LocateFixed, MapPin, RefreshCw, Store, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -11,6 +11,7 @@ import {
 import { uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
 import type { Business, Category } from '../../types/database';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { MapPinPicker } from '../common/MapPinPicker';
 
 interface SellerOnboardingFormProps {
@@ -93,6 +94,8 @@ export function SellerOnboardingForm({
   const [mapExpanded, setMapExpanded] = useState(true);
   const [locatingGps, setLocatingGps] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [appealNote, setAppealNote] = useState('');
+  const [deleteStoreOpen, setDeleteStoreOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -179,11 +182,21 @@ export function SellerOnboardingForm({
 
       let businessId = existingBusiness?.id;
 
+      const isResubmitting =
+        existingBusiness?.approval_status === 'rejected' ||
+        existingBusiness?.approval_status === 'suspended';
+
       if (isEditing && businessId) {
-        const updateData =
-          existingBusiness?.approval_status === 'rejected'
-            ? { ...payload, approval_status: 'pending' as const }
-            : payload;
+        const updateData = isResubmitting
+          ? {
+              ...payload,
+              approval_status: 'pending' as const,
+              store_status: 'open' as const,
+              rejection_reason: appealNote.trim()
+                ? `Re-registration appeal: ${appealNote.trim()}`
+                : existingBusiness?.rejection_reason ?? null,
+            }
+          : payload;
         const { error: upErr } = await supabase
           .from('businesses')
           .update(updateData)
@@ -218,9 +231,13 @@ export function SellerOnboardingForm({
 
       setSuccess(
         isEditing
-          ? 'Business profile updated successfully!'
+          ? existingBusiness?.approval_status === 'rejected' ||
+            existingBusiness?.approval_status === 'suspended'
+            ? 'Store re-registration request submitted! Waiting for administrator review.'
+            : 'Business profile updated successfully!'
           : 'Business application submitted! Waiting for administrator approval.'
       );
+      setAppealNote('');
       await onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save business information.');
@@ -630,7 +647,41 @@ export function SellerOnboardingForm({
         </label>
       </div>
 
-      <div className="flex justify-end">
+      {(existingBusiness?.approval_status === 'rejected' ||
+        existingBusiness?.approval_status === 'suspended') && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 space-y-2">
+          <div className="flex items-center gap-2 text-amber-900 font-extrabold text-xs uppercase tracking-wide">
+            <RefreshCw className="h-4 w-4 text-[#F97316]" />
+            Store {existingBusiness.approval_status === 'suspended' ? 'Suspended' : 'Rejected'} — Request Re-Registration Again
+          </div>
+          {existingBusiness.rejection_reason && (
+            <p className="text-xs text-amber-800">
+              Previous Admin Note: <strong>{existingBusiness.rejection_reason}</strong>
+            </p>
+          )}
+          <input
+            type="text"
+            value={appealNote}
+            onChange={(e) => setAppealNote(e.target.value)}
+            placeholder="Optional message to admin explaining updates made before re-review..."
+            className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs focus:border-[#F97316] focus:outline-none"
+          />
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-100">
+        {isEditing ? (
+          <button
+            type="button"
+            onClick={() => setDeleteStoreOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 px-4 py-2.5 text-xs font-bold text-red-700 cursor-pointer transition"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete Store / Shop
+          </button>
+        ) : (
+          <span />
+        )}
         <button
           type="submit"
           disabled={saving}
@@ -639,10 +690,40 @@ export function SellerOnboardingForm({
           {saving
             ? 'Saving Business...'
             : isEditing
-              ? 'Save Business Changes'
+              ? existingBusiness?.approval_status === 'rejected' ||
+                existingBusiness?.approval_status === 'suspended'
+                ? 'Request Re-Registration Again'
+                : 'Save Business Changes'
               : 'Register Business'}
         </button>
       </div>
+
+      {isEditing && (
+        <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4 flex items-start gap-2.5 text-xs text-red-800">
+          <AlertOctagon className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+          <p>
+            Need a fresh start? Deleting your store removes your shop listing, menu items, and promos immediately while keeping your Seller account active so you can register a new store anytime.
+          </p>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={deleteStoreOpen}
+        title={`Delete Store "${existingBusiness?.name ?? ''}"?`}
+        description="This permanently deletes your storefront, menu products, and store promos. Your seller account remains active so you can create a new shop anytime, while past transaction summaries stay anonymized."
+        confirmLabel="Yes, Delete Store"
+        onCancel={() => setDeleteStoreOpen(false)}
+        onConfirm={async () => {
+          setError(null);
+          const { error: delErr } = await supabase.rpc('delete_own_store');
+          setDeleteStoreOpen(false);
+          if (delErr) {
+            setError(delErr.message);
+            return;
+          }
+          await onSaved();
+        }}
+      />
     </form>
   );
 }

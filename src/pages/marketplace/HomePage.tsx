@@ -3,6 +3,8 @@ import {
   MapPin,
   Megaphone,
   Plus,
+  Search,
+  ShoppingBag,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -118,6 +120,12 @@ export function HomePage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedProductDist, setSelectedProductDist] = useState<number | null>(null);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [addedToast, setAddedToast] = useState<string | null>(null);
+
+  const showCartToast = (productName: string) => {
+    setAddedToast(`Added "${productName}" to cart`);
+    setTimeout(() => setAddedToast((prev) => (prev === `Added "${productName}" to cart` ? null : prev)), 2500);
+  };
 
   const loadMarketplace = useCallback(async () => {
     if (!isSupabaseConfigured) {
@@ -363,10 +371,16 @@ export function HomePage() {
         </div>
       )}
 
-      {/* Hero Banner with Floating Food Collage */}
-      <section className="relative bg-[#0F0F12] text-white overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#F97316]/25 blur-[120px]" />
-        <div className="pointer-events-none absolute bottom-0 right-10 h-72 w-72 rounded-full bg-amber-400/15 blur-[110px]" />
+      {/* Hero Banner with 4D Floating Food Collage */}
+      <section
+        className="relative bg-[#0F0F12] text-white overflow-hidden"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(249, 115, 22, 0.14) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+        }}
+      >
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#F97316]/30 blur-[120px] animate-hg-aurora" />
+        <div className="pointer-events-none absolute bottom-0 right-10 h-72 w-72 rounded-full bg-amber-400/20 blur-[110px] animate-hg-float-delayed" />
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -387,7 +401,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   href="#menu-section"
-                  className="rounded-full bg-gradient-to-r from-[#F97316] to-orange-500 hover:to-orange-600 px-7 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-orange-500/30 animate-hg-glow transition active:scale-95"
+                  className="hg-shine rounded-full bg-gradient-to-r from-[#F97316] to-orange-500 hover:to-orange-600 px-7 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-orange-500/30 animate-hg-glow transition active:scale-95"
                 >
                   Order Now
                 </a>
@@ -404,23 +418,38 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Layered Gen Z Photo Collage with Floating Stickers */}
+            {/* Layered Gen Z 4D Photo Collage with Floating Stickers */}
             <div className="lg:col-span-6 relative">
               <div className="relative mx-auto max-w-lg">
-                <div className="relative aspect-16/11 rounded-3xl overflow-hidden shadow-2xl border border-white/15">
+                <Tilt4DCard maxTilt={5} glowColor="rgba(249,115,22,0.28)" className="rounded-3xl">
+                  <div className="relative aspect-16/11 rounded-3xl overflow-hidden shadow-2xl border border-white/15">
+                    <img
+                      src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=80"
+                      alt="Delicious HunGrab dishes"
+                      className="h-full w-full object-cover hover:scale-105 transition duration-700"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs">
+                      <span className="font-extrabold text-white text-sm">
+                        Verified Food Pictures
+                      </span>
+                      <span className="rounded-full bg-[#F97316] px-3 py-1 font-extrabold text-white shadow-md">
+                        {businessesWithDistance.length} Stores in Range
+                      </span>
+                    </div>
+                  </div>
+                </Tilt4DCard>
+
+                {/* Floating Card Top-Right */}
+                <div className="hidden md:flex items-center gap-2 rounded-2xl bg-black/85 backdrop-blur-md text-white p-2 pr-3 shadow-2xl border border-white/20 absolute -top-5 right-3 animate-hg-float-slow">
                   <img
-                    src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=80"
-                    alt="Delicious HunGrab dishes"
-                    className="h-full w-full object-cover hover:scale-105 transition duration-700"
+                    src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=200&q=80"
+                    alt="Pizza"
+                    className="h-10 w-10 rounded-xl object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs">
-                    <span className="font-extrabold text-white text-sm">
-                      Verified Food Pictures
-                    </span>
-                    <span className="rounded-full bg-[#F97316] px-3 py-1 font-extrabold text-white shadow-md">
-                      {businessesWithDistance.length} Stores in Range
-                    </span>
+                  <div>
+                    <p className="text-[11px] font-extrabold">Wood-Fired Drops</p>
+                    <p className="text-[10px] text-amber-300 font-bold">Cash at Door or Dine-In</p>
                   </div>
                 </div>
 
@@ -583,6 +612,20 @@ export function HomePage() {
               </button>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Mobile & Tablet Quick Search Bar */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:hidden mt-4">
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search dishes, milk tea, shops..."
+            className="w-full rounded-2xl border border-zinc-200 bg-white pl-10 pr-4 py-2.5 text-sm shadow-xs"
+          />
         </div>
       </section>
 
@@ -860,6 +903,7 @@ export function HomePage() {
                               setSelectedProductDist(distanceKm);
                             } else {
                               addToCart(product, biz, 1, []);
+                              showCartToast(product.name);
                             }
                           }}
                           className="inline-flex items-center gap-1 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:bg-zinc-200 disabled:text-zinc-500 disabled:cursor-not-allowed"
@@ -956,6 +1000,16 @@ export function HomePage() {
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
       />
+
+      {addedToast && (
+        <div className="fixed bottom-5 right-5 z-50 animate-hg-pop rounded-2xl bg-[#18181B] text-white px-4 py-3 shadow-2xl border border-zinc-700 flex items-center gap-3 text-xs font-bold">
+          <ShoppingBag className="h-4 w-4 text-[#F97316]" />
+          <span>{addedToast}</span>
+          <Link to="/checkout" className="rounded-lg bg-[#F97316] px-2.5 py-1 text-white hover:bg-orange-600">
+            Checkout
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

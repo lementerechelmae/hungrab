@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   BarChart3,
   CalendarClock,
   CheckCircle2,
@@ -10,13 +11,18 @@ import {
   MessageSquare,
   Package,
   Plus,
+  RefreshCw,
   Search,
+  Sparkles,
   Store,
   Tag,
   Trash2,
+  Truck,
   UserCog,
+  XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
 import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
@@ -54,7 +60,8 @@ import type {
 } from '../../types/database';
 
 export function SellerDashboardPage() {
-  const { user } = useAuth();
+  const { user, profile, signOut, refreshProfile } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
   const [onboardingTab, setOnboardingTab] = useState<'business' | 'profile'>('business');
   const [loading, setLoading] = useState(true);
@@ -77,6 +84,11 @@ export function SellerDashboardPage() {
   const [productStatusFilter, setProductStatusFilter] = useState<string>('ALL');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('ALL');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [appealNote, setAppealNote] = useState('');
+  const [submittingAppeal, setSubmittingAppeal] = useState(false);
+  const [appealSuccess, setAppealSuccess] = useState<string | null>(null);
+  const [deleteStoreDialogOpen, setDeleteStoreDialogOpen] = useState(false);
+  const [deleteAccountDialogOpen, setDeleteAccountDialogOpen] = useState(false);
 
   // Promo form state
   const [promoCode, setPromoCode] = useState('');
@@ -336,6 +348,182 @@ export function SellerDashboardPage() {
     );
   }
 
+  // Suspended Seller Recovery & Re-Registration Appeal Portal
+  if (profile?.status === 'suspended') {
+    const submitAppeal = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setActionError(null);
+      setAppealSuccess(null);
+      setSubmittingAppeal(true);
+      try {
+        const { error } = await supabase.rpc('submit_seller_reregistration_request', {
+          p_note: appealNote.trim() || 'Requesting seller account review & reactivation.',
+        });
+        if (error) {
+          setActionError(error.message);
+          return;
+        }
+        setAppealSuccess(
+          'Re-registration request sent to administrators! You will be notified once reviewed.'
+        );
+        await refreshProfile();
+      } finally {
+        setSubmittingAppeal(false);
+      }
+    };
+
+    return (
+      <div className="min-h-screen bg-[#0F0F12] text-white flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -left-20 h-80 w-80 rounded-full bg-[#F97316]/25 blur-[130px] animate-hg-aurora" />
+        <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-red-500/20 blur-[130px] animate-hg-float-delayed" />
+
+        <Tilt4DCard maxTilt={5} className="w-full max-w-xl relative z-10 rounded-3xl">
+          <div className="rounded-3xl bg-zinc-900/90 backdrop-blur-xl border border-zinc-700/80 p-7 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex items-start gap-3">
+              <div className="h-12 w-12 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-6 w-6 text-red-400" />
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 border border-red-500/30 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-red-300">
+                  Seller Account Suspended
+                </span>
+                <h1 className="mt-1.5 text-xl font-extrabold">
+                  Request Seller Re-Registration
+                </h1>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Account: <strong className="text-white">{profile.email}</strong>
+                </p>
+              </div>
+            </div>
+
+            {profile.suspension_reason && (
+              <div className="rounded-2xl bg-red-500/10 border border-red-500/30 p-3.5 text-xs text-red-200">
+                <strong>Admin Reason:</strong> {profile.suspension_reason}
+              </div>
+            )}
+
+            {profile.re_registration_requested && (
+              <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 p-3.5 text-xs text-amber-200 space-y-1">
+                <p className="font-extrabold flex items-center gap-1.5 text-amber-300">
+                  <RefreshCw className="h-3.5 w-3.5" /> Re-Registration Request Pending Admin Review
+                </p>
+                {profile.re_registration_note && (
+                  <p>Note sent: &ldquo;{profile.re_registration_note}&rdquo;</p>
+                )}
+                {profile.re_registration_requested_at && (
+                  <p className="text-[11px] text-amber-300/80">
+                    Submitted: {new Date(profile.re_registration_requested_at).toLocaleString()}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {actionError && (
+              <div className="rounded-xl bg-red-500/20 border border-red-500/40 p-3 text-xs text-red-200">
+                {actionError}
+              </div>
+            )}
+            {appealSuccess && (
+              <div className="rounded-xl bg-emerald-500/20 border border-emerald-500/40 p-3 text-xs text-emerald-200">
+                {appealSuccess}
+              </div>
+            )}
+
+            <form onSubmit={submitAppeal} className="space-y-3">
+              <label className="block text-xs font-bold text-zinc-300">
+                Appeal / Re-Registration Message for Admin
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={appealNote}
+                onChange={(e) => setAppealNote(e.target.value)}
+                placeholder="Explain the improvements or request to re-register your seller account..."
+                className="w-full rounded-xl bg-zinc-800 border border-zinc-700 px-3.5 py-2.5 text-sm text-white focus:border-[#F97316] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={submittingAppeal}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-amber-500 hover:from-orange-500 hover:to-amber-400 py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/25 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className="h-4 w-4" />
+                {submittingAppeal
+                  ? 'Sending Request...'
+                  : profile.re_registration_requested
+                    ? 'Update Re-Registration Request'
+                    : 'Request Re-Registration Again'}
+              </button>
+            </form>
+
+            <div className="pt-4 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {business && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteStoreDialogOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-red-500/40 bg-red-500/15 px-3 py-2 text-xs font-bold text-red-300 hover:bg-red-500/25 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete Store
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDeleteAccountDialogOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-red-500/40 bg-red-600/25 px-3 py-2 text-xs font-bold text-red-200 hover:bg-red-600/40 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete Account &amp; Start Fresh
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut();
+                  navigate('/login', { replace: true });
+                }}
+                className="rounded-xl border border-zinc-700 px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </Tilt4DCard>
+
+        <ConfirmDialog
+          open={deleteStoreDialogOpen}
+          title="Delete Your Store / Shop?"
+          description="Your shop listing, menu items, and store promos will be permanently deleted while keeping your seller profile."
+          confirmLabel="Yes, Delete Store"
+          onCancel={() => setDeleteStoreDialogOpen(false)}
+          onConfirm={async () => {
+            const { error } = await supabase.rpc('delete_own_store');
+            setDeleteStoreDialogOpen(false);
+            if (error) setActionError(error.message);
+            else await loadSellerData();
+          }}
+        />
+
+        <ConfirmDialog
+          open={deleteAccountDialogOpen}
+          title="Delete Seller Account & Register Fresh?"
+          description="This permanently removes your suspended seller account and store so you can register cleanly as a new account."
+          confirmLabel="Delete Account & Register"
+          onCancel={() => setDeleteAccountDialogOpen(false)}
+          onConfirm={async () => {
+            const { error } = await supabase.rpc('delete_own_account');
+            if (error) {
+              setActionError(error.message);
+              setDeleteAccountDialogOpen(false);
+              return;
+            }
+            setDeleteAccountDialogOpen(false);
+            await signOut();
+            navigate('/register', { replace: true });
+          }}
+        />
+      </div>
+    );
+  }
+
   // If seller hasn't registered a business yet, show Seller Registration form + My Profile
   if (!business) {
     return (
@@ -397,15 +585,27 @@ export function SellerDashboardPage() {
             {business.approval_status === 'pending' &&
               'Your application is pending administrator approval. Products can be added once approved.'}
             {business.approval_status === 'rejected' &&
-              `Application rejected${business.rejection_reason ? `: "${business.rejection_reason}"` : '.'} Update your info in Business Info.`}
+              `Application rejected${business.rejection_reason ? `: "${business.rejection_reason}"` : '.'} Update your info or click Request Re-Registration.`}
             {business.approval_status === 'suspended' &&
-              `Store suspended by administrator${business.rejection_reason ? `: "${business.rejection_reason}"` : '.'}`}
+              `Store suspended by administrator${business.rejection_reason ? `: "${business.rejection_reason}"` : '.'} Update details & submit re-registration.`}
             {business.approval_status === 'approved' &&
               (storeScheduleEval.isOpen
                 ? 'Your business is visible and accepting customer orders.'
                 : `Store currently not accepting immediate orders (${storeScheduleEval.reason}).`)}
           </span>
         </div>
+
+        {(business.approval_status === 'rejected' ||
+          business.approval_status === 'suspended') && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('business')}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Request Re-Registration
+          </button>
+        )}
 
         {business.approval_status === 'approved' &&
           business.store_status !== 'suspended' && (
@@ -557,30 +757,110 @@ export function SellerDashboardPage() {
 
           {/* Secondary Status Row */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4 hg-card-hover">
               <span className="text-[11px] font-semibold text-zinc-500">Available Items</span>
               <p className="text-xl font-extrabold text-emerald-600 mt-1">
                 {summary?.available_products ?? 0}
               </p>
             </div>
-            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4 hg-card-hover">
               <span className="text-[11px] font-semibold text-zinc-500">Unavailable</span>
               <p className="text-xl font-extrabold text-amber-600 mt-1">
                 {summary?.unavailable_products ?? 0}
               </p>
             </div>
-            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4 hg-card-hover">
               <span className="text-[11px] font-semibold text-zinc-500">Sold Out</span>
               <p className="text-xl font-extrabold text-red-600 mt-1">
                 {summary?.sold_out_products ?? 0}
               </p>
             </div>
-            <div className="rounded-2xl bg-white border border-zinc-200 p-4">
+            <div className="rounded-2xl bg-white border border-zinc-200 p-4 hg-card-hover">
               <span className="text-[11px] font-semibold text-zinc-500">Active Reservations</span>
               <p className="text-xl font-extrabold text-[#F97316] mt-1">
                 {summary?.active_reservations ?? 0}
               </p>
             </div>
+          </div>
+
+          {/* Kitchen Visual Highlights Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Tilt4DCard maxTilt={6} className="rounded-2xl">
+              <div className="relative h-36 rounded-2xl overflow-hidden bg-zinc-900 text-white p-4 flex flex-col justify-between shadow-md">
+                <img
+                  src="https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=700&q=80"
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover opacity-50"
+                />
+                <div className="relative z-10 flex items-center justify-between">
+                  <span className="rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-extrabold">
+                    <Sparkles className="inline h-3 w-3 mr-1" /> Shop Rating
+                  </span>
+                </div>
+                <div className="relative z-10">
+                  <p className="text-2xl font-extrabold">
+                    {Number(business.average_rating).toFixed(1)} ★
+                  </p>
+                  <p className="text-[11px] text-zinc-200">
+                    {business.total_reviews} verified customer reviews
+                  </p>
+                </div>
+              </div>
+            </Tilt4DCard>
+
+            <Tilt4DCard maxTilt={6} className="rounded-2xl">
+              <div className="relative h-36 rounded-2xl overflow-hidden bg-zinc-900 text-white p-4 flex flex-col justify-between shadow-md">
+                <img
+                  src="https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=700&q=80"
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover opacity-50"
+                />
+                <div className="relative z-10 flex items-center gap-1.5 text-[10px] font-extrabold text-amber-300 uppercase">
+                  <Truck className="h-3.5 w-3.5" /> Fulfillment &amp; Radius
+                </div>
+                <div className="relative z-10">
+                  <p className="text-lg font-extrabold">
+                    {formatCurrency(business.delivery_fee)} fee • {business.delivery_radius_km} km
+                  </p>
+                  <p className="text-[11px] text-zinc-200">
+                    {[
+                      business.supports_delivery && 'Delivery',
+                      business.supports_pickup && 'Pickup',
+                      business.supports_reservation && 'Dine-In',
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </p>
+                </div>
+              </div>
+            </Tilt4DCard>
+
+            <Tilt4DCard maxTilt={6} className="rounded-2xl">
+              <div className="relative h-36 rounded-2xl overflow-hidden bg-zinc-900 text-white p-4 flex flex-col justify-between shadow-md">
+                <img
+                  src={
+                    salesMetrics.bestSellers[0]
+                      ? getPrimaryImage(salesMetrics.bestSellers[0])
+                      : 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=80'
+                  }
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover opacity-55"
+                />
+                <span className="relative z-10 w-fit rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold">
+                  TOP SELLER
+                </span>
+                <div className="relative z-10">
+                  <p className="text-base font-extrabold truncate">
+                    {salesMetrics.bestSellers[0]?.name ?? 'No orders yet'}
+                  </p>
+                  <p className="text-[11px] text-zinc-200">
+                    {salesMetrics.bestSellers[0]
+                      ? `${salesMetrics.bestSellers[0].total_sold} units sold`
+                      : 'Publish items with photos to start selling'}
+                  </p>
+                </div>
+              </div>
+            </Tilt4DCard>
           </div>
 
           {/* Your Products Preview */}
@@ -1084,35 +1364,72 @@ export function SellerDashboardPage() {
                       </td>
                       <td className="py-3 text-right space-x-1.5">
                         {res.order_id && res.reservation_status === 'pending' && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await supabase.rpc('update_order_status_secure', {
-                                p_order_id: res.order_id,
-                                p_new_status: 'confirmed',
-                              });
-                              await loadSellerData();
-                            }}
-                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-white font-bold cursor-pointer"
-                          >
-                            Confirm
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const { error } = await supabase.rpc('update_order_status_secure', {
+                                  p_order_id: res.order_id,
+                                  p_new_status: 'confirmed',
+                                });
+                                if (error) setActionError(error.message);
+                                else await loadSellerData();
+                              }}
+                              className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 text-white font-bold cursor-pointer"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const { error } = await supabase.rpc('update_order_status_secure', {
+                                  p_order_id: res.order_id,
+                                  p_new_status: 'rejected',
+                                  p_reason: 'Tables fully booked for requested slot',
+                                });
+                                if (error) setActionError(error.message);
+                                else await loadSellerData();
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg bg-red-600 hover:bg-red-700 px-2.5 py-1 text-white font-bold cursor-pointer"
+                            >
+                              <XCircle className="h-3 w-3" /> Reject
+                            </button>
+                          </>
                         )}
                         {res.order_id && res.reservation_status === 'confirmed' && (
                           <button
                             type="button"
                             onClick={async () => {
-                              await supabase.rpc('update_order_status_secure', {
+                              const { error } = await supabase.rpc('update_order_status_secure', {
                                 p_order_id: res.order_id,
-                                p_new_status: 'completed',
+                                p_new_status: 'preparing',
                               });
-                              await loadSellerData();
+                              if (error) setActionError(error.message);
+                              else await loadSellerData();
                             }}
-                            className="rounded-lg bg-[#F97316] px-2.5 py-1 text-white font-bold cursor-pointer"
+                            className="rounded-lg bg-amber-600 hover:bg-amber-700 px-2.5 py-1 text-white font-bold cursor-pointer"
                           >
-                            Complete
+                            Mark Seated
                           </button>
                         )}
+                        {res.order_id &&
+                          (res.reservation_status === 'confirmed' ||
+                            res.reservation_status === 'seated') && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const { error } = await supabase.rpc('update_order_status_secure', {
+                                  p_order_id: res.order_id,
+                                  p_new_status: 'completed',
+                                });
+                                if (error) setActionError(error.message);
+                                else await loadSellerData();
+                              }}
+                              className="rounded-lg bg-[#F97316] hover:bg-orange-600 px-2.5 py-1 text-white font-bold cursor-pointer"
+                            >
+                              Complete
+                            </button>
+                          )}
                       </td>
                     </tr>
                   ))}

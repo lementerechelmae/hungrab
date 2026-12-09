@@ -37,8 +37,15 @@ export function AuthCallbackPage() {
 
     const finalizeOAuth = async () => {
       if (profile.status === 'suspended') {
-        await signOut();
-        setError('Your account has been suspended by an administrator.');
+        if (profile.role === 'admin') {
+          await signOut();
+          setError('Your administrator account has been suspended.');
+          return;
+        }
+        // Route suspended sellers & customers directly to their recovery / new-registration portal
+        navigate(profile.role === 'seller' ? '/seller' : '/customer', {
+          replace: true,
+        });
         return;
       }
 
@@ -86,11 +93,12 @@ export function AuthCallbackPage() {
       }
 
       const needsCompletion =
-        !profile.mobile_number ||
-        profile.mobile_number.trim().length < 7 ||
-        (finalRole === 'customer' &&
-          profile.default_lat == null &&
-          profile.default_lng == null);
+        finalRole !== 'admin' &&
+        (!profile.mobile_number ||
+          profile.mobile_number.trim().length < 7 ||
+          (finalRole === 'customer' &&
+            profile.default_lat == null &&
+            profile.default_lng == null));
 
       if (needsCompletion) {
         navigate('/complete-profile', { replace: true });

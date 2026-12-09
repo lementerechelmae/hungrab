@@ -1,22 +1,26 @@
 import {
+  AlertTriangle,
   CalendarClock,
   Check,
   Edit3,
   Heart,
   LayoutDashboard,
   LocateFixed,
+  LogOut,
   MapPin,
   MessageSquare,
   Plus,
   Receipt,
   Settings,
   ShoppingBag,
+  Sparkles,
   Star,
   Trash2,
+  UserPlus,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
@@ -50,14 +54,16 @@ import type {
 } from '../../types/database';
 
 export function CustomerDashboardPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const { location, setPinnedLocation } = useLocationPreference();
   const routerLoc = useLocation();
+  const navigate = useNavigate();
   const justOrderedNumber = (routerLoc.state as { justOrderedNumber?: string } | null)
     ?.justOrderedNumber;
 
   const [activeTab, setActiveTab] = useState(justOrderedNumber ? 'orders' : 'overview');
   const [loading, setLoading] = useState(true);
+  const [deleteSuspendedOpen, setDeleteSuspendedOpen] = useState(false);
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -336,6 +342,107 @@ export function CustomerDashboardPage() {
     return steps[status] ?? 0;
   };
 
+  // Suspended Customer Recovery Portal — lets suspended customers register a brand-new account cleanly
+  if (profile?.status === 'suspended') {
+    return (
+      <div className="min-h-screen bg-[#0F0F12] text-white flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -left-16 h-80 w-80 rounded-full bg-[#F97316]/25 blur-[130px] animate-hg-aurora" />
+        <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-rose-500/20 blur-[130px] animate-hg-float-delayed" />
+
+        <Tilt4DCard maxTilt={5} className="w-full max-w-lg relative z-10 rounded-3xl">
+          <div className="rounded-3xl bg-zinc-900/90 backdrop-blur-xl border border-zinc-700/80 p-7 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex items-start gap-3">
+              <div className="h-12 w-12 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-6 w-6 text-red-400" />
+              </div>
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 border border-red-500/30 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-red-300">
+                  Customer Account Suspended
+                </span>
+                <h1 className="mt-1.5 text-xl font-extrabold">
+                  Want to Register a New Account?
+                </h1>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Current account: <strong className="text-white">{profile.email}</strong>
+                </p>
+              </div>
+            </div>
+
+            {profile.suspension_reason && (
+              <div className="rounded-2xl bg-red-500/10 border border-red-500/30 p-3.5 text-xs text-red-200">
+                <strong>Suspension Reason:</strong> {profile.suspension_reason}
+              </div>
+            )}
+
+            {feedback && (
+              <div className="rounded-xl bg-red-500/20 border border-red-500/40 p-3 text-xs text-red-200">
+                {feedback}
+              </div>
+            )}
+
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              This account has been suspended by an administrator and can no longer place orders. You can register a new active account below to continue using HunGrab.
+            </p>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut();
+                  navigate('/register', { replace: true });
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-amber-500 hover:from-orange-500 hover:to-amber-400 py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/25 cursor-pointer"
+              >
+                <UserPlus className="h-4 w-4" />
+                Register a New Account
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDeleteSuspendedOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-500/15 hover:bg-red-500/25 py-2.5 text-xs font-bold text-red-200 cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete Suspended Account &amp; Register Fresh
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  await signOut();
+                  navigate('/', { replace: true });
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 py-2.5 text-xs font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                Sign Out to Marketplace
+              </button>
+            </div>
+          </div>
+        </Tilt4DCard>
+
+        <ConfirmDialog
+          open={deleteSuspendedOpen}
+          title="Delete Suspended Account & Register New?"
+          description="This permanently removes your suspended credentials and favorites while keeping historical order records anonymized, so you can immediately register a fresh account."
+          confirmLabel="Delete & Go to Register"
+          onCancel={() => setDeleteSuspendedOpen(false)}
+          onConfirm={async () => {
+            const { error } = await supabase.rpc('delete_own_account');
+            if (error) {
+              setFeedback(error.message);
+              setDeleteSuspendedOpen(false);
+              return;
+            }
+            setDeleteSuspendedOpen(false);
+            await signOut();
+            navigate('/register', { replace: true });
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <DashboardLayout
       roleBadge="Customer Portal"
@@ -458,6 +565,69 @@ export function CustomerDashboardPage() {
                 <p className="text-xs font-bold uppercase tracking-wide opacity-90">Delivered / Completed</p>
                 <p className="mt-2 text-4xl font-extrabold">{completedCount}</p>
               </div>
+            </Tilt4DCard>
+          </div>
+
+          {/* Photo-Backed Quick Bento Shortcuts */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Tilt4DCard maxTilt={6} className="rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setActiveTab('favorites')}
+                className="w-full relative h-28 rounded-2xl overflow-hidden text-left group cursor-pointer shadow-sm"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=600&q=80"
+                  alt=""
+                  className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent p-4 flex flex-col justify-between text-white">
+                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-extrabold">
+                    <Heart className="h-3 w-3 fill-white" /> {favorites.length} Saved
+                  </span>
+                  <span className="text-sm font-extrabold">Favorites &amp; Cravings &rarr;</span>
+                </div>
+              </button>
+            </Tilt4DCard>
+
+            <Tilt4DCard maxTilt={6} className="rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setActiveTab('addresses')}
+                className="w-full relative h-28 rounded-2xl overflow-hidden text-left group cursor-pointer shadow-sm"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80"
+                  alt=""
+                  className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent p-4 flex flex-col justify-between text-white">
+                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#F97316] px-2 py-0.5 text-[10px] font-extrabold">
+                    <MapPin className="h-3 w-3" /> {addresses.length} Pins
+                  </span>
+                  <span className="text-sm font-extrabold">Edit Address Pins &rarr;</span>
+                </div>
+              </button>
+            </Tilt4DCard>
+
+            <Tilt4DCard maxTilt={6} className="rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setActiveTab('reservations')}
+                className="w-full relative h-28 rounded-2xl overflow-hidden text-left group cursor-pointer shadow-sm"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80"
+                  alt=""
+                  className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent p-4 flex flex-col justify-between text-white">
+                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold">
+                    <Sparkles className="h-3 w-3" /> {reservations.length} Bookings
+                  </span>
+                  <span className="text-sm font-extrabold">Dine-In Reservations &rarr;</span>
+                </div>
+              </button>
             </Tilt4DCard>
           </div>
 
@@ -728,7 +898,7 @@ export function CustomerDashboardPage() {
                 >
                   <div>
                     <p className="text-sm font-extrabold text-zinc-900">
-                      {r.business?.name}
+                      {r.business?.name ?? 'Store Closed / Removed'}
                     </p>
                     <p className="text-xs text-zinc-600">
                       {r.reservation_date} at {formatTime12h(r.reservation_time)} •{' '}
@@ -740,7 +910,30 @@ export function CustomerDashboardPage() {
                       </p>
                     )}
                   </div>
-                  <OrderStatusBadge status={r.reservation_status} />
+                  <div className="flex items-center gap-2">
+                    <OrderStatusBadge status={r.reservation_status} />
+                    {r.order_id &&
+                      ['pending', 'confirmed'].includes(r.reservation_status) && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const { error } = await supabase.rpc('update_order_status_secure', {
+                              p_order_id: r.order_id,
+                              p_new_status: 'cancelled',
+                              p_reason: 'Reservation cancelled by customer',
+                            });
+                            if (error) setFeedback(error.message);
+                            else {
+                              setFeedback('Reservation cancelled.');
+                              await loadCustomerData();
+                            }
+                          }}
+                          className="rounded-xl bg-red-50 border border-red-200 px-3 py-1 text-[11px] font-bold text-red-600 hover:bg-red-100 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -955,15 +1148,20 @@ export function CustomerDashboardPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          await supabase
+                          const { error: e1 } = await supabase
                             .from('addresses')
                             .update({ is_default: false })
                             .eq('user_id', user!.id);
-                          await supabase
+                          const { error: e2 } = await supabase
                             .from('addresses')
                             .update({ is_default: true })
                             .eq('id', a.id);
-                          await loadCustomerData();
+                          if (e1 || e2) {
+                            setFeedback((e1 || e2)?.message ?? 'Could not set default address.');
+                          } else {
+                            setFeedback(`"${a.label}" set as default delivery address!`);
+                            await loadCustomerData();
+                          }
                         }}
                         className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-800 cursor-pointer"
                       >

@@ -24,6 +24,7 @@ export function LoginPage() {
     if (user && profile) {
       if (profile.role === 'admin') navigate('/admin', { replace: true });
       else if (profile.role === 'seller') navigate('/seller', { replace: true });
+      else if (profile.status === 'suspended') navigate('/customer', { replace: true });
       else navigate('/', { replace: true });
     }
   }, [user, profile, navigate]);

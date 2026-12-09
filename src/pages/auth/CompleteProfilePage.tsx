@@ -47,8 +47,10 @@ export function CompleteProfilePage() {
   useEffect(() => {
     if (!loading && !user) {
       navigate('/login', { replace: true });
+    } else if (!loading && profile?.role === 'admin') {
+      navigate('/admin', { replace: true });
     }
-  }, [loading, navigate, user]);
+  }, [loading, navigate, profile?.role, user]);
 
   useEffect(() => {
     if (profile) {

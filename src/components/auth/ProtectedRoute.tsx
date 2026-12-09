@@ -52,13 +52,17 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
     return <Navigate to={redirectPath} replace />;
   }
 
-  // Enforce completing required profile fields (e.g., after Google OAuth sign-up)
-  const missingPhone = !profile.mobile_number || profile.mobile_number.trim().length < 7;
+  // Admins never need profile setup; only active Customer & Seller accounts are gated for required profile details
+  const requiresOnboardingCompletion =
+    profile.status === 'active' && profile.role !== 'admin';
+  const missingPhone =
+    !profile.mobile_number || profile.mobile_number.trim().length < 7;
   const missingCustomerLocation =
     profile.role === 'customer' &&
     (profile.default_lat == null || profile.default_lng == null);
 
   if (
+    requiresOnboardingCompletion &&
     location.pathname !== '/complete-profile' &&
     (missingPhone || missingCustomerLocation)
   ) {

@@ -4,9 +4,11 @@ import {
   CheckCircle2,
   Clock,
   ImagePlus,
+  LocateFixed,
   Lock,
   MapPin,
   ShoppingBag,
+  Sparkles,
   Store,
   Tag,
   Truck,
@@ -24,6 +26,7 @@ import {
   evaluateStoreOpenStatus,
   formatCurrency,
   formatDistanceLabel,
+  getCurrentGpsWithAddress,
   type LatLng,
 } from '../../lib/geo';
 import { uploadImageToStorage } from '../../lib/storage';
@@ -73,6 +76,7 @@ export function CheckoutPage() {
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
 
   const [showMap, setShowMap] = useState(true);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -170,6 +174,15 @@ export function CheckoutPage() {
       return;
     }
     const promo = data as Promotion;
+    const now = Date.now();
+    if (
+      new Date(promo.starts_at).getTime() > now ||
+      (promo.expires_at && new Date(promo.expires_at).getTime() < now)
+    ) {
+      setAppliedPromo(null);
+      setPromoMessage('This promo code is not active right now or has expired.');
+      return;
+    }
     if (promo.business_id && promo.business_id !== targetBusiness.id) {
       setAppliedPromo(null);
       setPromoMessage('This promo code belongs to a different store.');
@@ -299,7 +312,21 @@ export function CheckoutPage() {
       <Navbar />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-2xl font-extrabold text-zinc-900 mb-6">Checkout</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-200 px-3 py-0.5 text-[10px] font-extrabold text-[#F97316] uppercase">
+              <Sparkles className="h-3 w-3" /> Cash Checkout &amp; Booking
+            </span>
+            <h1 className="text-2xl font-extrabold text-zinc-900 mt-1">
+              Complete Your Order
+            </h1>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] font-bold text-zinc-600">
+            <span className="rounded-full bg-[#18181B] text-white px-2.5 py-1">1. Mode</span>
+            <span className="rounded-full bg-orange-100 text-[#F97316] px-2.5 py-1">2. Pin Map</span>
+            <span className="rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-1">3. Cash Confirm</span>
+          </div>
+        </div>
 
         {!user && (
           <div className="mb-6 rounded-2xl bg-orange-50 border border-orange-200 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -477,13 +504,41 @@ export function CheckoutPage() {
                       </p>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowMap((v) => !v)}
-                    className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
-                  >
-                    {showMap ? 'Hide Map' : 'Change Location'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={locatingGps}
+                      onClick={async () => {
+                        setError(null);
+                        setLocatingGps(true);
+                        try {
+                          const res = await getCurrentGpsWithAddress();
+                          setSelectedAddressId('');
+                          setDeliveryCoords(res.coords);
+                          if (res.address?.completeAddress) {
+                            setDeliveryAddressText(res.address.completeAddress);
+                          }
+                        } catch (err) {
+                          setError(
+                            err instanceof Error ? err.message : 'Unable to retrieve GPS pin.'
+                          );
+                        } finally {
+                          setLocatingGps(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl bg-orange-50 border border-orange-200 px-2.5 py-1.5 text-xs font-bold text-[#F97316] hover:bg-orange-100 cursor-pointer disabled:opacity-60"
+                    >
+                      <LocateFixed className={`h-3.5 w-3.5 ${locatingGps ? 'animate-spin' : ''}`} />
+                      {locatingGps ? 'GPS...' : 'Turn On GPS'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowMap((v) => !v)}
+                      className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+                    >
+                      {showMap ? 'Hide Map' : 'Change Location'}
+                    </button>
+                  </div>
                 </div>
 
                 {savedAddresses.length > 0 && (
@@ -687,11 +742,30 @@ export function CheckoutPage() {
 
           {/* Right 5 Cols: Order Summary matching UI Card */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-sm sticky top-20 space-y-4">
-              <h2 className="text-lg font-extrabold text-zinc-900">Order Summary</h2>
-              <p className="text-xs text-zinc-500">
-                Store: <strong className="text-zinc-900">{targetBusiness.name}</strong>
-              </p>
+            <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-md sticky top-20 space-y-4">
+              <div
+                className="relative rounded-2xl overflow-hidden bg-zinc-900 text-white p-3.5 flex items-center gap-3"
+                style={{
+                  backgroundImage: `linear-gradient(110deg, rgba(17,17,20,0.9), rgba(24,24,27,0.75)), url("${
+                    targetBusiness.cover_url ||
+                    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=700&q=80'
+                  }")`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
+              >
+                <img
+                  src={targetBusiness.logo_url || 'https://placehold.co/96x96?text=Shop'}
+                  alt={targetBusiness.name}
+                  className="h-11 w-11 rounded-xl object-cover border border-white/80 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#FB923C]">
+                    Order Summary
+                  </p>
+                  <h2 className="text-sm font-extrabold truncate">{targetBusiness.name}</h2>
+                </div>
+              </div>
 
               {items.length > 0 ? (
                 <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
@@ -780,7 +854,7 @@ export function CheckoutPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-xl bg-[#F97316] hover:bg-orange-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 transition cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                className="hg-shine w-full rounded-xl bg-gradient-to-r from-[#F97316] to-orange-500 hover:to-orange-600 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {submitting

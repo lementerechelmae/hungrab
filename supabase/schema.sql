@@ -19,6 +19,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'seller', 'admin')),
   avatar_url TEXT,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+  suspension_reason TEXT,
+  re_registration_requested BOOLEAN NOT NULL DEFAULT FALSE,
+  re_registration_note TEXT,
+  re_registration_requested_at TIMESTAMPTZ,
   default_lat DOUBLE PRECISION CHECK (default_lat IS NULL OR (default_lat BETWEEN -90 AND 90)),
   default_lng DOUBLE PRECISION CHECK (default_lng IS NULL OR (default_lng BETWEEN -180 AND 180)),
   default_location_label TEXT,
@@ -65,7 +69,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
 -- 1.4 Businesses / Storefronts
 CREATE TABLE IF NOT EXISTS public.businesses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  owner_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  owner_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   slug TEXT UNIQUE NOT NULL,
   description TEXT NOT NULL,
@@ -183,7 +187,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_number TEXT UNIQUE NOT NULL,
   customer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
+  business_id UUID REFERENCES public.businesses(id) ON DELETE SET NULL,
   address_id UUID REFERENCES public.addresses(id) ON DELETE SET NULL,
   order_type TEXT NOT NULL CHECK (order_type IN ('delivery', 'pickup', 'reservation')),
   schedule_mode TEXT NOT NULL DEFAULT 'right_away' CHECK (schedule_mode IN ('right_away', 'scheduled')),
@@ -228,7 +232,7 @@ CREATE TABLE IF NOT EXISTS public.reservations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID UNIQUE REFERENCES public.orders(id) ON DELETE CASCADE,
   customer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
+  business_id UUID REFERENCES public.businesses(id) ON DELETE SET NULL,
   reservation_date DATE NOT NULL,
   reservation_time TIME NOT NULL,
   schedule_mode TEXT NOT NULL DEFAULT 'scheduled' CHECK (schedule_mode IN ('right_away', 'scheduled')),
@@ -247,7 +251,7 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID UNIQUE NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   customer_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
+  business_id UUID REFERENCES public.businesses(id) ON DELETE SET NULL,
   payment_method TEXT NOT NULL CHECK (payment_method IN ('cash_on_delivery', 'cash_on_pickup', 'cash_at_establishment')),
   amount NUMERIC(10,2) NOT NULL CHECK (amount >= 0),
   payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid', 'paid', 'refunded')),
@@ -611,8 +615,8 @@ BEGIN
 END;
 $$;
 
--- Allow customers to delete their own account while preserving historical order totals
-CREATE OR REPLACE FUNCTION public.delete_own_customer_account()
+-- Allow customers and sellers to delete their own account while preserving historical order records
+CREATE OR REPLACE FUNCTION public.delete_own_account()
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -627,11 +631,96 @@ BEGIN
   END IF;
 
   SELECT role INTO v_role FROM public.profiles WHERE id = v_uid;
-  IF v_role IS DISTINCT FROM 'customer' THEN
-    RAISE EXCEPTION 'Only customer accounts can be deleted from Profile & Settings.';
+  IF v_role NOT IN ('customer', 'seller') THEN
+    RAISE EXCEPTION 'Only customer and seller accounts can self-delete.';
+  END IF;
+
+  IF v_role = 'seller' THEN
+    DELETE FROM public.businesses WHERE owner_id = v_uid;
   END IF;
 
   DELETE FROM auth.users WHERE id = v_uid;
+END;
+$$;
+
+-- Backward-compatible alias for customer self-deletion
+CREATE OR REPLACE FUNCTION public.delete_own_customer_account()
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+BEGIN
+  PERFORM public.delete_own_account();
+END;
+$$;
+
+-- Allow sellers to delete only their own store/shop while keeping their account active
+CREATE OR REPLACE FUNCTION public.delete_own_store()
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_role TEXT;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.';
+  END IF;
+
+  SELECT role INTO v_role FROM public.profiles WHERE id = v_uid;
+  IF v_role IS DISTINCT FROM 'seller' THEN
+    RAISE EXCEPTION 'Only sellers can delete their store.';
+  END IF;
+
+  DELETE FROM public.businesses WHERE owner_id = v_uid;
+END;
+$$;
+
+-- Allow suspended sellers to request account re-registration / reactivation
+CREATE OR REPLACE FUNCTION public.submit_seller_reregistration_request(p_note TEXT DEFAULT NULL)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_profile RECORD;
+  v_admin RECORD;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.';
+  END IF;
+
+  SELECT * INTO v_profile FROM public.profiles WHERE id = v_uid;
+  IF NOT FOUND OR v_profile.role <> 'seller' THEN
+    RAISE EXCEPTION 'Only seller accounts can submit seller re-registration requests.';
+  END IF;
+
+  UPDATE public.profiles
+  SET
+    re_registration_requested = TRUE,
+    re_registration_note = NULLIF(TRIM(COALESCE(p_note, '')), ''),
+    re_registration_requested_at = NOW()
+  WHERE id = v_uid;
+
+  FOR v_admin IN
+    SELECT id FROM public.profiles WHERE role = 'admin' AND status = 'active'
+  LOOP
+    INSERT INTO public.notifications (user_id, title, message, type, related_id)
+    VALUES (
+      v_admin.id,
+      'Seller Re-Registration Request',
+      format('%s (%s) requested seller account reactivation%s.', v_profile.full_name, v_profile.email,
+        CASE WHEN NULLIF(TRIM(COALESCE(p_note, '')), '') IS NOT NULL THEN ': "' || TRIM(p_note) || '"' ELSE '' END
+      ),
+      'seller_status',
+      v_uid
+    );
+  END LOOP;
 END;
 $$;
 
@@ -649,12 +738,14 @@ SET search_path = public
 AS $$
 BEGIN
   IF NOT public.is_admin() AND auth.uid() IS NOT NULL THEN
-    IF (NEW.approval_status <> OLD.approval_status AND NOT (OLD.approval_status = 'rejected' AND NEW.approval_status = 'pending'))
+    IF (NEW.approval_status <> OLD.approval_status AND NOT (OLD.approval_status IN ('rejected', 'suspended') AND NEW.approval_status = 'pending'))
        OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by THEN
       RAISE EXCEPTION 'Unauthorized: Only administrators can approve, reject, or suspend businesses.';
     END IF;
     IF OLD.store_status = 'suspended' AND NEW.store_status <> 'suspended' THEN
-      RAISE EXCEPTION 'Unauthorized: Only administrators can unsuspend a business.';
+      IF NOT (OLD.approval_status = 'suspended' AND NEW.approval_status = 'pending' AND NEW.store_status = 'open') THEN
+        RAISE EXCEPTION 'Unauthorized: Only administrators can unsuspend a business.';
+      END IF;
     END IF;
     IF NEW.store_status = 'suspended' AND OLD.store_status <> 'suspended' THEN
       RAISE EXCEPTION 'Unauthorized: Only administrators can suspend a business.';
@@ -1310,7 +1401,26 @@ BEGIN
     RAISE EXCEPTION 'User profile not found.';
   END IF;
 
-  UPDATE public.profiles SET status = p_status WHERE id = p_user_id;
+  UPDATE public.profiles
+  SET
+    status = p_status,
+    suspension_reason = CASE WHEN p_status = 'suspended' THEN p_reason ELSE NULL END,
+    re_registration_requested = CASE WHEN p_status = 'active' THEN FALSE ELSE re_registration_requested END,
+    re_registration_note = CASE WHEN p_status = 'active' THEN NULL ELSE re_registration_note END,
+    re_registration_requested_at = CASE WHEN p_status = 'active' THEN NULL ELSE re_registration_requested_at END
+  WHERE id = p_user_id;
+
+  INSERT INTO public.notifications (user_id, title, message, type, related_id)
+  VALUES (
+    p_user_id,
+    CASE WHEN p_status = 'active' THEN 'Account Reactivated' ELSE 'Account Suspended' END,
+    CASE WHEN p_status = 'active'
+      THEN 'Your HunGrab account has been reactivated by an administrator.'
+      ELSE format('Your HunGrab account has been suspended.%s', CASE WHEN p_reason IS NOT NULL THEN ' Reason: ' || p_reason ELSE '' END)
+    END,
+    'system',
+    p_user_id
+  );
 
   INSERT INTO public.audit_logs (admin_id, action, entity_type, entity_id, details)
   VALUES (
@@ -1527,12 +1637,12 @@ WITH CHECK (
 
 CREATE POLICY "Seller or admin updates products"
 ON public.products FOR UPDATE
-USING (public.is_business_owner(business_id) OR public.is_admin())
-WITH CHECK (public.is_business_owner(business_id) OR public.is_admin());
+USING ((public.is_business_owner(business_id) AND public.is_active_user()) OR public.is_admin())
+WITH CHECK ((public.is_business_owner(business_id) AND public.is_active_user()) OR public.is_admin());
 
 CREATE POLICY "Seller or admin deletes products"
 ON public.products FOR DELETE
-USING (public.is_business_owner(business_id) OR public.is_admin());
+USING ((public.is_business_owner(business_id) AND public.is_active_user()) OR public.is_admin());
 
 -- 6.7 Product Categories, Images, Variations
 CREATE POLICY "Public reads product categories" ON public.product_categories FOR SELECT USING (TRUE);
@@ -1832,5 +1942,8 @@ GRANT EXECUTE ON FUNCTION
   public.admin_moderate_product(UUID, TEXT, TEXT),
   public.admin_set_user_status(UUID, TEXT, TEXT),
   public.activate_seller_onboarding(),
+  public.submit_seller_reregistration_request(TEXT),
+  public.delete_own_store(),
+  public.delete_own_account(),
   public.delete_own_customer_account()
 TO authenticated;

@@ -55,7 +55,7 @@ export function OrderReceiptModal({ order, onClose }: OrderReceiptModalProps) {
           <div className="rounded-2xl bg-zinc-50 p-3 space-y-1 border border-zinc-100">
             <p>
               <span className="text-zinc-500">Store:</span>{' '}
-              <strong className="text-zinc-900">{order.business?.name}</strong>
+              <strong className="text-zinc-900">{order.business?.name ?? 'Store Removed / Closed'}</strong>
             </p>
             <p>
               <span className="text-zinc-500">Order Mode:</span>{' '}

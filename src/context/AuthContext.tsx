@@ -116,9 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (data.user) {
       const p = await fetchProfile(data.user.id);
-      if (p?.status === 'suspended') {
+      if (p?.role === 'admin' && p?.status === 'suspended') {
         await supabase.auth.signOut();
-        return { error: 'Your account has been suspended by an administrator.' };
+        return { error: 'This administrator account has been suspended.' };
       }
       setProfile(p);
     }
@@ -162,6 +162,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const safeRole: 'customer' | 'seller' = role === 'seller' ? 'seller' : 'customer';
+
+    // Ensure any previous suspended/active session is cleared cleanly before creating a new user
+    await supabase.auth.signOut().catch(() => {});
 
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),

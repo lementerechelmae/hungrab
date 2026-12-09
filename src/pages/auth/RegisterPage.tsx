@@ -28,7 +28,7 @@ import {
 } from '../../lib/geo';
 
 export function RegisterPage() {
-  const { signUp, signInWithGoogle } = useAuth();
+  const { signUp, signInWithGoogle, profile } = useAuth();
   const navigate = useNavigate();
 
   // Strictly Customer or Seller only (Admin cannot self-register per RBAC security)
@@ -185,6 +185,12 @@ export function RegisterPage() {
             Seller / Store
           </button>
         </div>
+
+        {profile?.status === 'suspended' && (
+          <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+            Registering a new active account? Your previous suspended session will be signed out cleanly upon registration.
+          </div>
+        )}
 
         {error && (
           <div className="mt-4 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-red-700">

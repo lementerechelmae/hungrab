@@ -5,12 +5,14 @@ import {
   MapPin,
   Phone,
   Plus,
+  ShoppingBag,
   Star,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { ProductStatusBadge, StoreStatusBadge } from '../../components/common/StatusBadge';
+import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { Navbar } from '../../components/layout/Navbar';
 import { CartSidebar } from '../../components/marketplace/CartSidebar';
 import { ProductDetailModal } from '../../components/marketplace/ProductDetailModal';
@@ -40,6 +42,12 @@ export function StorefrontPage() {
   const [isFavoriteBiz, setIsFavoriteBiz] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  const [addedToast, setAddedToast] = useState<string | null>(null);
+
+  const showCartToast = (productName: string) => {
+    setAddedToast(`Added "${productName}" to cart`);
+    setTimeout(() => setAddedToast((prev) => (prev === `Added "${productName}" to cart` ? null : prev)), 2500);
+  };
 
   const loadStore = useCallback(async () => {
     if (!slug) return;
@@ -159,20 +167,23 @@ export function StorefrontPage() {
       <Navbar />
 
       {/* Cover Banner */}
-      <div className="relative h-52 sm:h-64 bg-zinc-900">
-        {business.cover_url && (
-          <img
-            src={business.cover_url}
-            alt={business.name}
-            className="h-full w-full object-cover opacity-75"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+      <div className="relative h-56 sm:h-72 bg-zinc-900 overflow-hidden">
+        <img
+          src={
+            business.cover_url ||
+            'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80'
+          }
+          alt={business.name}
+          className="h-full w-full object-cover opacity-80"
+        />
+        <div className="pointer-events-none absolute -top-12 right-12 h-44 w-44 rounded-full bg-[#F97316]/30 blur-3xl animate-hg-aurora" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-16 relative z-10 pb-12">
         {/* Store Header Card */}
-        <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-md">
+        <Tilt4DCard maxTilt={3} className="rounded-3xl">
+          <div className="rounded-3xl bg-white/95 backdrop-blur-xl border border-zinc-200 p-6 shadow-xl hg-4d-glass">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-4">
               <img
@@ -265,10 +276,11 @@ export function StorefrontPage() {
                 : 'New orders are paused until the store reopens.'}
             </div>
           )}
-        </div>
+          </div>
+        </Tilt4DCard>
 
         {/* Store Menu & Sticky Cart */}
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div id="menu-section" className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
             <div>
               <h2 className="text-lg font-extrabold text-zinc-900 mb-3">
@@ -290,15 +302,24 @@ export function StorefrontPage() {
                     return (
                       <div
                         key={p.id}
-                        className="rounded-2xl bg-white border border-zinc-200 p-3 flex flex-col justify-between"
+                        className="rounded-2xl bg-white border border-zinc-200 p-3 flex flex-col justify-between hg-card-hover group"
                       >
                         <div>
-                          <img
-                            src={getProductPhoto(p)}
-                            alt={p.name}
+                          <div
                             onClick={() => setSelectedProduct(p)}
-                            className="h-36 w-full rounded-xl object-cover cursor-pointer bg-zinc-100"
-                          />
+                            className="relative h-36 rounded-xl overflow-hidden cursor-pointer bg-zinc-100"
+                          >
+                            <img
+                              src={getProductPhoto(p)}
+                              alt={p.name}
+                              className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
+                            />
+                            {p.total_sold > 0 && (
+                              <span className="absolute top-2 left-2 rounded-full bg-[#F97316] px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
+                                Popular
+                              </span>
+                            )}
+                          </div>
                           <h3
                             onClick={() => setSelectedProduct(p)}
                             className="mt-2.5 text-sm font-extrabold text-zinc-900 cursor-pointer hover:text-[#F97316]"
@@ -320,11 +341,14 @@ export function StorefrontPage() {
                           <button
                             type="button"
                             disabled={!canAdd}
-                            onClick={() =>
-                              hasVariations
-                                ? setSelectedProduct(p)
-                                : addToCart(p, business, 1, [])
-                            }
+                            onClick={() => {
+                              if (hasVariations) {
+                                setSelectedProduct(p);
+                              } else {
+                                addToCart(p, business, 1, []);
+                                showCartToast(p.name);
+                              }
+                            }}
                             className="inline-flex items-center gap-1 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3 py-1.5 text-xs font-bold text-white disabled:bg-zinc-200 disabled:text-zinc-500 cursor-pointer"
                           >
                             Add <Plus className="h-3.5 w-3.5" />
@@ -417,6 +441,16 @@ export function StorefrontPage() {
         distanceKm={distKm}
         onClose={() => setSelectedProduct(null)}
       />
+
+      {addedToast && (
+        <div className="fixed bottom-5 right-5 z-50 animate-hg-pop rounded-2xl bg-[#18181B] text-white px-4 py-3 shadow-2xl border border-zinc-700 flex items-center gap-3 text-xs font-bold">
+          <ShoppingBag className="h-4 w-4 text-[#F97316]" />
+          <span>{addedToast}</span>
+          <Link to="/checkout" className="rounded-lg bg-[#F97316] px-2.5 py-1 text-white hover:bg-orange-600">
+            Checkout
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

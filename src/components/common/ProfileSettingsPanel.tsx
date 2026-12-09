@@ -288,17 +288,19 @@ export function ProfileSettingsPanel({
         </button>
       </form>
 
-      {/* Customer Self-Account Deletion */}
-      {profile?.role === 'customer' && (
+      {/* Customer & Seller Self-Account Deletion (Admin cannot self-delete) */}
+      {(profile?.role === 'customer' || profile?.role === 'seller') && (
         <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4 space-y-2.5">
           <div className="flex items-center gap-2 text-red-700">
             <AlertOctagon className="h-4 w-4 shrink-0" />
             <h3 className="text-xs font-extrabold uppercase tracking-wide">
-              Danger Zone — Delete Customer Account
+              Danger Zone — Delete {profile.role === 'seller' ? 'Seller' : 'Customer'} Account
             </h3>
           </div>
           <p className="text-xs text-red-700/90 leading-relaxed">
-            Permanently remove your login credentials, saved delivery addresses, notifications, and favorites. Past store order invoices remain anonymized for store accounting.
+            {profile.role === 'seller'
+              ? 'Permanently remove your seller account, owned store/shop, menu products, promos, and login credentials. Historical order totals stay anonymized for accounting.'
+              : 'Permanently remove your login credentials, saved delivery addresses, notifications, and favorites. Past store order invoices remain anonymized for store accounting.'}
           </p>
           <button
             type="button"
@@ -306,7 +308,7 @@ export function ProfileSettingsPanel({
             className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer transition"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Delete My Account
+            Delete My {profile.role === 'seller' ? 'Seller ' : ''}Account
           </button>
         </div>
       )}
@@ -314,12 +316,16 @@ export function ProfileSettingsPanel({
       <ConfirmDialog
         open={deleteDialogOpen}
         title="Permanently Delete Your Account?"
-        description="This action cannot be undone. Your profile, saved addresses, and favorites will be permanently deleted and you will be signed out immediately."
+        description={
+          profile?.role === 'seller'
+            ? 'This action cannot be undone. Your seller account, owned shop, products, and promotions will be permanently deleted and you will be signed out immediately.'
+            : 'This action cannot be undone. Your profile, saved addresses, and favorites will be permanently deleted and you will be signed out immediately.'
+        }
         confirmLabel="Yes, Delete My Account"
         onCancel={() => setDeleteDialogOpen(false)}
         onConfirm={async () => {
           setError(null);
-          const { error: delErr } = await supabase.rpc('delete_own_customer_account');
+          const { error: delErr } = await supabase.rpc('delete_own_account');
           if (delErr) {
             setError(delErr.message);
             setDeleteDialogOpen(false);

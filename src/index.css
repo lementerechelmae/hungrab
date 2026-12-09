@@ -152,6 +152,40 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+/* Specular glossy shine sweep for CTAs & banners */
+@keyframes hgShineSweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+.hg-shine {
+  position: relative;
+  overflow: hidden;
+}
+.hg-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+}
+.hg-shine:hover::after {
+  animation: hgShineSweep 0.85s ease forwards;
+}
+
 /* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
