@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   Eye,
   EyeOff,
   ImagePlus,
@@ -26,6 +27,14 @@ import {
   validateImageFile,
   type LatLng,
 } from '../../lib/geo';
+import {
+  classifyAuthError,
+  detectEmailTypoSuggestion,
+  validateEmailField,
+  validateMobileField,
+  validatePasswordField,
+  type AuthFieldKey,
+} from '../../lib/validation';
 
 export function RegisterPage() {
   const { signUp, signInWithGoogle, profile } = useAuth();
@@ -48,32 +57,49 @@ export function RegisterPage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
+  const [diagnosticHints, setDiagnosticHints] = useState<string[]>([]);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<AuthFieldKey, string>>>({});
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const emailTypo = detectEmailTypoSuggestion(email);
+
+  const handlePasswordKeyState = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    setCapsLockOn(e.getModifierState('CapsLock'));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setDiagnosticHints([]);
+    setFieldErrors({});
     setSuccessMessage(null);
 
+    const nextFieldErrors: Partial<Record<AuthFieldKey, string>> = {};
     if (fullName.trim().length < 2) {
-      setError('Please enter your complete name.');
-      return;
+      nextFieldErrors.fullName = 'Complete Name must be at least 2 characters.';
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Please enter a valid email address.');
-      return;
+    const emailErr = validateEmailField(email);
+    if (emailErr) nextFieldErrors.email = emailErr;
+    const mobileErr = validateMobileField(mobileNumber);
+    if (mobileErr) nextFieldErrors.mobileNumber = mobileErr;
+    const passErr = validatePasswordField(password, 6);
+    if (passErr) nextFieldErrors.password = passErr;
+    if (!confirmPassword) {
+      nextFieldErrors.confirmPassword = 'Confirm Password is required — repeat your password.';
+    } else if (password !== confirmPassword) {
+      nextFieldErrors.confirmPassword = 'Confirm Password does not match your Password.';
     }
-    if (mobileNumber.trim().length < 10) {
-      setError('Please enter a valid mobile number (at least 10 digits).');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      const wrongFields = Object.keys(nextFieldErrors);
+      setError(
+        wrongFields.length === 1
+          ? Object.values(nextFieldErrors)[0] ?? 'Please fix the highlighted input.'
+          : `Please fix the highlighted fields below (${wrongFields.length} inputs need attention).`
+      );
       return;
     }
 
@@ -92,7 +118,13 @@ export function RegisterPage() {
       });
 
       if (res.error) {
-        setError(res.error);
+        const diag = classifyAuthError(res.error, { email, portal: 'register' });
+        setError(diag.message);
+        setDiagnosticHints(diag.hints);
+        const mapped: Partial<Record<AuthFieldKey, string>> = {};
+        if (diag.fields.includes('email')) mapped.email = diag.message;
+        if (diag.fields.includes('password')) mapped.password = diag.message;
+        setFieldErrors(mapped);
         return;
       }
 
@@ -193,8 +225,18 @@ export function RegisterPage() {
         )}
 
         {error && (
-          <div className="mt-4 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-red-700">
-            {error}
+          <div className="mt-4 rounded-2xl bg-red-50 border border-red-200 px-3.5 py-3 text-xs text-red-700 animate-hg-shake space-y-1">
+            <p className="font-extrabold flex items-center gap-1.5">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+              {error}
+            </p>
+            {diagnosticHints.length > 0 && (
+              <ul className="list-disc pl-5 text-[11px] text-red-600/90 space-y-0.5 font-medium">
+                {diagnosticHints.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {successMessage && (
@@ -203,22 +245,35 @@ export function RegisterPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+        <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-zinc-700 mb-1">
               Complete Name
             </label>
             <div className="relative">
-              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <User
+                className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                  fieldErrors.fullName ? 'text-red-500' : 'text-zinc-400'
+                }`}
+              />
               <input
                 type="text"
-                required
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+                }}
                 placeholder="Juan Dela Cruz"
-                className="w-full rounded-xl border border-zinc-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                className={`w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-sm focus:outline-none ${
+                  fieldErrors.fullName
+                    ? 'border-red-500 ring-2 ring-red-500/20'
+                    : 'border-zinc-300 focus:border-[#F97316] focus:ring-2 focus:ring-orange-500/20'
+                }`}
               />
             </div>
+            {fieldErrors.fullName && (
+              <p className="mt-1 text-[11px] font-bold text-red-600">{fieldErrors.fullName}</p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -227,16 +282,38 @@ export function RegisterPage() {
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Mail
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    fieldErrors.email ? 'text-red-500' : 'text-zinc-400'
+                  }`}
+                />
                 <input
                   type="email"
-                  required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                  }}
                   placeholder="juan@email.com"
-                  className="w-full rounded-xl border border-zinc-300 pl-10 pr-3 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+                  className={`w-full rounded-xl border pl-10 pr-3 py-2.5 text-sm focus:outline-none ${
+                    fieldErrors.email
+                      ? 'border-red-500 ring-2 ring-red-500/20'
+                      : 'border-zinc-300 focus:border-[#F97316]'
+                  }`}
                 />
               </div>
+              {fieldErrors.email && (
+                <p className="mt-1 text-[11px] font-bold text-red-600">{fieldErrors.email}</p>
+              )}
+              {emailTypo && (
+                <button
+                  type="button"
+                  onClick={() => setEmail(emailTypo)}
+                  className="mt-1 text-[11px] font-bold text-[#F97316] hover:underline cursor-pointer text-left"
+                >
+                  Did you mean {emailTypo}? Fix
+                </button>
+              )}
             </div>
 
             <div>
@@ -244,16 +321,31 @@ export function RegisterPage() {
                 Mobile Number
               </label>
               <div className="relative">
-                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Phone
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    fieldErrors.mobileNumber ? 'text-red-500' : 'text-zinc-400'
+                  }`}
+                />
                 <input
                   type="tel"
-                  required
                   value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value)}
+                  onChange={(e) => {
+                    setMobileNumber(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, mobileNumber: undefined }));
+                  }}
                   placeholder="09171234567"
-                  className="w-full rounded-xl border border-zinc-300 pl-10 pr-3 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+                  className={`w-full rounded-xl border pl-10 pr-3 py-2.5 text-sm focus:outline-none ${
+                    fieldErrors.mobileNumber
+                      ? 'border-red-500 ring-2 ring-red-500/20'
+                      : 'border-zinc-300 focus:border-[#F97316]'
+                  }`}
                 />
               </div>
+              {fieldErrors.mobileNumber && (
+                <p className="mt-1 text-[11px] font-bold text-red-600">
+                  {fieldErrors.mobileNumber}
+                </p>
+              )}
             </div>
           </div>
 
@@ -263,14 +355,26 @@ export function RegisterPage() {
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Lock
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    fieldErrors.password ? 'text-red-500' : 'text-zinc-400'
+                  }`}
+                />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyUp={handlePasswordKeyState}
+                  onKeyDown={handlePasswordKeyState}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                  }}
                   placeholder="Min. 6 characters"
-                  className="w-full rounded-xl border border-zinc-300 pl-10 pr-9 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+                  className={`w-full rounded-xl border pl-10 pr-9 py-2.5 text-sm focus:outline-none ${
+                    fieldErrors.password
+                      ? 'border-red-500 ring-2 ring-red-500/20'
+                      : 'border-zinc-300 focus:border-[#F97316]'
+                  }`}
                 />
                 <button
                   type="button"
@@ -280,6 +384,14 @@ export function RegisterPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              {capsLockOn && (
+                <p className="mt-1 text-[11px] font-bold text-amber-600">
+                  Caps Lock is ON
+                </p>
+              )}
+              {fieldErrors.password && (
+                <p className="mt-1 text-[11px] font-bold text-red-600">{fieldErrors.password}</p>
+              )}
             </div>
 
             <div>
@@ -287,16 +399,36 @@ export function RegisterPage() {
                 Confirm Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Lock
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    fieldErrors.confirmPassword ? 'text-red-500' : 'text-zinc-400'
+                  }`}
+                />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  required
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+                  }}
                   placeholder="Repeat password"
-                  className="w-full rounded-xl border border-zinc-300 pl-10 pr-3 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+                  className={`w-full rounded-xl border pl-10 pr-3 py-2.5 text-sm focus:outline-none ${
+                    fieldErrors.confirmPassword
+                      ? 'border-red-500 ring-2 ring-red-500/20'
+                      : 'border-zinc-300 focus:border-[#F97316]'
+                  }`}
                 />
               </div>
+              {confirmPassword.length > 0 && password !== confirmPassword && (
+                <p className="mt-1 text-[11px] font-bold text-red-600">
+                  Does not match Password.
+                </p>
+              )}
+              {fieldErrors.confirmPassword && password === confirmPassword && (
+                <p className="mt-1 text-[11px] font-bold text-red-600">
+                  {fieldErrors.confirmPassword}
+                </p>
+              )}
             </div>
           </div>
 
@@ -466,7 +598,7 @@ export function RegisterPage() {
                   // Ignore storage error
                 }
               }
-              const res = await signInWithGoogle(role);
+              const res = await signInWithGoogle(role, 'public');
               if (res.error) {
                 setError(res.error);
                 setSubmitting(false);

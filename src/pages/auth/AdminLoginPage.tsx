@@ -1,10 +1,27 @@
-import { Eye, EyeOff, Lock, Mail, ShieldAlert, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
+import {
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { useAuth } from '../../context/AuthContext';
+import {
+  classifyAuthError,
+  detectEmailTypoSuggestion,
+  validateEmailField,
+  validatePasswordField,
+  type AuthFieldKey,
+} from '../../lib/validation';
 
 export function AdminLoginPage() {
   const { signIn, signInWithGoogle, signOut, user, profile } = useAuth();
@@ -13,8 +30,13 @@ export function AdminLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [diagnosticHints, setDiagnosticHints] = useState<string[]>([]);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<AuthFieldKey, string>>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const emailTypo = detectEmailTypoSuggestion(email);
 
   useEffect(() => {
     if (user && profile) {
@@ -23,18 +45,55 @@ export function AdminLoginPage() {
       } else if (profile.role === 'admin' && profile.status === 'suspended') {
         setError('This administrator account has been suspended.');
       } else {
-        setError('Access denied: This portal is strictly restricted to authorized HunGrab administrators.');
+        setError(
+          'Access denied: Customer and Seller accounts cannot access the Admin portal.'
+        );
       }
     }
   }, [user, profile, navigate]);
 
+  const handlePasswordKeyState = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    setCapsLockOn(e.getModifierState('CapsLock'));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setDiagnosticHints([]);
+    setFieldErrors({});
+
+    const nextErrors: Partial<Record<AuthFieldKey, string>> = {};
+    const emailErr = validateEmailField(email);
+    if (emailErr) nextErrors.email = emailErr;
+    const passErr = validatePasswordField(password, 6);
+    if (passErr) nextErrors.password = passErr;
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError(
+        nextErrors.email && nextErrors.password
+          ? 'Both Administrator Email and Password require fixes below.'
+          : nextErrors.email || nextErrors.password || 'Check your inputs.'
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const res = await signIn(email, password);
-      if (res.error) setError(res.error);
+      const res = await signIn(email, password, 'admin');
+      if (res.error) {
+        const diag = classifyAuthError(res.error, { email, portal: 'admin' });
+        setError(diag.message);
+        setDiagnosticHints(diag.hints);
+        const mapped: Partial<Record<AuthFieldKey, string>> = {};
+        if (diag.fields.includes('email')) {
+          mapped.email = 'Verify your Administrator Email and role permissions.';
+        }
+        if (diag.fields.includes('password')) {
+          mapped.password = 'Check your Administrator Password and Caps Lock.';
+        }
+        setFieldErrors(mapped);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -42,9 +101,11 @@ export function AdminLoginPage() {
 
   const handleGoogleAdmin = async () => {
     setError(null);
+    setDiagnosticHints([]);
+    setFieldErrors({});
     setSubmitting(true);
     try {
-      const res = await signInWithGoogle('customer');
+      const res = await signInWithGoogle('customer', 'admin');
       if (res.error) setError(res.error);
     } finally {
       setSubmitting(false);
@@ -100,36 +161,72 @@ export function AdminLoginPage() {
           </div>
 
           {error && (
-            <div className="mt-4 rounded-xl bg-red-500/15 border border-red-500/30 px-3.5 py-2.5 text-xs text-red-300">
-              {error}
+            <div className="mt-4 rounded-2xl bg-red-500/15 border border-red-500/40 px-3.5 py-3 text-xs text-red-200 animate-hg-shake space-y-1.5">
+              <p className="font-extrabold flex items-center gap-1.5 text-red-300">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {error}
+              </p>
+              {diagnosticHints.length > 0 && (
+                <ul className="list-disc pl-5 text-[11px] text-red-200/90 space-y-0.5">
+                  {diagnosticHints.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+              )}
               {user && profile?.role !== 'admin' && (
                 <button
                   type="button"
                   onClick={() => signOut()}
                   className="block mt-2 underline font-bold text-white cursor-pointer"
                 >
-                  Sign out current account
+                  Sign out current non-admin account
                 </button>
               )}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                 Administrator Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+                <Mail
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    fieldErrors.email ? 'text-red-400' : 'text-zinc-500'
+                  }`}
+                />
                 <input
                   type="email"
-                  required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) {
+                      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }
+                  }}
                   placeholder="admin@hungrab.com"
-                  className="w-full rounded-xl bg-zinc-800/90 border border-zinc-700 pl-10 pr-3.5 py-2.5 text-sm text-white transition focus:border-[#F97316] focus:outline-none focus:ring-4 focus:ring-orange-500/20"
+                  className={`w-full rounded-xl bg-zinc-800/90 border pl-10 pr-3.5 py-2.5 text-sm text-white transition focus:outline-none focus:ring-4 ${
+                    fieldErrors.email
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/25'
+                      : 'border-zinc-700 focus:border-[#F97316] focus:ring-orange-500/20'
+                  }`}
                 />
               </div>
+              {fieldErrors.email && (
+                <p className="mt-1 text-[11px] font-bold text-red-400">
+                  {fieldErrors.email}
+                </p>
+              )}
+              {emailTypo && (
+                <button
+                  type="button"
+                  onClick={() => setEmail(emailTypo)}
+                  className="mt-1 text-[11px] font-bold text-[#FB923C] hover:underline cursor-pointer"
+                >
+                  Did you mean {emailTypo}? Click to fix
+                </button>
+              )}
             </div>
 
             <div>
@@ -137,14 +234,28 @@ export function AdminLoginPage() {
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+                <Lock
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
+                    fieldErrors.password ? 'text-red-400' : 'text-zinc-500'
+                  }`}
+                />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyUp={handlePasswordKeyState}
+                  onKeyDown={handlePasswordKeyState}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }
+                  }}
                   placeholder="Enter admin password"
-                  className="w-full rounded-xl bg-zinc-800/90 border border-zinc-700 pl-10 pr-10 py-2.5 text-sm text-white transition focus:border-[#F97316] focus:outline-none focus:ring-4 focus:ring-orange-500/20"
+                  className={`w-full rounded-xl bg-zinc-800/90 border pl-10 pr-10 py-2.5 text-sm text-white transition focus:outline-none focus:ring-4 ${
+                    fieldErrors.password
+                      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/25'
+                      : 'border-zinc-700 focus:border-[#F97316] focus:ring-orange-500/20'
+                  }`}
                 />
                 <button
                   type="button"
@@ -155,12 +266,22 @@ export function AdminLoginPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              {capsLockOn && (
+                <p className="mt-1 text-[11px] font-bold text-amber-400">
+                  Caps Lock is ON — verify password casing.
+                </p>
+              )}
+              {fieldErrors.password && (
+                <p className="mt-1 text-[11px] font-bold text-red-400">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl bg-gradient-to-r from-[#F97316] to-amber-500 hover:from-orange-500 hover:to-amber-400 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition cursor-pointer disabled:opacity-60"
+              className="hg-shine w-full rounded-xl bg-gradient-to-r from-[#F97316] to-amber-500 hover:from-orange-500 hover:to-amber-400 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition cursor-pointer disabled:opacity-60"
             >
               {submitting ? 'Authenticating Vault...' : 'Access Admin Dashboard'}
             </button>
@@ -179,12 +300,6 @@ export function AdminLoginPage() {
             disabled={submitting}
             label="Continue with Google (Existing Admins)"
           />
-
-          <div className="mt-6 text-center">
-            <Link to="/login" className="text-xs text-zinc-400 hover:text-white">
-              &larr; Return to Customer &amp; Seller Login
-            </Link>
-          </div>
         </div>
       </Tilt4DCard>
     </div>

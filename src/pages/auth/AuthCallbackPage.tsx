@@ -8,6 +8,13 @@ export function AuthCallbackPage() {
   const { user, profile, loading, signOut, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [originPortal, setOriginPortal] = useState<'public' | 'admin'>(() => {
+    try {
+      return localStorage.getItem('hungrab_oauth_portal') === 'admin' ? 'admin' : 'public';
+    } catch {
+      return 'public';
+    }
+  });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -36,6 +43,34 @@ export function AuthCallbackPage() {
     if (!profile) return;
 
     const finalizeOAuth = async () => {
+      let portal: 'public' | 'admin' = 'public';
+      try {
+        portal = localStorage.getItem('hungrab_oauth_portal') === 'admin' ? 'admin' : 'public';
+        localStorage.removeItem('hungrab_oauth_portal');
+      } catch {
+        // Ignore storage error
+      }
+      setOriginPortal(portal);
+
+      // Strict portal isolation for Google SSO too:
+      // 1) Admins cannot sign in via Customer/Seller portal -> "Invalid credentials."
+      if (portal === 'public' && profile.role === 'admin') {
+        localStorage.removeItem('hungrab_oauth_intended_role');
+        await signOut();
+        setError('Invalid credentials.');
+        return;
+      }
+
+      // 2) Customers & Sellers cannot sign in via Admin portal
+      if (portal === 'admin' && profile.role !== 'admin') {
+        localStorage.removeItem('hungrab_oauth_intended_role');
+        await signOut();
+        setError(
+          'Invalid administrator credentials — Customer and Seller accounts cannot access the Admin portal.'
+        );
+        return;
+      }
+
       if (profile.status === 'suspended') {
         if (profile.role === 'admin') {
           await signOut();
@@ -127,10 +162,10 @@ export function AuthCallbackPage() {
             </h1>
             <p className="text-xs text-zinc-600 leading-relaxed">{error}</p>
             <Link
-              to="/login"
+              to={originPortal === 'admin' ? '/admin/login' : '/login'}
               className="inline-block rounded-xl bg-[#F97316] px-5 py-2.5 text-xs font-bold text-white"
             >
-              Back to Login
+              {originPortal === 'admin' ? 'Back to Admin Portal' : 'Back to Login'}
             </Link>
           </>
         ) : (

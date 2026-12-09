@@ -6,6 +6,7 @@ import { useLocationPreference } from '../../context/LocationContext';
 import { validateImageFile } from '../../lib/geo';
 import { uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
+import { validateMobileField } from '../../lib/validation';
 import { ConfirmDialog } from './ConfirmDialog';
 import { UserAvatar } from './UserAvatar';
 
@@ -30,6 +31,9 @@ export function ProfileSettingsPanel({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'fullName' | 'mobileNumber' | 'rangeKm', string>>
+  >({});
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
@@ -124,7 +128,30 @@ export function ProfileSettingsPanel({
     e.preventDefault();
     if (!user) return;
     setError(null);
+    setFieldErrors({});
     setSuccess(null);
+
+    const nextErrs: Partial<Record<'fullName' | 'mobileNumber' | 'rangeKm', string>> = {};
+    if (fullName.trim().length < 2) {
+      nextErrs.fullName = 'Complete Name must be at least 2 characters.';
+    }
+    if (mobileNumber.trim()) {
+      const mobileErr = validateMobileField(mobileNumber);
+      if (mobileErr) nextErrs.mobileNumber = mobileErr;
+    }
+    if (showRangeSetting) {
+      const r = Number(rangeKmInput);
+      if (Number.isNaN(r) || r < 1 || r > 50) {
+        nextErrs.rangeKm = 'Distance Range must be between 1 and 50 km.';
+      }
+    }
+
+    if (Object.keys(nextErrs).length > 0) {
+      setFieldErrors(nextErrs);
+      setError(Object.values(nextErrs)[0] ?? 'Check your highlighted profile details.');
+      return;
+    }
+
     setSaving(true);
     try {
       const { error: updErr } = await supabase
@@ -236,18 +263,27 @@ export function ProfileSettingsPanel({
       </div>
 
       {/* Account Details Form */}
-      <form onSubmit={handleSaveDetails} className="space-y-4">
+      <form noValidate onSubmit={handleSaveDetails} className="space-y-4">
         <div>
           <label className="block text-xs font-semibold text-zinc-700 mb-1">
             Complete Name
           </label>
           <input
             type="text"
-            required
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+            onChange={(e) => {
+              setFullName(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+            }}
+            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
+              fieldErrors.fullName
+                ? 'border-red-500 ring-2 ring-red-500/20'
+                : 'border-zinc-300 focus:border-[#F97316]'
+            }`}
           />
+          {fieldErrors.fullName && (
+            <p className="mt-1 text-[11px] font-bold text-red-600">{fieldErrors.fullName}</p>
+          )}
         </div>
 
         <div>
@@ -257,10 +293,20 @@ export function ProfileSettingsPanel({
           <input
             type="tel"
             value={mobileNumber}
-            onChange={(e) => setMobileNumber(e.target.value)}
+            onChange={(e) => {
+              setMobileNumber(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, mobileNumber: undefined }));
+            }}
             placeholder="09171234567"
-            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
+              fieldErrors.mobileNumber
+                ? 'border-red-500 ring-2 ring-red-500/20'
+                : 'border-zinc-300 focus:border-[#F97316]'
+            }`}
           />
+          {fieldErrors.mobileNumber && (
+            <p className="mt-1 text-[11px] font-bold text-red-600">{fieldErrors.mobileNumber}</p>
+          )}
         </div>
 
         {showRangeSetting && (
@@ -273,9 +319,19 @@ export function ProfileSettingsPanel({
               min={1}
               max={50}
               value={rangeKmInput}
-              onChange={(e) => setRangeKmInput(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+              onChange={(e) => {
+                setRangeKmInput(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, rangeKm: undefined }));
+              }}
+              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
+                fieldErrors.rangeKm
+                  ? 'border-red-500 ring-2 ring-red-500/20'
+                  : 'border-zinc-300 focus:border-[#F97316]'
+              }`}
             />
+            {fieldErrors.rangeKm && (
+              <p className="mt-1 text-[11px] font-bold text-red-600">{fieldErrors.rangeKm}</p>
+            )}
           </div>
         )}
 

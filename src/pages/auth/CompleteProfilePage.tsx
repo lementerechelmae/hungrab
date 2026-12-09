@@ -15,6 +15,7 @@ import {
   type StructuredAddress,
 } from '../../lib/geo';
 import { supabase } from '../../lib/supabase';
+import { validateMobileField } from '../../lib/validation';
 
 export function CompleteProfilePage() {
   const { user, profile, loading, refreshProfile } = useAuth();
@@ -43,6 +44,9 @@ export function CompleteProfilePage() {
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'fullName' | 'mobileNumber' | 'location', string>>
+  >({});
 
   useEffect(() => {
     if (!loading && !user) {
@@ -96,17 +100,26 @@ export function CompleteProfilePage() {
     e.preventDefault();
     if (!user || !profile) return;
     setError(null);
+    setFieldErrors({});
 
+    const nextErrs: Partial<Record<'fullName' | 'mobileNumber' | 'location', string>> = {};
     if (fullName.trim().length < 2) {
-      setError('Please enter your complete name.');
-      return;
+      nextErrs.fullName = 'Complete Name must be at least 2 characters.';
     }
-    if (mobileNumber.trim().length < 10) {
-      setError('Please enter a valid mobile number (at least 10 digits).');
-      return;
+    const mobileErr = validateMobileField(mobileNumber);
+    if (mobileErr) {
+      nextErrs.mobileNumber = mobileErr;
     }
     if (!locationLabel.trim()) {
-      setError('Please turn on location or pin your address on the map.');
+      nextErrs.location =
+        'Address Pin is missing — click "Turn On Location (Auto-Fill)" or tap the map.';
+    }
+
+    if (Object.keys(nextErrs).length > 0) {
+      setFieldErrors(nextErrs);
+      setError(
+        Object.values(nextErrs)[0] ?? 'Please fix the highlighted fields.'
+      );
       return;
     }
 
@@ -204,23 +217,38 @@ export function CompleteProfilePage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">
                   Complete Name *
                 </label>
                 <div className="relative group">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-[#F97316] z-10" />
+                  <User
+                    className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 z-10 ${
+                      fieldErrors.fullName
+                        ? 'text-red-500'
+                        : 'text-zinc-400 group-focus-within:text-[#F97316]'
+                    }`}
+                  />
                   <input
                     type="text"
-                    required
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+                    }}
                     placeholder="Juan Dela Cruz"
-                    className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-3 py-2.5 text-sm"
+                    className={`w-full rounded-xl border bg-white pl-10 pr-3 py-2.5 text-sm ${
+                      fieldErrors.fullName
+                        ? 'border-red-500 ring-2 ring-red-500/20'
+                        : 'border-zinc-300'
+                    }`}
                   />
                 </div>
+                {fieldErrors.fullName && (
+                  <p className="mt-1 text-[11px] font-bold text-red-600">{fieldErrors.fullName}</p>
+                )}
               </div>
 
               <div>
@@ -228,16 +256,33 @@ export function CompleteProfilePage() {
                   Mobile Contact Number *
                 </label>
                 <div className="relative group">
-                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-[#F97316] z-10" />
+                  <Phone
+                    className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 z-10 ${
+                      fieldErrors.mobileNumber
+                        ? 'text-red-500'
+                        : 'text-zinc-400 group-focus-within:text-[#F97316]'
+                    }`}
+                  />
                   <input
                     type="tel"
-                    required
                     value={mobileNumber}
-                    onChange={(e) => setMobileNumber(e.target.value)}
+                    onChange={(e) => {
+                      setMobileNumber(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, mobileNumber: undefined }));
+                    }}
                     placeholder="09171234567"
-                    className="w-full rounded-xl border border-zinc-300 bg-white pl-10 pr-3 py-2.5 text-sm"
+                    className={`w-full rounded-xl border bg-white pl-10 pr-3 py-2.5 text-sm ${
+                      fieldErrors.mobileNumber
+                        ? 'border-red-500 ring-2 ring-red-500/20'
+                        : 'border-zinc-300'
+                    }`}
                   />
                 </div>
+                {fieldErrors.mobileNumber && (
+                  <p className="mt-1 text-[11px] font-bold text-red-600">
+                    {fieldErrors.mobileNumber}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -287,14 +332,27 @@ export function CompleteProfilePage() {
               />
             </div>
 
-            <input
-              type="text"
-              required
-              value={locationLabel}
-              onChange={(e) => setLocationLabel(e.target.value)}
-              placeholder="Complete Address Summary *"
-              className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm"
-            />
+            <div>
+              <input
+                type="text"
+                value={locationLabel}
+                onChange={(e) => {
+                  setLocationLabel(e.target.value);
+                  setFieldErrors((prev) => ({ ...prev, location: undefined }));
+                }}
+                placeholder="Complete Address Summary *"
+                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm ${
+                  fieldErrors.location
+                    ? 'border-red-500 ring-2 ring-red-500/20'
+                    : 'border-zinc-300'
+                }`}
+              />
+              {fieldErrors.location && (
+                <p className="mt-1 text-[11px] font-bold text-red-600">
+                  {fieldErrors.location}
+                </p>
+              )}
+            </div>
 
             <MapPinPicker
               value={coords}

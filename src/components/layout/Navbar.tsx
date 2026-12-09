@@ -200,9 +200,10 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                       <button
                         type="button"
                         onClick={async () => {
+                          const wasAdmin = profile.role === 'admin';
                           setUserMenuOpen(false);
                           await signOut();
-                          navigate('/login');
+                          navigate(wasAdmin ? '/admin/login' : '/login');
                         }}
                         className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
                       >
@@ -275,14 +276,29 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                 Browse Stores
               </Link>
               {user && profile ? (
-                <Link
-                  to={dashboardPath}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 rounded-xl bg-[#F97316] px-3 py-2 text-sm font-bold text-white"
-                >
-                  <User className="h-4 w-4" />
-                  My Dashboard
-                </Link>
+                <div className="space-y-1.5 pt-1">
+                  <Link
+                    to={dashboardPath}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-xl bg-[#F97316] px-3 py-2 text-sm font-bold text-white"
+                  >
+                    <User className="h-4 w-4" />
+                    My Dashboard
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const wasAdmin = profile.role === 'admin';
+                      setMobileMenuOpen(false);
+                      await signOut();
+                      navigate(wasAdmin ? '/admin/login' : '/login');
+                    }}
+                    className="w-full flex items-center gap-2 rounded-xl border border-red-400/40 px-3 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/15 cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Logout
+                  </button>
+                </div>
               ) : (
                 <div className="flex gap-2 pt-1">
                   <Link

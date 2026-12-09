@@ -44,7 +44,7 @@ export default function App() {
               <Route
                 path="/customer"
                 element={
-                  <ProtectedRoute allowedRoles={['customer', 'admin']}>
+                  <ProtectedRoute allowedRoles={['customer']}>
                     <CustomerDashboardPage />
                   </ProtectedRoute>
                 }

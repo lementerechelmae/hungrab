@@ -11,12 +11,21 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { uploadImageToStorage } from '../lib/storage';
 import type { Profile, UserRole } from '../types/database';
 
+export type LoginPortal = 'public' | 'admin';
+
 interface AuthContextValue {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signInWithGoogle: (intendedRole?: 'customer' | 'seller') => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string,
+    portal?: LoginPortal
+  ) => Promise<{ error: string | null }>;
+  signInWithGoogle: (
+    intendedRole?: 'customer' | 'seller',
+    portal?: LoginPortal
+  ) => Promise<{ error: string | null }>;
   signUp: (params: {
     fullName: string;
     email: string;
@@ -104,7 +113,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [fetchProfile]);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (
+    email: string,
+    password: string,
+    portal: LoginPortal = 'public'
+  ) => {
     if (!isSupabaseConfigured) {
       return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.' };
     }
@@ -116,8 +129,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (data.user) {
       const p = await fetchProfile(data.user.id);
-      if (p?.role === 'admin' && p?.status === 'suspended') {
+      if (!p) {
         await supabase.auth.signOut();
+        setUser(null);
+        setProfile(null);
+        return { error: 'Invalid credentials.' };
+      }
+
+      // Enforce strict portal isolation:
+      // 1) Admin cannot log in through Customer & Seller portal -> say "Invalid credentials."
+      if (portal === 'public' && p.role === 'admin') {
+        await supabase.auth.signOut();
+        setUser(null);
+        setProfile(null);
+        return { error: 'Invalid credentials.' };
+      }
+
+      // 2) Customer and Seller cannot log in through Admin portal
+      if (portal === 'admin' && p.role !== 'admin') {
+        await supabase.auth.signOut();
+        setUser(null);
+        setProfile(null);
+        return {
+          error:
+            'Invalid administrator credentials — Customer and Seller accounts cannot access the Admin portal.',
+        };
+      }
+
+      if (p.role === 'admin' && p.status === 'suspended') {
+        await supabase.auth.signOut();
+        setUser(null);
+        setProfile(null);
         return { error: 'This administrator account has been suspended.' };
       }
       setProfile(p);
@@ -125,12 +167,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null };
   };
 
-  const signInWithGoogle = async (intendedRole: 'customer' | 'seller' = 'customer') => {
+  const signInWithGoogle = async (
+    intendedRole: 'customer' | 'seller' = 'customer',
+    portal: LoginPortal = 'public'
+  ) => {
     if (!isSupabaseConfigured) {
       return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.' };
     }
     try {
       localStorage.setItem('hungrab_oauth_intended_role', intendedRole);
+      localStorage.setItem('hungrab_oauth_portal', portal);
     } catch {
       // Ignore storage error
     }

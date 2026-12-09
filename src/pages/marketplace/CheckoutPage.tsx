@@ -31,6 +31,7 @@ import {
 } from '../../lib/geo';
 import { uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
+import { validateMobileField } from '../../lib/validation';
 import type { Address, Business, OrderType, Promotion, ScheduleMode } from '../../types/database';
 
 export function CheckoutPage() {
@@ -51,7 +52,7 @@ export function CheckoutPage() {
     routeState?.defaultOrderType ?? 'delivery'
   );
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('right_away');
-  const [scheduledDate, setScheduledDate] = useState(
+  const [scheduledDate, setScheduledDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
   );
   const [scheduledTime, setScheduledTime] = useState('12:00');
@@ -79,6 +80,9 @@ export function CheckoutPage() {
   const [locatingGps, setLocatingGps] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'contactNumber' | 'deliveryAddress', string>>
+  >({});
 
   useEffect(() => {
     if (profile?.mobile_number && !contactNumber) {
@@ -202,6 +206,7 @@ export function CheckoutPage() {
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
 
     if (!user) {
       navigate('/login');
@@ -211,14 +216,21 @@ export function CheckoutPage() {
       setError('Add at least one item to your cart for delivery or pickup.');
       return;
     }
-    if (!contactNumber.trim() || contactNumber.trim().length < 10) {
-      setError('Please enter a valid contact phone number.');
-      return;
-    }
+
+    const nextErrs: Partial<Record<'contactNumber' | 'deliveryAddress', string>> = {};
+    const phoneErr = validateMobileField(contactNumber);
+    if (phoneErr) nextErrs.contactNumber = phoneErr;
     if (orderType === 'delivery' && !deliveryAddressText.trim()) {
-      setError('Please provide your delivery address and pin your location on the map.');
+      nextErrs.deliveryAddress =
+        'Complete Delivery Address is required — turn on GPS, select a saved address, or tap the map.';
+    }
+
+    if (Object.keys(nextErrs).length > 0) {
+      setFieldErrors(nextErrs);
+      setError(Object.values(nextErrs)[0] ?? 'Please check the highlighted fields.');
       return;
     }
+
     if (!storeEval.isOpen && !(scheduleMode === 'scheduled' && targetBusiness.allows_advance_order)) {
       setError(
         `This store is currently closed (${storeEval.reason}). Switch to "Schedule Later" if advance orders are supported.`
@@ -348,7 +360,7 @@ export function CheckoutPage() {
           </div>
         )}
 
-        <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form noValidate onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left 7 Cols */}
           <div className="lg:col-span-7 space-y-5">
             {/* Order Type Selection matching UI image */}
@@ -578,15 +590,24 @@ export function CheckoutPage() {
                   </label>
                   <input
                     type="text"
-                    required
                     value={deliveryAddressText}
                     onChange={(e) => {
                       setSelectedAddressId('');
                       setDeliveryAddressText(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, deliveryAddress: undefined }));
                     }}
                     placeholder="House #, Street, Barangay, City, Landmark"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
+                      fieldErrors.deliveryAddress
+                        ? 'border-red-500 ring-2 ring-red-500/20'
+                        : 'border-zinc-300 focus:border-[#F97316]'
+                    }`}
                   />
+                  {fieldErrors.deliveryAddress && (
+                    <p className="mt-1 text-[11px] font-bold text-red-600">
+                      {fieldErrors.deliveryAddress}
+                    </p>
+                  )}
                 </div>
 
                 {!selectedAddressId && user && (
@@ -650,12 +671,23 @@ export function CheckoutPage() {
                   </label>
                   <input
                     type="tel"
-                    required
                     value={contactNumber}
-                    onChange={(e) => setContactNumber(e.target.value)}
+                    onChange={(e) => {
+                      setContactNumber(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, contactNumber: undefined }));
+                    }}
                     placeholder="09171234567"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm"
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
+                      fieldErrors.contactNumber
+                        ? 'border-red-500 ring-2 ring-red-500/20'
+                        : 'border-zinc-300 focus:border-[#F97316]'
+                    }`}
                   />
+                  {fieldErrors.contactNumber && (
+                    <p className="mt-1 text-[11px] font-bold text-red-600">
+                      {fieldErrors.contactNumber}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-zinc-700 mb-1">

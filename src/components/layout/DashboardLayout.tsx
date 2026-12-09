@@ -39,8 +39,9 @@ export function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
+    const wasAdmin = profile?.role === 'admin';
     await signOut();
-    navigate('/login');
+    navigate(wasAdmin ? '/admin/login' : '/login');
   };
 
   const sidebarContent = (
