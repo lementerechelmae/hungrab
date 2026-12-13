@@ -8,7 +8,7 @@ export function ProductStatusBadge({ status }: { status: ProductAvailability }) 
       label: 'Currently Unavailable',
     },
     SOLD_OUT: { bg: 'bg-red-100 text-red-700 border-red-200', label: 'Sold Out' },
-    ARCHIVED: { bg: 'bg-zinc-200 text-zinc-700 border-zinc-300', label: 'Archived' },
+    ARCHIVED: { bg: 'bg-[#F3F2F0] text-[#6B7280] border-[#E7E5E4]', label: 'Archived' },
     ADMIN_SUSPENDED: {
       bg: 'bg-rose-100 text-rose-800 border-rose-300',
       label: 'Suspended by Admin',
@@ -63,7 +63,7 @@ export function StoreStatusBadge({
 
 export function OrderStatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
-    pending: 'bg-orange-100 text-orange-700 border-orange-200',
+    pending: 'bg-[#FFF4ED] text-[#FF6B00] border-[#FF6B00]/25',
     confirmed: 'bg-blue-100 text-blue-700 border-blue-200',
     preparing: 'bg-amber-100 text-amber-800 border-amber-200',
     ready_for_pickup: 'bg-indigo-100 text-indigo-700 border-indigo-200',

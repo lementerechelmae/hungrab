@@ -64,14 +64,14 @@ export function BrowseStoresPage() {
   }, [businesses, location.coords, location.rangeKm, modeFilter, search]);
 
   return (
-    <div className="min-h-screen bg-[#F7F7F8]">
+    <div className="min-h-screen bg-[#FCFBF9]">
       <Navbar searchTerm={search} onSearchChange={setSearch} />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Visual Photo Hero Header */}
         <Tilt4DCard maxTilt={4} className="rounded-3xl">
           <div
-            className="relative rounded-3xl overflow-hidden bg-[#121215] text-white p-6 sm:p-8 shadow-xl"
+            className="relative rounded-3xl overflow-hidden bg-[#1C1917] text-white p-6 sm:p-8 shadow-xl"
             style={{
               backgroundImage:
                 'linear-gradient(120deg, rgba(17,17,20,0.92), rgba(24,24,27,0.72)), url("https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80")',
@@ -79,16 +79,16 @@ export function BrowseStoresPage() {
               backgroundPosition: 'center',
             }}
           >
-            <div className="pointer-events-none absolute -top-10 right-16 h-40 w-40 rounded-full bg-[#F97316]/30 blur-3xl animate-hg-aurora" />
+            <div className="pointer-events-none absolute -top-10 right-16 h-40 w-40 rounded-full bg-[#FF6B00]/30 blur-3xl animate-hg-aurora" />
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[10px] font-extrabold text-[#FB923C]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[10px] font-extrabold text-[#FF8C3A]">
                   <Sparkles className="h-3 w-3" /> LOCAL SPOTLIGHTS NEAR PIN
                 </span>
                 <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold">
                   Browse Local Stores &amp; Kitchens
                 </h1>
-                <p className="text-xs text-zinc-300 mt-1">
+                <p className="text-xs text-stone-300 mt-1">
                   Showing spots within{' '}
                   <strong className="text-white">
                     {location.rangeKm === 0 ? 'all distances' : `${location.rangeKm} km`}
@@ -125,10 +125,10 @@ export function BrowseStoresPage() {
                 key={m}
                 type="button"
                 onClick={() => setModeFilter(m)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-bold capitalize cursor-pointer transition ${
+                className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-bold capitalize cursor-pointer transition ${
                   modeFilter === m
-                    ? 'bg-[#F97316] text-white shadow-md shadow-orange-500/20'
-                    : 'bg-white border border-zinc-200 text-zinc-700 hover:border-[#F97316]'
+                    ? 'bg-[#FF6B00] text-white shadow-md shadow-[#FF6B00]/20'
+                    : 'bg-white border border-[#E7E5E4] text-[#1C1917] hover:border-[#FF6B00]'
                 }`}
               >
                 {m === 'all' ? 'All Modes' : m}
@@ -138,9 +138,9 @@ export function BrowseStoresPage() {
           <button
             type="button"
             onClick={() => setLocationModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] hover:bg-zinc-800 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#1C1917] hover:bg-[#1C1917]/90 px-4 py-2 text-xs font-bold text-white cursor-pointer"
           >
-            <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
+            <MapPin className="h-3.5 w-3.5 text-[#FF6B00]" />
             Adjust Map Range
           </button>
         </div>
@@ -152,18 +152,18 @@ export function BrowseStoresPage() {
             ))}
           </div>
         ) : nearbyStores.length === 0 ? (
-          <div className="rounded-3xl bg-white border border-zinc-200 p-12 text-center space-y-3">
-            <Store className="h-10 w-10 text-zinc-300 mx-auto" />
-            <h2 className="text-base font-extrabold text-zinc-900">
+          <div className="rounded-3xl bg-white border border-[#E7E5E4] p-12 text-center space-y-3 hg-warm-shadow">
+            <Store className="h-10 w-10 text-[#6B7280]/40 mx-auto" />
+            <h2 className="text-base font-display font-extrabold text-[#1C1917]">
               No stores found in this km range
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[#6B7280]">
               Expand your distance slider or adjust your map pin to see more food &amp; beverage shops.
             </p>
             <button
               type="button"
               onClick={() => setLocationModalOpen(true)}
-              className="rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-4 py-2 text-xs font-bold text-white cursor-pointer"
             >
               Open Map &amp; Range
             </button>
@@ -176,10 +176,10 @@ export function BrowseStoresPage() {
                 <Tilt4DCard key={biz.id} maxTilt={6} className="rounded-3xl">
                   <Link
                     to={`/store/${biz.slug}`}
-                    className="h-full rounded-3xl bg-white border border-zinc-200 overflow-hidden hg-card-hover group flex flex-col justify-between"
+                    className="h-full rounded-3xl bg-white border border-[#E7E5E4] overflow-hidden hg-card-hover hg-warm-shadow group flex flex-col justify-between"
                   >
                   <div>
-                    <div className="relative h-40 bg-zinc-900 overflow-hidden">
+                    <div className="relative h-40 bg-[#1C1917] overflow-hidden">
                       <img
                         src={
                           biz.cover_url ||
@@ -189,7 +189,7 @@ export function BrowseStoresPage() {
                         className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
                       />
                       <span className="absolute top-3 left-3 rounded-full bg-black/75 backdrop-blur-md px-2.5 py-0.5 text-[11px] font-bold text-white flex items-center gap-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B00]" />
                         {formatDistanceLabel(distanceKm)}
                       </span>
                       <div className="absolute top-3 right-3">
@@ -205,30 +205,30 @@ export function BrowseStoresPage() {
                         <img
                           src={biz.logo_url || 'https://placehold.co/80x80?text=Shop'}
                           alt=""
-                          className="h-12 w-12 rounded-xl object-cover border border-zinc-200 shrink-0"
+                          className="h-12 w-12 rounded-xl object-cover border border-[#E7E5E4] shrink-0"
                         />
                         <div className="min-w-0">
-                          <h2 className="text-base font-extrabold text-zinc-900 truncate">
+                          <h2 className="text-base font-display font-extrabold text-[#1C1917] truncate">
                             {biz.name}
                           </h2>
-                          <p className="text-xs text-zinc-500 truncate">
+                          <p className="text-xs text-[#6B7280] truncate">
                             {biz.city_municipality}, {biz.province}
                           </p>
                         </div>
                       </div>
 
-                      <p className="mt-2.5 text-xs text-zinc-600 line-clamp-2">
+                      <p className="mt-2.5 text-xs text-[#6B7280] line-clamp-2">
                         {biz.description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-4 py-3 border-t border-zinc-100 flex items-center justify-between text-[11px] font-semibold text-zinc-600">
+                  <div className="px-4 py-3 border-t border-[#E7E5E4] flex items-center justify-between text-[11px] font-semibold text-[#6B7280]">
                     <span>
                       {formatTime12h(biz.opening_time)} - {formatTime12h(biz.closing_time)}
                     </span>
                     {biz.total_reviews > 0 && (
-                      <span className="inline-flex items-center gap-1 text-zinc-800 font-bold">
+                      <span className="inline-flex items-center gap-1 text-[#1C1917] font-bold">
                         <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                         {Number(biz.average_rating).toFixed(1)}
                       </span>

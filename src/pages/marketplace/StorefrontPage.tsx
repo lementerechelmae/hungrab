@@ -126,10 +126,10 @@ export function StorefrontPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F7F7F8]">
+      <div className="min-h-screen bg-[#FCFBF9]">
         <Navbar />
         <div className="flex justify-center py-20">
-          <div className="h-10 w-10 rounded-full border-4 border-[#F97316] border-t-transparent animate-spin" />
+          <div className="h-10 w-10 rounded-full border-4 border-[#FF6B00] border-t-transparent animate-spin" />
         </div>
       </div>
     );
@@ -137,11 +137,11 @@ export function StorefrontPage() {
 
   if (!business) {
     return (
-      <div className="min-h-screen bg-[#F7F7F8]">
+      <div className="min-h-screen bg-[#FCFBF9]">
         <Navbar />
         <div className="mx-auto max-w-xl p-10 text-center">
-          <h1 className="text-xl font-extrabold text-zinc-900">Store Not Found</h1>
-          <p className="mt-2 text-sm text-zinc-500">
+          <h1 className="text-xl font-display font-extrabold text-[#1C1917]">Store Not Found</h1>
+          <p className="mt-2 text-sm text-[#6B7280]">
             This business may be unavailable or pending administrator approval.
           </p>
         </div>
@@ -163,11 +163,11 @@ export function StorefrontPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F8]">
+    <div className="min-h-screen bg-[#FCFBF9]">
       <Navbar />
 
       {/* Cover Banner */}
-      <div className="relative h-56 sm:h-72 bg-zinc-900 overflow-hidden">
+      <div className="relative h-56 sm:h-72 bg-[#1C1917] overflow-hidden">
         <img
           src={
             business.cover_url ||
@@ -176,24 +176,24 @@ export function StorefrontPage() {
           alt={business.name}
           className="h-full w-full object-cover opacity-80"
         />
-        <div className="pointer-events-none absolute -top-12 right-12 h-44 w-44 rounded-full bg-[#F97316]/30 blur-3xl animate-hg-aurora" />
+        <div className="pointer-events-none absolute -top-12 right-12 h-44 w-44 rounded-full bg-[#FF6B00]/30 blur-3xl animate-hg-aurora" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-16 relative z-10 pb-12">
         {/* Store Header Card */}
         <Tilt4DCard maxTilt={3} className="rounded-3xl">
-          <div className="rounded-3xl bg-white/95 backdrop-blur-xl border border-zinc-200 p-6 shadow-xl hg-4d-glass">
+          <div className="rounded-3xl bg-white/95 backdrop-blur-xl border border-[#E7E5E4] p-6 hg-warm-shadow">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-4">
               <img
                 src={business.logo_url || 'https://placehold.co/120x120?text=Logo'}
                 alt={business.name}
-                className="h-20 w-20 rounded-2xl object-cover border-2 border-white shadow-md bg-zinc-100 shrink-0"
+                className="h-20 w-20 rounded-2xl object-cover border-2 border-white shadow-md bg-[#FCFBF9] shrink-0"
               />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-extrabold text-zinc-900">
+                  <h1 className="text-2xl font-display font-extrabold text-[#1C1917]">
                     {business.name}
                   </h1>
                   <StoreStatusBadge
@@ -201,11 +201,11 @@ export function StorefrontPage() {
                     isOpenNow={storeEval.isOpen}
                   />
                 </div>
-                <p className="mt-1 text-sm text-zinc-600 max-w-2xl">
+                <p className="mt-1 text-sm text-[#6B7280] max-w-2xl">
                   {business.description}
                 </p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs text-zinc-600 font-medium">
-                  <span className="inline-flex items-center gap-1 text-[#F97316] font-bold">
+                <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs text-[#6B7280] font-medium">
+                  <span className="inline-flex items-center gap-1 text-[#FF6B00] font-bold">
                     <MapPin className="h-3.5 w-3.5" />
                     {formatDistanceLabel(distKm)}
                   </span>
@@ -220,7 +220,7 @@ export function StorefrontPage() {
                     {business.contact_phone}
                   </span>
                   {business.total_reviews > 0 && (
-                    <span className="inline-flex items-center gap-1 font-bold text-zinc-800">
+                    <span className="inline-flex items-center gap-1 font-bold text-[#1C1917]">
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                       {Number(business.average_rating).toFixed(1)} ({business.total_reviews}{' '}
                       reviews)
@@ -235,10 +235,10 @@ export function StorefrontPage() {
                 <button
                   type="button"
                   onClick={toggleFavoriteBusiness}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
                     isFavoriteBiz
                       ? 'border-red-200 bg-red-50 text-red-600'
-                      : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'
+                      : 'border-[#E7E5E4] bg-white text-[#1C1917] hover:bg-[#FCFBF9]'
                   }`}
                 >
                   <Heart
@@ -259,9 +259,9 @@ export function StorefrontPage() {
                       },
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#1C1917] hover:bg-[#1C1917]/90 px-4 py-2 text-xs font-bold text-white cursor-pointer"
                 >
-                  <CalendarClock className="h-4 w-4 text-[#F97316]" />
+                  <CalendarClock className="h-4 w-4 text-[#FF6B00]" />
                   Book Dine-In Reservation
                 </button>
               )}
@@ -283,11 +283,11 @@ export function StorefrontPage() {
         <div id="menu-section" className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
             <div>
-              <h2 className="text-lg font-extrabold text-zinc-900 mb-3">
+              <h2 className="text-lg font-display font-extrabold text-[#1C1917] mb-3">
                 Menu ({products.length})
               </h2>
               {products.length === 0 ? (
-                <div className="rounded-2xl bg-white border border-zinc-200 p-8 text-center text-sm text-zinc-500">
+                <div className="rounded-2xl bg-white border border-[#E7E5E4] p-8 text-center text-sm text-[#6B7280]">
                   This store has no published items yet.
                 </div>
               ) : (
@@ -302,12 +302,12 @@ export function StorefrontPage() {
                     return (
                       <div
                         key={p.id}
-                        className="rounded-2xl bg-white border border-zinc-200 p-3 flex flex-col justify-between hg-card-hover group"
+                        className="rounded-2xl bg-white border border-[#E7E5E4] p-3 flex flex-col justify-between hg-card-hover group hg-warm-shadow"
                       >
                         <div>
                           <div
                             onClick={() => setSelectedProduct(p)}
-                            className="relative h-36 rounded-xl overflow-hidden cursor-pointer bg-zinc-100"
+                            className="relative h-36 rounded-xl overflow-hidden cursor-pointer bg-[#FCFBF9]"
                           >
                             <img
                               src={getProductPhoto(p)}
@@ -315,25 +315,25 @@ export function StorefrontPage() {
                               className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
                             />
                             {p.total_sold > 0 && (
-                              <span className="absolute top-2 left-2 rounded-full bg-[#F97316] px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
+                              <span className="absolute top-2 left-2 rounded-full bg-[#FF6B00] px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
                                 Popular
                               </span>
                             )}
                           </div>
                           <h3
                             onClick={() => setSelectedProduct(p)}
-                            className="mt-2.5 text-sm font-extrabold text-zinc-900 cursor-pointer hover:text-[#F97316]"
+                            className="mt-2.5 text-sm font-extrabold text-[#1C1917] cursor-pointer hover:text-[#FF6B00]"
                           >
                             {p.name}
                           </h3>
-                          <p className="mt-1 text-xs text-zinc-500 line-clamp-2">
+                          <p className="mt-1 text-xs text-[#6B7280] line-clamp-2">
                             {p.description}
                           </p>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2">
+                        <div className="mt-3 pt-2.5 border-t border-[#E7E5E4] flex items-center justify-between gap-2">
                           <div>
-                            <span className="block text-sm font-extrabold text-zinc-900">
+                            <span className="block text-sm font-extrabold text-[#1C1917]">
                               {formatCurrency(p.base_price)}
                             </span>
                             <ProductStatusBadge status={p.availability_status} />
@@ -349,7 +349,7 @@ export function StorefrontPage() {
                                 showCartToast(p.name);
                               }
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3 py-1.5 text-xs font-bold text-white disabled:bg-zinc-200 disabled:text-zinc-500 cursor-pointer"
+                            className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3 py-1.5 text-xs font-bold text-white disabled:bg-[#E7E5E4] disabled:text-[#6B7280] cursor-pointer"
                           >
                             Add <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -362,12 +362,12 @@ export function StorefrontPage() {
             </div>
 
             {/* Store Location Map */}
-            <div className="rounded-3xl bg-white border border-zinc-200 p-5 space-y-3">
-              <h2 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#F97316]" />
+            <div className="rounded-3xl bg-white border border-[#E7E5E4] p-5 space-y-3 hg-warm-shadow">
+              <h2 className="text-base font-display font-extrabold text-[#1C1917] flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-[#FF6B00]" />
                 Shop Location on Map
               </h2>
-              <p className="text-xs text-zinc-600">
+              <p className="text-xs text-[#6B7280]">
                 {business.address_line}
                 {business.barangay ? `, ${business.barangay}` : ''},{' '}
                 {business.city_municipality}, {business.province}
@@ -390,12 +390,12 @@ export function StorefrontPage() {
             </div>
 
             {/* Customer Reviews */}
-            <div className="rounded-3xl bg-white border border-zinc-200 p-5 space-y-3">
-              <h2 className="text-base font-extrabold text-zinc-900">
+            <div className="rounded-3xl bg-white border border-[#E7E5E4] p-5 space-y-3 hg-warm-shadow">
+              <h2 className="text-base font-display font-extrabold text-[#1C1917]">
                 Customer Reviews ({reviews.length})
               </h2>
               {reviews.length === 0 ? (
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[#6B7280]">
                   No reviews yet. Complete an order to leave the first review!
                 </p>
               ) : (
@@ -403,10 +403,10 @@ export function StorefrontPage() {
                   {reviews.map((rev) => (
                     <div
                       key={rev.id}
-                      className="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5"
+                      className="rounded-2xl bg-[#FCFBF9] border border-[#E7E5E4] p-3.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-zinc-900">
+                        <span className="text-xs font-extrabold text-[#1C1917]">
                           {rev.reviewer_name}
                         </span>
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600">
@@ -415,12 +415,12 @@ export function StorefrontPage() {
                         </span>
                       </div>
                       {rev.product?.name && (
-                        <p className="text-[11px] font-semibold text-[#F97316]">
+                        <p className="text-[11px] font-semibold text-[#FF6B00]">
                           Item: {rev.product.name}
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-zinc-700">{rev.comment}</p>
-                      <p className="mt-1 text-[10px] text-zinc-400">
+                      <p className="mt-1 text-xs text-[#1C1917]">{rev.comment}</p>
+                      <p className="mt-1 text-[10px] text-[#6B7280]">
                         {new Date(rev.created_at).toLocaleDateString()}
                       </p>
                     </div>
@@ -443,10 +443,10 @@ export function StorefrontPage() {
       />
 
       {addedToast && (
-        <div className="fixed bottom-5 right-5 z-50 animate-hg-pop rounded-2xl bg-[#18181B] text-white px-4 py-3 shadow-2xl border border-zinc-700 flex items-center gap-3 text-xs font-bold">
-          <ShoppingBag className="h-4 w-4 text-[#F97316]" />
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 animate-hg-pop rounded-2xl bg-[#1C1917] text-white px-4 py-3 shadow-2xl border border-white/15 flex items-center justify-between sm:justify-start gap-3 text-xs font-bold pb-safe">
+          <ShoppingBag className="h-4 w-4 text-[#FF6B00]" />
           <span>{addedToast}</span>
-          <Link to="/checkout" className="rounded-lg bg-[#F97316] px-2.5 py-1 text-white hover:bg-orange-600">
+          <Link to="/checkout" className="rounded-lg bg-[#FF6B00] px-2.5 py-1 text-white hover:bg-[#E55D00]">
             Checkout
           </Link>
         </div>

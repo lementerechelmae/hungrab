@@ -357,14 +357,14 @@ export function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F8]">
+    <div className="min-h-screen bg-[#FCFBF9]">
       <Navbar searchTerm={searchTerm} onSearchChange={setSearchTerm} />
 
       {/* Announcements Strip */}
       {announcements.length > 0 && (
-        <div className="bg-orange-50 border-b border-orange-200 px-4 py-2">
-          <div className="mx-auto max-w-7xl flex items-center gap-2 text-xs text-orange-900">
-            <Megaphone className="h-4 w-4 text-[#F97316] shrink-0" />
+        <div className="bg-[#FFF4ED] border-b border-[#FF6B00]/20 px-4 py-2">
+          <div className="mx-auto max-w-7xl flex items-center gap-2 text-xs text-[#1C1917]">
+            <Megaphone className="h-4 w-4 text-[#FF6B00] shrink-0" />
             <span className="font-bold">{announcements[0].title}:</span>
             <span className="truncate">{announcements[0].content}</span>
           </div>
@@ -373,44 +373,44 @@ export function HomePage() {
 
       {/* Hero Banner with 4D Floating Food Collage */}
       <section
-        className="relative bg-[#0F0F12] text-white overflow-hidden"
+        className="relative bg-[#1C1917] text-white overflow-hidden"
         style={{
           backgroundImage: 'radial-gradient(rgba(249, 115, 22, 0.14) 1px, transparent 1px)',
           backgroundSize: '28px 28px',
         }}
       >
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#F97316]/30 blur-[120px] animate-hg-aurora" />
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#FF6B00]/30 blur-[120px] animate-hg-aurora" />
         <div className="pointer-events-none absolute bottom-0 right-10 h-72 w-72 rounded-full bg-amber-400/20 blur-[110px] animate-hg-float-delayed" />
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-5 animate-hg-pop">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-1.5 text-xs font-extrabold tracking-wide text-[#FB923C]">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-1.5 text-xs font-extrabold tracking-wide text-[#FF8C3A]">
                 <Sparkles className="h-3.5 w-3.5 animate-pulse" />
                 ORDER • RESERVE • PICK UP • DELIVER
               </span>
               <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05]">
                 Good Food. <br />
-                <span className="bg-gradient-to-r from-[#F97316] via-[#FB923C] to-amber-300 bg-clip-text text-transparent animate-hg-gradient">
+                <span className="bg-gradient-to-r from-[#FF6B00] via-[#FF8C3A] to-amber-300 bg-clip-text text-transparent animate-hg-gradient">
                   Good Mood.
                 </span>
               </h1>
-              <p className="text-sm sm:text-base text-zinc-300 max-w-xl leading-relaxed">
+              <p className="text-sm sm:text-base text-stone-300 max-w-xl leading-relaxed">
                 Local bites, iced boba &amp; late-night cravings from nearby shops right around your map pin — Cash on Delivery, scheduled pickup, or instant dine-in booking.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   href="#menu-section"
-                  className="hg-shine rounded-full bg-gradient-to-r from-[#F97316] to-orange-500 hover:to-orange-600 px-7 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-orange-500/30 animate-hg-glow transition active:scale-95"
+                  className="hg-shine min-h-[48px] inline-flex items-center justify-center rounded-full bg-[#FF6B00] hover:bg-[#E55D00] px-7 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-[#FF6B00]/30 transition active:scale-95"
                 >
                   Order Now
                 </a>
                 <button
                   type="button"
                   onClick={() => setLocationModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 px-5 py-3.5 text-sm font-semibold text-white transition cursor-pointer active:scale-95"
+                  className="min-h-[48px] inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 px-5 py-3.5 text-sm font-semibold text-white transition cursor-pointer active:scale-95"
                 >
-                  <MapPin className="h-4 w-4 text-[#F97316]" />
+                  <MapPin className="h-4 w-4 text-[#FF6B00]" />
                   {location.isCustomPinned
                     ? `${location.label} (${location.rangeKm === 0 ? 'All' : `${location.rangeKm} km`})`
                     : 'Pin Delivery Location'}
@@ -421,7 +421,7 @@ export function HomePage() {
             {/* Layered Gen Z 4D Photo Collage with Floating Stickers */}
             <div className="lg:col-span-6 relative">
               <div className="relative mx-auto max-w-lg">
-                <Tilt4DCard maxTilt={5} glowColor="rgba(249,115,22,0.28)" className="rounded-3xl">
+                <Tilt4DCard maxTilt={5} glowColor="rgba(255,107,0,0.28)" className="rounded-3xl">
                   <div className="relative aspect-16/11 rounded-3xl overflow-hidden shadow-2xl border border-white/15">
                     <img
                       src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=80"
@@ -433,7 +433,7 @@ export function HomePage() {
                       <span className="font-extrabold text-white text-sm">
                         Verified Food Pictures
                       </span>
-                      <span className="rounded-full bg-[#F97316] px-3 py-1 font-extrabold text-white shadow-md">
+                      <span className="rounded-full bg-[#FF6B00] px-3 py-1 font-extrabold text-white shadow-md">
                         {businessesWithDistance.length} Stores in Range
                       </span>
                     </div>
@@ -454,7 +454,7 @@ export function HomePage() {
                 </div>
 
                 {/* Floating Card Top-Left */}
-                <div className="hidden sm:flex items-center gap-2.5 rounded-2xl bg-white/95 backdrop-blur-md text-zinc-900 p-2 pr-3.5 shadow-2xl border border-white absolute -top-4 -left-4 animate-hg-float">
+                <div className="hidden sm:flex items-center gap-2.5 rounded-2xl bg-white/95 backdrop-blur-md text-[#1C1917] p-2 pr-3.5 shadow-2xl border border-white absolute -top-4 -left-4 animate-hg-float">
                   <img
                     src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=200&q=80"
                     alt="Burger"
@@ -462,12 +462,12 @@ export function HomePage() {
                   />
                   <div>
                     <p className="text-[11px] font-extrabold">Hot &amp; Fresh COD</p>
-                    <p className="text-[10px] text-[#F97316] font-bold">Right Away or Scheduled</p>
+                    <p className="text-[10px] text-[#FF6B00] font-bold">Right Away or Scheduled</p>
                   </div>
                 </div>
 
                 {/* Floating Card Bottom-Right */}
-                <div className="hidden sm:flex items-center gap-2.5 rounded-2xl bg-zinc-900/90 backdrop-blur-md text-white p-2 pr-3.5 shadow-2xl border border-white/20 absolute -bottom-4 -right-3 animate-hg-float-delayed">
+                <div className="hidden sm:flex items-center gap-2.5 rounded-2xl bg-[#1C1917]/90 backdrop-blur-md text-white p-2 pr-3.5 shadow-2xl border border-white/20 absolute -bottom-4 -right-3 animate-hg-float-delayed">
                   <img
                     src="https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=200&q=80"
                     alt="Milk Tea"
@@ -488,7 +488,7 @@ export function HomePage() {
 
       {/* Photo-Backed Circular Category Strip */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-6 relative z-20">
-        <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-zinc-200 p-4 shadow-xl shadow-zinc-900/5">
+        <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-[#E7E5E4] p-4 hg-warm-shadow">
           <div className="flex items-center justify-between sm:justify-around gap-4 overflow-x-auto pb-1">
             {CATEGORY_QUICK_CARDS.map((item) => {
               const active = selectedCategorySlug === item.slug;
@@ -502,8 +502,8 @@ export function HomePage() {
                   <div
                     className={`h-14 w-14 rounded-full p-0.5 transition-all duration-300 ${
                       active
-                        ? 'bg-gradient-to-tr from-[#F97316] to-amber-400 scale-110 shadow-lg shadow-orange-500/30'
-                        : 'bg-zinc-200 group-hover:bg-[#F97316] group-hover:scale-105'
+                        ? 'bg-gradient-to-tr from-[#FF6B00] to-amber-400 scale-110 shadow-lg shadow-[#FF6B00]/25'
+                        : 'bg-[#E7E5E4] group-hover:bg-[#FF6B00] group-hover:scale-105'
                     }`}
                   >
                     <img
@@ -514,7 +514,7 @@ export function HomePage() {
                   </div>
                   <span
                     className={`text-xs font-extrabold whitespace-nowrap transition-colors ${
-                      active ? 'text-[#F97316]' : 'text-zinc-700 group-hover:text-zinc-900'
+                      active ? 'text-[#FF6B00]' : 'text-[#6B7280] group-hover:text-[#1C1917]'
                     }`}
                   >
                     {item.label}
@@ -542,7 +542,7 @@ export function HomePage() {
                   setSelectedCategorySlug(vibe.slug);
                   document.getElementById('menu-section')?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="relative w-full h-32 rounded-2xl overflow-hidden text-left group cursor-pointer border border-zinc-200 shadow-sm hg-card-hover block"
+                className="relative w-full h-32 rounded-2xl overflow-hidden text-left group cursor-pointer border border-[#E7E5E4] hg-warm-shadow hg-card-hover block"
               >
                 <img
                   src={vibe.image}
@@ -551,12 +551,12 @@ export function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
                 <div className="absolute inset-0 p-4 flex flex-col justify-between">
-                  <span className="w-fit rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                  <span className="w-fit rounded-full bg-[#FF6B00] px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
                     {vibe.badge}
                   </span>
                   <div>
                     <h3 className="text-sm font-extrabold text-white">{vibe.title}</h3>
-                    <p className="text-[11px] text-zinc-200">{vibe.subtitle}</p>
+                    <p className="text-[11px] text-stone-200">{vibe.subtitle}</p>
                   </div>
                 </div>
               </button>
@@ -567,28 +567,28 @@ export function HomePage() {
 
       {/* Location Range Navigator Bar */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
-        <div className="rounded-2xl bg-white border border-zinc-200 p-4 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+        <div className="rounded-2xl bg-white border border-[#E7E5E4] p-4 flex flex-wrap items-center justify-between gap-4 hg-warm-shadow">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-[#F97316] shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF4ED] text-[#FF6B00] shrink-0">
               <MapPin className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-xs font-extrabold text-zinc-900">
+                <p className="text-xs font-extrabold text-[#1C1917]">
                   Showing stores &amp; products within{' '}
-                  <span className="text-[#F97316]">
+                  <span className="text-[#FF6B00]">
                     {location.rangeKm === 0 ? 'All Distances' : `${location.rangeKm} km`}
                   </span>
                 </p>
                 <button
                   type="button"
                   onClick={() => setLocationModalOpen(true)}
-                  className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#FF6B00] hover:underline cursor-pointer"
                 >
                   (Change Pin on Map)
                 </button>
               </div>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#6B7280]">
                 Center: {location.label} • {businessesWithDistance.length} nearby shop(s),{' '}
                 {filteredProducts.length} product(s) matched
               </p>
@@ -596,16 +596,16 @@ export function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-zinc-400" />
+            <SlidersHorizontal className="h-4 w-4 text-[#6B7280]" />
             {[2, 5, 10, 20, 0].map((km) => (
               <button
                 key={km}
                 type="button"
                 onClick={() => void setRangeKm(km, true)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                   location.rangeKm === km
-                    ? 'bg-[#18181B] text-white'
-                    : 'bg-zinc-100 text-zinc-700 hover:bg-orange-50 hover:text-[#F97316]'
+                    ? 'bg-[#1C1917] text-white'
+                    : 'bg-white border border-[#E7E5E4] text-[#1C1917] hover:bg-[#FFF4ED] hover:text-[#FF6B00]'
                 }`}
               >
                 {km === 0 ? 'All km' : `${km} km`}
@@ -618,13 +618,13 @@ export function HomePage() {
       {/* Mobile & Tablet Quick Search Bar */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:hidden mt-4">
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search dishes, milk tea, shops..."
-            className="w-full rounded-2xl border border-zinc-200 bg-white pl-10 pr-4 py-2.5 text-sm shadow-xs"
+            className="w-full rounded-2xl border border-[#E7E5E4] bg-white pl-10 pr-4 py-2.5 min-h-[44px] text-sm"
           />
         </div>
       </section>
@@ -638,7 +638,7 @@ export function HomePage() {
           {/* Left 8 Cols: Our Menu + Filters + Nearby Stores */}
           <div className="lg:col-span-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-900">
+              <h2 className="text-xl sm:text-2xl font-display font-extrabold text-[#1C1917]">
                 Our Menu
               </h2>
 
@@ -646,7 +646,7 @@ export function HomePage() {
                 <select
                   value={selectedCategorySlug}
                   onChange={(e) => setSelectedCategorySlug(e.target.value)}
-                  className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold"
+                  className="min-h-[40px] rounded-xl border border-[#E7E5E4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917]"
                 >
                   <option value="all">All Categories</option>
                   {categories.map((c) => (
@@ -659,7 +659,7 @@ export function HomePage() {
                 <select
                   value={selectedBusinessId}
                   onChange={(e) => setSelectedBusinessId(e.target.value)}
-                  className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold max-w-[160px]"
+                  className="min-h-[40px] rounded-xl border border-[#E7E5E4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917] max-w-[160px]"
                 >
                   <option value="all">All Nearby Stores</option>
                   {businessesWithDistance.map(({ business, distanceKm }) => (
@@ -676,7 +676,7 @@ export function HomePage() {
                       e.target.value as 'all' | 'delivery' | 'pickup' | 'reservation'
                     )
                   }
-                  className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold"
+                  className="min-h-[40px] rounded-xl border border-[#E7E5E4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917]"
                 >
                   <option value="all">All Modes</option>
                   <option value="delivery">Delivery (COD)</option>
@@ -697,7 +697,7 @@ export function HomePage() {
                         | 'rating'
                     )
                   }
-                  className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold"
+                  className="min-h-[40px] rounded-xl border border-[#E7E5E4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917]"
                 >
                   <option value="nearest">Nearest First</option>
                   <option value="popular">Most Popular</option>
@@ -711,18 +711,18 @@ export function HomePage() {
 
             {/* Extra quick filter bar */}
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <label className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-zinc-200 px-3 py-1.5 font-semibold cursor-pointer">
+              <label className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E7E5E4] px-3 py-1.5 font-semibold text-[#1C1917] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={onlyOpenStores}
                   onChange={(e) => setOnlyOpenStores(e.target.checked)}
-                  className="accent-[#F97316]"
+                  className="accent-[#FF6B00]"
                 />
                 Open Stores Only
               </label>
 
-              <div className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-zinc-200 px-3 py-1.5">
-                <span className="font-semibold text-zinc-600">Max ₱:</span>
+              <div className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E7E5E4] px-3 py-1.5">
+                <span className="font-semibold text-[#6B7280]">Max ₱:</span>
                 <input
                   type="number"
                   min={0}
@@ -748,7 +748,7 @@ export function HomePage() {
                     setMaxPrice('');
                     setSearchTerm('');
                   }}
-                  className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#FF6B00] hover:underline cursor-pointer"
                 >
                   Reset Filters
                 </button>
@@ -761,17 +761,17 @@ export function HomePage() {
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
-                    className="h-72 rounded-2xl bg-white border border-zinc-200 animate-pulse"
+                    className="h-72 rounded-2xl bg-white border border-[#E7E5E4] animate-pulse"
                   />
                 ))}
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center space-y-3">
-                <Store className="h-10 w-10 text-zinc-300 mx-auto" />
-                <h3 className="text-base font-extrabold text-zinc-900">
+              <div className="rounded-3xl bg-white border border-[#E7E5E4] p-10 text-center space-y-3 hg-warm-shadow">
+                <Store className="h-10 w-10 text-[#6B7280]/40 mx-auto" />
+                <h3 className="text-base font-display font-extrabold text-[#1C1917]">
                   No products found within {location.rangeKm === 0 ? 'your search' : `${location.rangeKm} km`}
                 </h3>
-                <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                <p className="text-xs text-[#6B7280] max-w-md mx-auto">
                   {!isSupabaseConfigured
                     ? 'Connect your Supabase credentials in .env and run supabase/schema.sql to load live stores and products.'
                     : 'Try expanding your km distance slider, pinning a different location on the map, or clearing active filters.'}
@@ -780,7 +780,7 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={() => setLocationModalOpen(true)}
-                    className="rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                    className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-4 py-2 text-xs font-bold text-white cursor-pointer"
                   >
                     Adjust Map &amp; Range
                   </button>
@@ -788,7 +788,7 @@ export function HomePage() {
                     <button
                       type="button"
                       onClick={() => void setRangeKm(0, true)}
-                      className="rounded-xl border border-zinc-300 px-4 py-2 text-xs font-bold text-zinc-700 cursor-pointer"
+                      className="min-h-[44px] rounded-xl border border-[#E7E5E4] px-4 py-2 text-xs font-bold text-[#1C1917] cursor-pointer"
                     >
                       Show All Distances
                     </button>
@@ -810,7 +810,7 @@ export function HomePage() {
                   return (
                     <div
                       key={product.id}
-                      className="rounded-2xl bg-white border border-zinc-200/90 p-3 flex flex-col justify-between hg-card-hover group"
+                      className="rounded-2xl bg-white border border-[#E7E5E4] p-3 flex flex-col justify-between hg-card-hover group hg-warm-shadow"
                     >
                       <div>
                         <div
@@ -818,7 +818,7 @@ export function HomePage() {
                             setSelectedProduct(product);
                             setSelectedProductDist(distanceKm);
                           }}
-                          className="relative aspect-4/3 rounded-xl overflow-hidden bg-zinc-100 cursor-pointer"
+                          className="relative aspect-4/3 rounded-xl overflow-hidden bg-[#FCFBF9] cursor-pointer"
                         >
                           <img
                             src={getProductPhoto(product)}
@@ -826,11 +826,11 @@ export function HomePage() {
                             className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
                           />
                           <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-md flex items-center gap-1">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B00]" />
                             {formatDistanceLabel(distanceKm)}
                           </span>
                           {product.total_sold > 0 && (
-                            <span className="absolute top-2 left-2 rounded-full bg-gradient-to-r from-[#F97316] to-amber-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
+                            <span className="absolute top-2 left-2 rounded-full bg-gradient-to-r from-[#FF6B00] to-amber-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
                               Popular
                             </span>
                           )}
@@ -846,7 +846,7 @@ export function HomePage() {
                             >
                               <Heart
                                 className={`h-3.5 w-3.5 ${
-                                  isFav ? 'fill-red-500 text-red-500' : 'text-zinc-600'
+                                  isFav ? 'fill-red-500 text-red-500' : 'text-[#6B7280]'
                                 }`}
                               />
                             </button>
@@ -861,12 +861,12 @@ export function HomePage() {
                                 setSelectedProduct(product);
                                 setSelectedProductDist(distanceKm);
                               }}
-                              className="text-left text-sm font-extrabold text-zinc-900 hover:text-[#F97316] line-clamp-1 cursor-pointer"
+                              className="text-left text-sm font-extrabold text-[#1C1917] hover:text-[#FF6B00] line-clamp-1 cursor-pointer"
                             >
                               {product.name}
                             </button>
                             {product.total_reviews > 0 && (
-                              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-zinc-700 shrink-0">
+                              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1C1917] shrink-0">
                                 <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                                 {Number(product.average_rating).toFixed(1)}
                               </span>
@@ -875,20 +875,20 @@ export function HomePage() {
 
                           <Link
                             to={`/store/${biz.slug}`}
-                            className="text-[11px] font-semibold text-zinc-500 hover:text-[#F97316] block truncate"
+                            className="text-[11px] font-semibold text-[#6B7280] hover:text-[#FF6B00] block truncate"
                           >
                             {biz.name}
                           </Link>
 
-                          <p className="mt-1 text-xs text-zinc-500 line-clamp-2">
+                          <p className="mt-1 text-xs text-[#6B7280] line-clamp-2">
                             {product.description}
                           </p>
                         </div>
                       </div>
 
-                      <div className="mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2">
+                      <div className="mt-3 pt-2.5 border-t border-[#E7E5E4] flex items-center justify-between gap-2">
                         <div>
-                          <span className="block text-base font-extrabold text-zinc-900">
+                          <span className="block text-base font-extrabold text-[#1C1917]">
                             {formatCurrency(product.base_price)}
                           </span>
                           <ProductStatusBadge status={product.availability_status} />
@@ -906,7 +906,7 @@ export function HomePage() {
                               showCartToast(product.name);
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:bg-zinc-200 disabled:text-zinc-500 disabled:cursor-not-allowed"
+                          className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:bg-[#E7E5E4] disabled:text-[#6B7280] disabled:cursor-not-allowed"
                         >
                           Add <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -921,12 +921,12 @@ export function HomePage() {
             {businessesWithDistance.length > 0 && (
               <div className="pt-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-extrabold text-zinc-900">
+                  <h2 className="text-lg font-display font-extrabold text-[#1C1917]">
                     Nearby Stores ({businessesWithDistance.length})
                   </h2>
                   <Link
                     to="/browse"
-                    className="text-xs font-bold text-[#F97316] hover:underline"
+                    className="text-xs font-bold text-[#FF6B00] hover:underline"
                   >
                     Browse All Stores &rarr;
                   </Link>
@@ -938,7 +938,7 @@ export function HomePage() {
                       <Link
                         key={business.id}
                         to={`/store/${business.slug}`}
-                        className="rounded-2xl bg-white border border-zinc-200 p-4 flex items-center gap-3.5 hover:shadow-md transition"
+                        className="rounded-2xl bg-white border border-[#E7E5E4] p-4 flex items-center gap-3.5 hg-warm-shadow hover:border-[#FF6B00]/40 transition"
                       >
                         <img
                           src={
@@ -947,11 +947,11 @@ export function HomePage() {
                             'https://placehold.co/120x120?text=Store'
                           }
                           alt={business.name}
-                          className="h-16 w-16 rounded-2xl object-cover shrink-0 border border-zinc-100 bg-zinc-100"
+                          className="h-16 w-16 rounded-2xl object-cover shrink-0 border border-[#E7E5E4] bg-[#FCFBF9]"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <h3 className="text-sm font-extrabold text-zinc-900 truncate">
+                            <h3 className="text-sm font-extrabold text-[#1C1917] truncate">
                               {business.name}
                             </h3>
                             <StoreStatusBadge
@@ -959,11 +959,11 @@ export function HomePage() {
                               isOpenNow={evalOpen.isOpen}
                             />
                           </div>
-                          <p className="text-xs text-zinc-500 line-clamp-1 mt-0.5">
+                          <p className="text-xs text-[#6B7280] line-clamp-1 mt-0.5">
                             {business.description}
                           </p>
-                          <div className="mt-1.5 flex items-center gap-3 text-[11px] font-semibold text-zinc-600">
-                            <span className="text-[#F97316]">
+                          <div className="mt-1.5 flex items-center gap-3 text-[11px] font-semibold text-[#6B7280]">
+                            <span className="text-[#FF6B00]">
                               {formatDistanceLabel(distanceKm)}
                             </span>
                             {business.total_reviews > 0 && (
@@ -1002,10 +1002,10 @@ export function HomePage() {
       />
 
       {addedToast && (
-        <div className="fixed bottom-5 right-5 z-50 animate-hg-pop rounded-2xl bg-[#18181B] text-white px-4 py-3 shadow-2xl border border-zinc-700 flex items-center gap-3 text-xs font-bold">
-          <ShoppingBag className="h-4 w-4 text-[#F97316]" />
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 animate-hg-pop rounded-2xl bg-[#1C1917] text-white px-4 py-3 shadow-2xl border border-white/15 flex items-center justify-between sm:justify-start gap-3 text-xs font-bold pb-safe">
+          <ShoppingBag className="h-4 w-4 text-[#FF6B00]" />
           <span>{addedToast}</span>
-          <Link to="/checkout" className="rounded-lg bg-[#F97316] px-2.5 py-1 text-white hover:bg-orange-600">
+          <Link to="/checkout" className="rounded-lg bg-[#FF6B00] px-2.5 py-1 text-white hover:bg-[#E55D00]">
             Checkout
           </Link>
         </div>

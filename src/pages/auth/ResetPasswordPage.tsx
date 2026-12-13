@@ -1,6 +1,7 @@
 import { AlertCircle, Eye, EyeOff, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { supabase } from '../../lib/supabase';
 import {
@@ -63,36 +64,50 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#18181B] p-4">
-      <div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
-        <div className="flex flex-col items-center text-center">
-          <HunGrabLogo variant="light-bg" size="md" />
-          <h1 className="mt-4 text-xl font-extrabold text-zinc-900">
+    <FloatingFoodBackdrop
+      imageUrl="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1400&q=80"
+      mobileTagline="Update your HunGrab password"
+      showcaseTitle="Fresh Start. Secure Access."
+      showcaseSubtitle="Choose a strong new password to get back to ordering and managing your store."
+    >
+      <div className="w-full space-y-5">
+        <div className="hidden md:block">
+          <HunGrabLogo variant="light-bg" size="lg" />
+        </div>
+
+        <div>
+          <span className="inline-flex items-center rounded-full bg-[#FFF4ED] px-3 py-1 text-xs font-bold text-[#FF6B00]">
+            Account Recovery
+          </span>
+          <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
             Set New Password
           </h1>
+          <p className="mt-1 text-sm text-[#6B7280]">
+            Enter a new password with at least 6 characters.
+          </p>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-bold text-red-700 flex items-center gap-1.5 animate-hg-shake">
+          <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-bold text-red-700 flex items-center gap-1.5 animate-hg-shake">
             <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
             <span>{error}</span>
           </div>
         )}
         {done && (
-          <div className="mt-4 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-700">
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-700">
             Password updated! Redirecting to login...
           </div>
         )}
 
-        <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label className="block text-xs font-semibold text-[#1C1917] mb-1.5">
               New Password
             </label>
             <div className="relative">
               <Lock
                 className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
-                  fieldErrors.password ? 'text-red-500' : 'text-zinc-400'
+                  fieldErrors.password ? 'text-red-500' : 'text-[#6B7280]'
                 }`}
               />
               <input
@@ -105,16 +120,14 @@ export function ResetPasswordPage() {
                   setFieldErrors((prev) => ({ ...prev, password: undefined }));
                 }}
                 placeholder="Min. 6 characters"
-                className={`w-full rounded-xl border pl-10 pr-10 py-2.5 text-sm focus:outline-none ${
-                  fieldErrors.password
-                    ? 'border-red-500 ring-2 ring-red-500/20'
-                    : 'border-zinc-300 focus:border-[#F97316]'
+                className={`w-full min-h-[48px] rounded-xl border pl-10 pr-10 py-2.5 text-sm ${
+                  fieldErrors.password ? 'border-red-500 ring-2 ring-red-500/20' : ''
                 }`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#6B7280] hover:text-[#1C1917] cursor-pointer"
                 aria-label="Toggle password visibility"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -133,13 +146,13 @@ export function ResetPasswordPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label className="block text-xs font-semibold text-[#1C1917] mb-1.5">
               Confirm Password
             </label>
             <div className="relative">
               <Lock
                 className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${
-                  fieldErrors.confirmPassword ? 'text-red-500' : 'text-zinc-400'
+                  fieldErrors.confirmPassword ? 'text-red-500' : 'text-[#6B7280]'
                 }`}
               />
               <input
@@ -150,10 +163,8 @@ export function ResetPasswordPage() {
                   setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
                 }}
                 placeholder="Repeat new password"
-                className={`w-full rounded-xl border pl-10 pr-3 py-2.5 text-sm focus:outline-none ${
-                  fieldErrors.confirmPassword
-                    ? 'border-red-500 ring-2 ring-red-500/20'
-                    : 'border-zinc-300 focus:border-[#F97316]'
+                className={`w-full min-h-[48px] rounded-xl border pl-10 pr-3 py-2.5 text-sm ${
+                  fieldErrors.confirmPassword ? 'border-red-500 ring-2 ring-red-500/20' : ''
                 }`}
               />
             </div>
@@ -172,12 +183,12 @@ export function ResetPasswordPage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-xl bg-[#F97316] py-2.5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer"
+            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:opacity-60"
           >
             {saving ? 'Updating...' : 'Update Password'}
           </button>
         </form>
       </div>
-    </div>
+    </FloatingFoodBackdrop>
   );
 }

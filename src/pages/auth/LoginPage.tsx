@@ -1,10 +1,9 @@
-import { AlertCircle, Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
-import { Tilt4DCard } from '../../components/common/Tilt4DCard';
 import { useAuth } from '../../context/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import {
@@ -113,229 +112,237 @@ export function LoginPage() {
   };
 
   return (
-    <FloatingFoodBackdrop imageUrl="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80">
-      <Tilt4DCard
-        maxTilt={5}
-        glowColor="rgba(249, 115, 22, 0.22)"
-        className="w-full max-w-md rounded-3xl"
-      >
-        <div className="w-full rounded-3xl bg-white/92 backdrop-blur-xl p-7 sm:p-8 shadow-2xl border border-white/60 hg-4d-glass">
-          <div className="flex flex-col items-center text-center">
-            <HunGrabLogo variant="light-bg" size="lg" />
-            <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-orange-50 border border-orange-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[#F97316]">
-              <Sparkles className="h-3 w-3" /> Crave. Pin. Feast.
-            </span>
-            <h1 className="mt-2.5 text-2xl font-extrabold text-zinc-900">
-              {resetMode ? 'Reset Password' : 'Welcome Back!'}
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              {resetMode
-                ? 'Enter your registered Customer or Seller email to reset'
-                : 'Customer & Seller Portal — Sign in to continue'}
+    <FloatingFoodBackdrop
+      imageUrl="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80"
+      mobileTagline="Crave. Pin. Feast."
+      footerSlot={
+        <Link
+          to="/admin/login"
+          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6B7280] md:text-white/75 hover:text-[#1C1917] md:hover:text-white transition"
+        >
+          <ShieldCheck className="h-3.5 w-3.5" />
+          Administrator Portal Login
+        </Link>
+      }
+    >
+      <div className="w-full space-y-5">
+        <div className="hidden md:block">
+          <HunGrabLogo variant="light-bg" size="lg" />
+        </div>
+
+        <div>
+          <span className="inline-flex items-center rounded-full bg-[#FFF4ED] px-3 py-1 text-xs font-bold text-[#FF6B00]">
+            Crave. Pin. Feast.
+          </span>
+          <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+            {resetMode ? 'Reset Password' : 'Welcome Back!'}
+          </h1>
+          <p className="mt-1 text-sm text-[#6B7280]">
+            {resetMode
+              ? 'Enter your registered Customer or Seller email to receive a reset link'
+              : 'Sign in to order fresh local meals or manage your storefront'}
+          </p>
+        </div>
+
+        {!isSupabaseConfigured && (
+          <div className="rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 p-3.5 text-xs text-[#1C1917]">
+            <strong>Setup Required:</strong> Add <code>VITE_SUPABASE_URL</code> and{' '}
+            <code>VITE_SUPABASE_ANON_KEY</code> to your <code>.env</code> file to enable live login.
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-700 animate-hg-shake space-y-1.5">
+            <p className="font-bold flex items-center gap-1.5">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+              {error}
             </p>
+            {diagnosticHints.length > 0 && (
+              <ul className="list-disc pl-5 text-[11px] text-red-600/90 space-y-0.5 font-medium">
+                {diagnosticHints.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {info && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-700">
+            {info}
+          </div>
+        )}
+
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#1C1917] mb-1.5">
+              Email Address
+            </label>
+            <div className="relative group">
+              <Mail
+                className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors z-10 ${
+                  fieldErrors.email
+                    ? 'text-red-500'
+                    : 'text-[#6B7280] group-focus-within:text-[#FF6B00]'
+                }`}
+              />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) {
+                    setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                  }
+                }}
+                placeholder="juan@example.com"
+                className={`w-full min-h-[48px] rounded-xl border pl-10 pr-3.5 py-2.5 text-sm ${
+                  fieldErrors.email ? 'border-red-500 ring-2 ring-red-500/20' : ''
+                }`}
+              />
+            </div>
+            {fieldErrors.email && (
+              <p className="mt-1 text-[11px] font-bold text-red-600">
+                {fieldErrors.email}
+              </p>
+            )}
+            {emailTypo && (
+              <button
+                type="button"
+                onClick={() => setEmail(emailTypo)}
+                className="mt-1 text-[11px] font-bold text-[#FF6B00] hover:underline cursor-pointer"
+              >
+                Did you mean {emailTypo}? Click to fix
+              </button>
+            )}
           </div>
 
-          {!isSupabaseConfigured && (
-            <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
-              <strong>Setup Required:</strong> Add <code>VITE_SUPABASE_URL</code> and{' '}
-              <code>VITE_SUPABASE_ANON_KEY</code> to your <code>.env</code> file to enable live login.
-            </div>
-          )}
-
-          {error && (
-            <div className="mt-4 rounded-2xl bg-red-50 border border-red-200 px-3.5 py-3 text-xs text-red-700 animate-hg-shake space-y-1.5">
-              <p className="font-extrabold flex items-center gap-1.5">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
-                {error}
-              </p>
-              {diagnosticHints.length > 0 && (
-                <ul className="list-disc pl-5 text-[11px] text-red-600/90 space-y-0.5 font-medium">
-                  {diagnosticHints.map((h) => (
-                    <li key={h}>{h}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-          {info && (
-            <div className="mt-4 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
-              {info}
-            </div>
-          )}
-
-          <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {!resetMode && (
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
-                Email Address
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold text-[#1C1917]">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(true);
+                    setError(null);
+                    setDiagnosticHints([]);
+                    setFieldErrors({});
+                  }}
+                  className="text-xs font-semibold text-[#FF6B00] hover:text-[#E55D00] hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <div className="relative group">
-                <Mail
+                <Lock
                   className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors z-10 ${
-                    fieldErrors.email
+                    fieldErrors.password
                       ? 'text-red-500'
-                      : 'text-zinc-400 group-focus-within:text-[#F97316]'
+                      : 'text-[#6B7280] group-focus-within:text-[#FF6B00]'
                   }`}
                 />
                 <input
-                  type="email"
-                  value={email}
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onKeyUp={handlePasswordKeyState}
+                  onKeyDown={handlePasswordKeyState}
                   onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (fieldErrors.email) {
-                      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
                     }
                   }}
-                  placeholder="juan@example.com"
-                  className={`w-full rounded-xl border bg-zinc-50/50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm ${
-                    fieldErrors.email
-                      ? 'border-red-500 ring-2 ring-red-500/20'
-                      : 'border-zinc-300'
+                  placeholder="Enter your password"
+                  className={`w-full min-h-[48px] rounded-xl border pl-10 pr-11 py-2.5 text-sm ${
+                    fieldErrors.password ? 'border-red-500 ring-2 ring-red-500/20' : ''
                   }`}
                 />
-              </div>
-              {fieldErrors.email && (
-                <p className="mt-1 text-[11px] font-bold text-red-600">
-                  {fieldErrors.email}
-                </p>
-              )}
-              {emailTypo && (
                 <button
                   type="button"
-                  onClick={() => setEmail(emailTypo)}
-                  className="mt-1 text-[11px] font-bold text-[#F97316] hover:underline cursor-pointer"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6B7280] hover:text-[#1C1917] cursor-pointer"
+                  aria-label="Toggle password visibility"
                 >
-                  Did you mean {emailTypo}? Click to fix
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
+              </div>
+              {capsLockOn && (
+                <p className="mt-1 text-[11px] font-bold text-amber-600">
+                  Caps Lock is currently ON — passwords are case-sensitive.
+                </p>
               )}
-            </div>
-
-            {!resetMode && (
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-zinc-700">
-                    Password
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setResetMode(true);
-                      setError(null);
-                      setDiagnosticHints([]);
-                      setFieldErrors({});
-                    }}
-                    className="text-xs font-semibold text-[#F97316] hover:underline cursor-pointer"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-                <div className="relative group">
-                  <Lock
-                    className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors z-10 ${
-                      fieldErrors.password
-                        ? 'text-red-500'
-                        : 'text-zinc-400 group-focus-within:text-[#F97316]'
-                    }`}
-                  />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onKeyUp={handlePasswordKeyState}
-                    onKeyDown={handlePasswordKeyState}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (fieldErrors.password) {
-                        setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                      }
-                    }}
-                    placeholder="Enter your password"
-                    className={`w-full rounded-xl border bg-zinc-50/50 focus:bg-white pl-10 pr-10 py-2.5 text-sm ${
-                      fieldErrors.password
-                        ? 'border-red-500 ring-2 ring-red-500/20'
-                        : 'border-zinc-300'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
-                    aria-label="Toggle password visibility"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                {capsLockOn && (
-                  <p className="mt-1 text-[11px] font-bold text-amber-600">
-                    Caps Lock is currently ON — passwords are case-sensitive.
-                  </p>
-                )}
-                {fieldErrors.password && (
-                  <p className="mt-1 text-[11px] font-bold text-red-600">
-                    {fieldErrors.password}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="hg-shine w-full rounded-xl bg-[#F97316] hover:bg-orange-600 py-2.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 transition cursor-pointer disabled:opacity-60"
-            >
-              {submitting
-                ? 'Please wait...'
-                : resetMode
-                  ? 'Send Reset Link'
-                  : 'Login'}
-            </button>
-
-            {resetMode && (
-              <button
-                type="button"
-                onClick={() => setResetMode(false)}
-                className="w-full text-center text-xs font-semibold text-zinc-600 hover:text-zinc-900 cursor-pointer"
-              >
-                Back to Login
-              </button>
-            )}
-          </form>
-
-          {!resetMode && (
-            <div className="mt-5 space-y-3">
-              <div className="relative flex items-center justify-center">
-                <div className="border-t border-zinc-200 w-full" />
-                <span className="bg-white px-3 text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
-                  or continue with
-                </span>
-                <div className="border-t border-zinc-200 w-full" />
-              </div>
-
-              <GoogleSignInButton
-                disabled={submitting}
-                onClick={async () => {
-                  setError(null);
-                  setDiagnosticHints([]);
-                  setFieldErrors({});
-                  setSubmitting(true);
-                  const res = await signInWithGoogle('customer', 'public');
-                  if (res.error) {
-                    setError(res.error);
-                    setSubmitting(false);
-                  }
-                }}
-              />
+              {fieldErrors.password && (
+                <p className="mt-1 text-[11px] font-bold text-red-600">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
           )}
 
-          <div className="mt-6 pt-5 border-t border-zinc-100 text-center">
-            <p className="text-xs text-zinc-600">
-              Don&apos;t have an account?{' '}
-              <Link to="/register" className="font-bold text-[#F97316] hover:underline">
-                Register here
-              </Link>
-            </p>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:opacity-60"
+          >
+            {submitting
+              ? 'Please wait...'
+              : resetMode
+                ? 'Send Reset Link'
+                : 'Login'}
+          </button>
+
+          {resetMode && (
+            <button
+              type="button"
+              onClick={() => setResetMode(false)}
+              className="w-full min-h-[44px] text-center text-xs font-semibold text-[#6B7280] hover:text-[#1C1917] cursor-pointer"
+            >
+              Back to Login
+            </button>
+          )}
+        </form>
+
+        {!resetMode && (
+          <div className="space-y-3">
+            <div className="relative flex items-center justify-center">
+              <div className="border-t border-[#E7E5E4] w-full" />
+              <span className="bg-[#FCFBF9] px-3 text-[11px] font-semibold text-[#6B7280] whitespace-nowrap">
+                or continue with
+              </span>
+              <div className="border-t border-[#E7E5E4] w-full" />
+            </div>
+
+            <GoogleSignInButton
+              disabled={submitting}
+              onClick={async () => {
+                setError(null);
+                setDiagnosticHints([]);
+                setFieldErrors({});
+                setSubmitting(true);
+                const res = await signInWithGoogle('customer', 'public');
+                if (res.error) {
+                  setError(res.error);
+                  setSubmitting(false);
+                }
+              }}
+            />
           </div>
+        )}
+
+        <div className="pt-4 border-t border-[#E7E5E4] text-center space-y-2">
+          <p className="text-xs text-[#6B7280]">
+            Don&apos;t have an account?{' '}
+            <Link to="/register" className="font-bold text-[#FF6B00] hover:text-[#E55D00] hover:underline">
+              Register here
+            </Link>
+          </p>
+          <p className="text-[11px] text-[#6B7280]/80">
+            By continuing, you agree to HunGrab&apos;s marketplace &amp; Cash-on-Delivery guidelines.
+          </p>
         </div>
-      </Tilt4DCard>
+      </div>
     </FloatingFoodBackdrop>
   );
 }

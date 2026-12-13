@@ -32,7 +32,7 @@ function createPinIcon(color: string, label?: string) {
   return L.divIcon({
     className: 'custom-hungrab-pin',
     html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-      ${label ? `<span style="background:#18181B;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;margin-bottom:4px;box-shadow:0 2px 6px rgba(0,0,0,.3);">${label}</span>` : ''}
+      ${label ? `<span style="background:#1C1917;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;margin-bottom:4px;box-shadow:0 2px 6px rgba(0,0,0,.3);">${label}</span>` : ''}
       <div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;">
         <div style="width:8px;height:8px;background:#fff;border-radius:50%;transform:rotate(45deg);"></div>
       </div>
@@ -85,7 +85,7 @@ export function MapPinPicker({
 
     const marker = L.marker([activeCoords.lat, activeCoords.lng], {
       draggable: !readOnly,
-      icon: createPinIcon('#F97316', pinLabel),
+      icon: createPinIcon('#FF6B00', pinLabel),
     }).addTo(map);
 
     if (!readOnly) {
@@ -128,7 +128,7 @@ export function MapPinPicker({
     if (!map || !marker) return;
 
     marker.setLatLng([activeCoords.lat, activeCoords.lng]);
-    marker.setIcon(createPinIcon('#F97316', pinLabel));
+    marker.setIcon(createPinIcon('#FF6B00', pinLabel));
 
     if (circleRef.current) {
       circleRef.current.remove();
@@ -137,8 +137,8 @@ export function MapPinPicker({
     if (radiusKm && radiusKm > 0) {
       circleRef.current = L.circle([activeCoords.lat, activeCoords.lng], {
         radius: radiusKm * 1000,
-        color: '#F97316',
-        fillColor: '#FB923C',
+        color: '#FF6B00',
+        fillColor: '#FF8C3A',
         fillOpacity: 0.12,
         weight: 2,
       }).addTo(map);
@@ -164,7 +164,7 @@ export function MapPinPicker({
           [activeCoords.lat, activeCoords.lng],
           [secondaryPin.lat, secondaryPin.lng],
         ],
-        { color: '#F97316', weight: 2.5, dashArray: '6, 6' }
+        { color: '#FF6B00', weight: 2.5, dashArray: '6, 6' }
       ).addTo(map);
 
       const bounds = L.latLngBounds([
@@ -241,7 +241,7 @@ export function MapPinPicker({
       {!readOnly && (
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280]" />
             <input
               type="text"
               value={searchQuery}
@@ -253,14 +253,14 @@ export function MapPinPicker({
                 }
               }}
               placeholder="Search street, barangay, or city..."
-              className="w-full rounded-xl border border-zinc-300 bg-white pl-9 pr-3 py-2 text-sm focus:border-[#F97316] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+              className="w-full rounded-xl border border-[#E7E5E4] bg-white pl-9 pr-3 py-2 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={handleSearch}
             disabled={searching}
-            className="rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 transition cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1C1917]/90 transition cursor-pointer disabled:opacity-50"
           >
             {searching ? 'Searching...' : 'Find'}
           </button>
@@ -268,7 +268,7 @@ export function MapPinPicker({
             type="button"
             onClick={handleUseGps}
             disabled={locating}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-50 border border-orange-200 px-3.5 py-2 text-xs font-semibold text-[#F97316] hover:bg-orange-100 transition cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3.5 py-2 text-xs font-semibold text-[#FF6B00] hover:bg-[#FF6B00]/15 transition cursor-pointer disabled:opacity-50"
           >
             <LocateFixed className="h-3.5 w-3.5" />
             {locating ? 'Locating...' : 'Pin My GPS'}
@@ -282,14 +282,14 @@ export function MapPinPicker({
 
       <div
         ref={containerRef}
-        className={`w-full ${heightClass} rounded-2xl border border-zinc-200 overflow-hidden shadow-inner bg-zinc-100`}
+        className={`w-full ${heightClass} rounded-2xl border border-[#E7E5E4] overflow-hidden shadow-inner bg-[#FCFBF9]`}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7280]">
         <span className="inline-flex items-center gap-1">
-          <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
-          Lat: <strong className="text-zinc-800">{activeCoords.lat.toFixed(5)}</strong>, Lng:{' '}
-          <strong className="text-zinc-800">{activeCoords.lng.toFixed(5)}</strong>
+          <MapPin className="h-3.5 w-3.5 text-[#FF6B00]" />
+          Lat: <strong className="text-[#1C1917]">{activeCoords.lat.toFixed(5)}</strong>, Lng:{' '}
+          <strong className="text-[#1C1917]">{activeCoords.lng.toFixed(5)}</strong>
         </span>
         {!readOnly && (
           <span>Click anywhere on the map or drag the pin to adjust exact location</span>

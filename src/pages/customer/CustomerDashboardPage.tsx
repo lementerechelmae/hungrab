@@ -345,12 +345,12 @@ export function CustomerDashboardPage() {
   // Suspended Customer Recovery Portal — lets suspended customers register a brand-new account cleanly
   if (profile?.status === 'suspended') {
     return (
-      <div className="min-h-screen bg-[#0F0F12] text-white flex items-center justify-center p-4 relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 -left-16 h-80 w-80 rounded-full bg-[#F97316]/25 blur-[130px] animate-hg-aurora" />
+      <div className="min-h-screen bg-[#1C1917] text-white flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -left-16 h-80 w-80 rounded-full bg-[#FF6B00]/25 blur-[130px] animate-hg-aurora" />
         <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-rose-500/20 blur-[130px] animate-hg-float-delayed" />
 
         <Tilt4DCard maxTilt={5} className="w-full max-w-lg relative z-10 rounded-3xl">
-          <div className="rounded-3xl bg-zinc-900/90 backdrop-blur-xl border border-zinc-700/80 p-7 sm:p-8 shadow-2xl space-y-5">
+          <div className="rounded-3xl bg-[#1C1917]/95 backdrop-blur-xl border border-white/15 p-7 sm:p-8 shadow-2xl space-y-5">
             <div className="flex items-start gap-3">
               <div className="h-12 w-12 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0">
                 <AlertTriangle className="h-6 w-6 text-red-400" />
@@ -362,7 +362,7 @@ export function CustomerDashboardPage() {
                 <h1 className="mt-1.5 text-xl font-extrabold">
                   Want to Register a New Account?
                 </h1>
-                <p className="text-xs text-zinc-400 mt-1">
+                <p className="text-xs text-stone-400 mt-1">
                   Current account: <strong className="text-white">{profile.email}</strong>
                 </p>
               </div>
@@ -380,7 +380,7 @@ export function CustomerDashboardPage() {
               </div>
             )}
 
-            <p className="text-xs text-zinc-300 leading-relaxed">
+            <p className="text-xs text-stone-300 leading-relaxed">
               This account has been suspended by an administrator and can no longer place orders. You can register a new active account below to continue using HunGrab.
             </p>
 
@@ -391,7 +391,7 @@ export function CustomerDashboardPage() {
                   await signOut();
                   navigate('/register', { replace: true });
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F97316] to-amber-500 hover:from-orange-500 hover:to-amber-400 py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/25 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/25 cursor-pointer"
               >
                 <UserPlus className="h-4 w-4" />
                 Register a New Account
@@ -412,7 +412,7 @@ export function CustomerDashboardPage() {
                   await signOut();
                   navigate('/', { replace: true });
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 py-2.5 text-xs font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 py-2.5 min-h-[44px] text-xs font-bold text-stone-300 hover:bg-white/10 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
                 Sign Out to Marketplace
@@ -454,7 +454,7 @@ export function CustomerDashboardPage() {
       headerRight={
         <Link
           to="/"
-          className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-2 text-xs font-bold text-white"
+          className="rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3.5 py-2 text-xs font-bold text-white"
         >
           Order Food
         </Link>
@@ -470,7 +470,7 @@ export function CustomerDashboardPage() {
       )}
 
       {feedback && (
-        <div className="mb-5 rounded-2xl bg-orange-50 border border-orange-200 p-3 text-xs font-bold text-orange-900 flex justify-between">
+        <div className="mb-5 rounded-2xl bg-[#FFF4ED] border border-[#FF6B00]/25 p-3 text-xs font-bold text-[#1C1917] flex justify-between">
           <span>{feedback}</span>
           <button
             type="button"
@@ -487,7 +487,7 @@ export function CustomerDashboardPage() {
         <div className="space-y-6 animate-hg-pop">
           {/* Gen Z Customer Hero Card */}
           <div
-            className="relative rounded-3xl overflow-hidden bg-[#141417] text-white p-6 sm:p-7 shadow-xl"
+            className="relative rounded-3xl overflow-hidden bg-[#1C1917] text-white p-6 sm:p-7 shadow-xl"
             style={{
               backgroundImage:
                 'linear-gradient(120deg, rgba(17,17,20,0.92), rgba(24,24,27,0.78)), url("https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=80")',
@@ -495,7 +495,7 @@ export function CustomerDashboardPage() {
               backgroundPosition: 'center',
             }}
           >
-            <div className="pointer-events-none absolute -top-12 right-10 h-44 w-44 rounded-full bg-[#F97316]/30 blur-3xl" />
+            <div className="pointer-events-none absolute -top-12 right-10 h-44 w-44 rounded-full bg-[#FF6B00]/30 blur-3xl" />
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <UserAvatar
@@ -504,13 +504,13 @@ export function CustomerDashboardPage() {
                   size="lg"
                 />
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F97316]/25 border border-[#F97316]/40 px-2.5 py-0.5 text-[10px] font-extrabold text-[#FB923C]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B00]/25 border border-[#FF6B00]/40 px-2.5 py-0.5 text-[10px] font-extrabold text-[#FF8C3A]">
                     READY TO ORDER
                   </span>
                   <h2 className="mt-1 text-xl sm:text-2xl font-extrabold">
                     Craving something fire today?
                   </h2>
-                  <p className="text-xs text-zinc-300 mt-0.5">
+                  <p className="text-xs text-stone-300 mt-0.5">
                     Search range: <strong className="text-white">{location.rangeKm === 0 ? 'All km' : `${location.rangeKm} km`}</strong> around {location.label}
                   </p>
                 </div>
@@ -536,7 +536,7 @@ export function CustomerDashboardPage() {
                 </div>
                 <Link
                   to="/"
-                  className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 transition active:scale-95"
+                  className="rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 transition active:scale-95"
                 >
                   Explore Nearby Menu
                 </Link>
@@ -546,7 +546,7 @@ export function CustomerDashboardPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Tilt4DCard glowColor="rgba(255,255,255,0.28)" className="rounded-2xl">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F97316] to-orange-600 text-white p-5 shadow-lg shadow-orange-500/20">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#FF6B00] to-[#E55D00] text-white p-5 shadow-lg shadow-orange-500/20">
                 <div className="absolute -right-4 -bottom-4 h-20 w-20 rounded-full bg-white/15" />
                 <p className="text-xs font-bold uppercase tracking-wide opacity-90">Total Orders</p>
                 <p className="mt-2 text-4xl font-extrabold">{orders.length}</p>
@@ -602,7 +602,7 @@ export function CustomerDashboardPage() {
                   className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent p-4 flex flex-col justify-between text-white">
-                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#F97316] px-2 py-0.5 text-[10px] font-extrabold">
+                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#FF6B00] px-2 py-0.5 text-[10px] font-extrabold">
                     <MapPin className="h-3 w-3" /> {addresses.length} Pins
                   </span>
                   <span className="text-sm font-extrabold">Edit Address Pins &rarr;</span>
@@ -631,20 +631,20 @@ export function CustomerDashboardPage() {
             </Tilt4DCard>
           </div>
 
-          <div className="rounded-3xl bg-white border border-zinc-200 p-6 shadow-xs">
+          <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 hg-warm-shadow">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-extrabold text-zinc-900">Recent Orders</h2>
+              <h2 className="text-base font-extrabold text-[#1C1917]">Recent Orders</h2>
               <button
                 type="button"
                 onClick={() => setActiveTab('orders')}
-                className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#FF6B00] hover:underline cursor-pointer"
               >
                 View All &rarr;
               </button>
             </div>
 
             {loading ? (
-              <p className="text-xs text-zinc-500">Loading your orders...</p>
+              <p className="text-xs text-[#6B7280]">Loading your orders...</p>
             ) : orders.length === 0 ? (
               <div className="py-8 text-center space-y-3">
                 <div className="flex justify-center -space-x-2 animate-hg-float">
@@ -659,10 +659,10 @@ export function CustomerDashboardPage() {
                     className="h-14 w-14 rounded-2xl object-cover border-2 border-white shadow-md rotate-6"
                   />
                 </div>
-                <p className="text-sm font-extrabold text-zinc-900">No orders yet — let&apos;s fix that!</p>
+                <p className="text-sm font-extrabold text-[#1C1917]">No orders yet — let&apos;s fix that!</p>
                 <Link
                   to="/"
-                  className="inline-block rounded-xl bg-[#F97316] hover:bg-orange-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-500/20"
+                  className="inline-block rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-500/20"
                 >
                   Browse Nearby Stores
                 </Link>
@@ -677,32 +677,32 @@ export function CustomerDashboardPage() {
                   return (
                     <div
                       key={o.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-100 bg-zinc-50 p-3"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E5E4] bg-[#FCFBF9] p-3"
                     >
                       <div className="flex items-center gap-3">
                         <img
                           src={firstImg}
                           alt=""
-                          className="h-14 w-14 rounded-xl object-cover border border-zinc-200 bg-white"
+                          className="h-14 w-14 rounded-xl object-cover border border-[#E7E5E4] bg-white"
                         />
                         <div>
-                          <p className="text-sm font-extrabold text-zinc-900">
+                          <p className="text-sm font-extrabold text-[#1C1917]">
                             {o.order_items?.[0]?.product_name_snapshot || o.business?.name}
                             {(o.order_items?.length ?? 0) > 1 &&
                               ` + ${(o.order_items?.length ?? 1) - 1} more`}
                           </p>
-                          <p className="text-xs text-zinc-500">
+                          <p className="text-xs text-[#6B7280]">
                             {o.business?.name} • {o.order_number}
                           </p>
                           <div className="mt-1 flex items-center gap-2">
-                            <span className="text-xs font-extrabold text-zinc-900">
+                            <span className="text-xs font-extrabold text-[#1C1917]">
                               {formatCurrency(o.total_amount)}
                             </span>
                             <OrderStatusBadge status={o.order_status} />
                           </div>
                         </div>
                       </div>
-                      <span className="text-xs text-zinc-400">
+                      <span className="text-xs text-[#6B7280]">
                         {new Date(o.created_at).toLocaleDateString()}
                       </span>
                     </div>
@@ -718,7 +718,7 @@ export function CustomerDashboardPage() {
       {activeTab === 'orders' && (
         <div className="space-y-4">
           {orders.length === 0 ? (
-            <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+            <div className="rounded-3xl bg-white border border-[#E7E5E4] p-10 text-center text-sm text-[#6B7280] hg-warm-shadow">
               You haven&apos;t placed any orders yet.
             </div>
           ) : (
@@ -731,32 +731,32 @@ export function CustomerDashboardPage() {
               return (
                 <div
                   key={order.id}
-                  className="rounded-3xl bg-white border border-zinc-200 p-5 shadow-xs space-y-4"
+                  className="rounded-3xl bg-white border border-[#E7E5E4] p-5 hg-warm-shadow space-y-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-zinc-900">
+                        <span className="text-sm font-extrabold text-[#1C1917]">
                           {order.order_number}
                         </span>
                         <OrderStatusBadge status={order.order_status} />
-                        <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-zinc-700">
+                        <span className="rounded-full bg-[#FCFBF9] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#1C1917]">
                           {order.order_type}
                         </span>
-                        <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold text-[#F97316]">
+                        <span className="rounded-full bg-[#FFF4ED] px-2.5 py-0.5 text-[10px] font-bold text-[#FF6B00]">
                           {order.schedule_mode === 'scheduled' && order.scheduled_for
                             ? `Scheduled: ${new Date(order.scheduled_for).toLocaleString()}`
                             : 'Right Away'}
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-500 mt-1">
-                        Store: <strong className="text-zinc-800">{order.business?.name}</strong> •{' '}
+                      <p className="text-xs text-[#6B7280] mt-1">
+                        Store: <strong className="text-[#1C1917]">{order.business?.name}</strong> •{' '}
                         {new Date(order.created_at).toLocaleString()}
                       </p>
                     </div>
 
                     <div className="text-right">
-                      <p className="text-lg font-extrabold text-[#F97316]">
+                      <p className="text-lg font-extrabold text-[#FF6B00]">
                         {formatCurrency(order.total_amount)}
                       </p>
                       <OrderStatusBadge status={tx?.payment_status ?? 'unpaid'} />
@@ -766,13 +766,13 @@ export function CustomerDashboardPage() {
                   {/* Progress Bar */}
                   {!['cancelled', 'rejected'].includes(order.order_status) && (
                     <div>
-                      <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#FCFBF9] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#F97316] transition-all duration-500"
+                          className="h-full rounded-full bg-[#FF6B00] transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="mt-1 flex justify-between text-[10px] font-semibold text-zinc-400">
+                      <div className="mt-1 flex justify-between text-[10px] font-semibold text-[#6B7280]">
                         <span>Pending</span>
                         <span>Confirmed</span>
                         <span>Preparing</span>
@@ -789,7 +789,7 @@ export function CustomerDashboardPage() {
                     {(order.order_items ?? []).map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center gap-3 rounded-xl bg-zinc-50 border border-zinc-100 p-2"
+                        className="flex items-center gap-3 rounded-xl bg-[#FCFBF9] border border-[#E7E5E4] p-2"
                       >
                         <img
                           src={
@@ -797,13 +797,13 @@ export function CustomerDashboardPage() {
                             'https://placehold.co/80x80?text=Food'
                           }
                           alt={item.product_name_snapshot}
-                          className="h-12 w-12 rounded-lg object-cover border border-zinc-200"
+                          className="h-12 w-12 rounded-lg object-cover border border-[#E7E5E4]"
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-zinc-900 truncate">
+                          <p className="text-xs font-bold text-[#1C1917] truncate">
                             {item.quantity}× {item.product_name_snapshot}
                           </p>
-                          <p className="text-[11px] text-zinc-500">
+                          <p className="text-[11px] text-[#6B7280]">
                             {formatCurrency(item.line_total)}
                           </p>
                         </div>
@@ -812,13 +812,13 @@ export function CustomerDashboardPage() {
                   </div>
 
                   {order.customer_reference_image_url && (
-                    <div className="flex items-center gap-3 text-xs bg-zinc-50 p-2.5 rounded-xl border border-zinc-200">
+                    <div className="flex items-center gap-3 text-xs bg-[#FCFBF9] p-2.5 rounded-xl border border-[#E7E5E4]">
                       <img
                         src={order.customer_reference_image_url}
                         alt="Uploaded reference"
                         className="h-12 w-12 rounded-lg object-cover"
                       />
-                      <span className="text-zinc-600 font-medium">
+                      <span className="text-[#6B7280] font-medium">
                         Your uploaded delivery/reference photo attached for seller
                       </span>
                     </div>
@@ -830,19 +830,19 @@ export function CustomerDashboardPage() {
                     </p>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E7E5E4]">
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => setReceiptOrder(order)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#E7E5E4] px-3 py-1.5 text-xs font-bold text-[#1C1917] hover:bg-[#FCFBF9] cursor-pointer"
                       >
                         <Receipt className="h-3.5 w-3.5" /> Receipt
                       </button>
                       <button
                         type="button"
                         onClick={() => setChatOrder(order)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#E7E5E4] px-3 py-1.5 text-xs font-bold text-[#1C1917] hover:bg-[#FCFBF9] cursor-pointer"
                       >
                         <MessageSquare className="h-3.5 w-3.5" /> Chat Seller
                       </button>
@@ -865,7 +865,7 @@ export function CustomerDashboardPage() {
                             setReviewOrder(order);
                             setReviewProductId(order.order_items?.[0]?.product_id ?? '');
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#F97316] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-orange-600 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#FF6B00] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#E55D00] cursor-pointer"
                         >
                           <Star className="h-3.5 w-3.5" /> Leave Review
                         </button>
@@ -881,12 +881,12 @@ export function CustomerDashboardPage() {
 
       {/* RESERVATIONS TAB */}
       {activeTab === 'reservations' && (
-        <div className="rounded-3xl bg-white border border-zinc-200 p-6">
-          <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+        <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 hg-warm-shadow">
+          <h2 className="text-base font-extrabold text-[#1C1917] mb-4">
             Dine-In Reservations
           </h2>
           {reservations.length === 0 ? (
-            <p className="text-sm text-zinc-500 text-center py-8">
+            <p className="text-sm text-[#6B7280] text-center py-8">
               No reservations booked yet.
             </p>
           ) : (
@@ -894,18 +894,18 @@ export function CustomerDashboardPage() {
               {reservations.map((r) => (
                 <div
                   key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E5E4] p-4"
                 >
                   <div>
-                    <p className="text-sm font-extrabold text-zinc-900">
+                    <p className="text-sm font-extrabold text-[#1C1917]">
                       {r.business?.name ?? 'Store Closed / Removed'}
                     </p>
-                    <p className="text-xs text-zinc-600">
+                    <p className="text-xs text-[#6B7280]">
                       {r.reservation_date} at {formatTime12h(r.reservation_time)} •{' '}
                       <strong>{r.guest_count} guests</strong> ({r.schedule_mode.replace('_', ' ')})
                     </p>
                     {r.special_requests && (
-                      <p className="text-xs text-zinc-500 mt-0.5">
+                      <p className="text-xs text-[#6B7280] mt-0.5">
                         Note: {r.special_requests}
                       </p>
                     )}
@@ -946,17 +946,17 @@ export function CustomerDashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={handleSaveAddress}
-            className="lg:col-span-7 rounded-3xl bg-white border border-zinc-200 p-5 sm:p-6 space-y-3 shadow-xs"
+            className="lg:col-span-7 rounded-3xl bg-white border border-[#E7E5E4] p-5 sm:p-6 space-y-3 hg-warm-shadow"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+              <h2 className="text-base font-extrabold text-[#1C1917] flex items-center gap-2">
                 {editingAddressId ? (
                   <>
-                    <Edit3 className="h-4 w-4 text-[#F97316]" /> Edit Saved Address
+                    <Edit3 className="h-4 w-4 text-[#FF6B00]" /> Edit Saved Address
                   </>
                 ) : (
                   <>
-                    <Plus className="h-4 w-4 text-[#F97316]" /> Add Delivery Address &amp; Map Pin
+                    <Plus className="h-4 w-4 text-[#FF6B00]" /> Add Delivery Address &amp; Map Pin
                   </>
                 )}
               </h2>
@@ -965,7 +965,7 @@ export function CustomerDashboardPage() {
                 type="button"
                 onClick={() => void handleAutoLocateAddress()}
                 disabled={autoLocatingAddr}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-extrabold text-[#F97316] hover:bg-orange-100 cursor-pointer disabled:opacity-60"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-extrabold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer disabled:opacity-60"
               >
                 <LocateFixed className={`h-3.5 w-3.5 ${autoLocatingAddr ? 'animate-spin' : ''}`} />
                 {autoLocatingAddr ? 'Detecting GPS...' : 'Turn On Location (Auto-Pin & Fill)'}
@@ -978,21 +978,21 @@ export function CustomerDashboardPage() {
                 value={addrLabel}
                 onChange={(e) => setAddrLabel(e.target.value)}
                 placeholder="Label (Home, Office)"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
               <input
                 type="text"
                 value={addrHouse}
                 onChange={(e) => setAddrHouse(e.target.value)}
                 placeholder="House # / Building"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
               <input
                 type="text"
                 value={addrStreet}
                 onChange={(e) => setAddrStreet(e.target.value)}
                 placeholder="Street"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
               <input
                 type="text"
@@ -1000,7 +1000,7 @@ export function CustomerDashboardPage() {
                 value={addrBarangay}
                 onChange={(e) => setAddrBarangay(e.target.value)}
                 placeholder="Barangay *"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
               <input
                 type="text"
@@ -1008,7 +1008,7 @@ export function CustomerDashboardPage() {
                 value={addrCity}
                 onChange={(e) => setAddrCity(e.target.value)}
                 placeholder="City / Municipality *"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
               <input
                 type="text"
@@ -1016,7 +1016,7 @@ export function CustomerDashboardPage() {
                 value={addrProvince}
                 onChange={(e) => setAddrProvince(e.target.value)}
                 placeholder="Province *"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1025,14 +1025,14 @@ export function CustomerDashboardPage() {
                 value={addrPostal}
                 onChange={(e) => setAddrPostal(e.target.value)}
                 placeholder="Postal Code"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
               <input
                 type="text"
                 value={addrNotes}
                 onChange={(e) => setAddrNotes(e.target.value)}
                 placeholder="Delivery Instructions (Landmark)"
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
               />
             </div>
             <input
@@ -1041,7 +1041,7 @@ export function CustomerDashboardPage() {
               value={addrComplete}
               onChange={(e) => setAddrComplete(e.target.value)}
               placeholder="Complete Address Summary *"
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
             />
             <MapPinPicker
               value={addrCoords}
@@ -1058,7 +1058,7 @@ export function CustomerDashboardPage() {
                 <button
                   type="button"
                   onClick={resetAddressForm}
-                  className="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-bold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+                  className="rounded-xl border border-[#E7E5E4] px-4 py-2.5 text-sm font-bold text-[#1C1917] hover:bg-[#FCFBF9] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1066,7 +1066,7 @@ export function CustomerDashboardPage() {
               <button
                 type="submit"
                 disabled={addrSaving}
-                className="flex-1 rounded-xl bg-[#F97316] py-2.5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer"
+                className="flex-1 rounded-xl bg-[#FF6B00] py-2.5 text-sm font-bold text-white hover:bg-[#E55D00] cursor-pointer"
               >
                 {addrSaving
                   ? 'Saving...'
@@ -1078,11 +1078,11 @@ export function CustomerDashboardPage() {
           </form>
 
           <div className="lg:col-span-5 space-y-3">
-            <h2 className="text-base font-extrabold text-zinc-900">
+            <h2 className="text-base font-extrabold text-[#1C1917]">
               Saved Addresses ({addresses.length})
             </h2>
             {addresses.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-zinc-200 p-6 text-xs text-zinc-500">
+              <div className="rounded-2xl bg-white border border-[#E7E5E4] p-6 text-xs text-[#6B7280]">
                 No saved addresses yet. Turn on location or pin one on the left!
               </div>
             ) : (
@@ -1091,13 +1091,13 @@ export function CustomerDashboardPage() {
                   key={a.id}
                   className={`rounded-2xl bg-white border p-4 space-y-1.5 transition ${
                     editingAddressId === a.id
-                      ? 'border-[#F97316] ring-2 ring-orange-500/20'
-                      : 'border-zinc-200'
+                      ? 'border-[#FF6B00] ring-2 ring-[#FF6B00]/15'
+                      : 'border-[#E7E5E4]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-zinc-900 flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
+                    <span className="text-xs font-extrabold text-[#1C1917] flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 text-[#FF6B00]" />
                       {a.label}
                       {a.is_default && (
                         <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-700">
@@ -1109,7 +1109,7 @@ export function CustomerDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleStartEditAddress(a)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 hover:bg-orange-50 px-2 py-1 text-[11px] font-bold text-zinc-700 hover:text-[#F97316] cursor-pointer"
+                        className="min-h-[36px] inline-flex items-center gap-1 rounded-lg bg-[#FCFBF9] border border-[#E7E5E4] hover:bg-[#FFF4ED] px-2.5 py-1 text-[11px] font-bold text-[#1C1917] hover:text-[#FF6B00] cursor-pointer"
                         title="Edit Address"
                       >
                         <Edit3 className="h-3 w-3" /> Edit
@@ -1128,7 +1128,7 @@ export function CustomerDashboardPage() {
                       </button>
                     </div>
                   </div>
-                  <p className="text-xs text-zinc-600">{a.complete_address}</p>
+                  <p className="text-xs text-[#6B7280]">{a.complete_address}</p>
                   <div className="flex items-center justify-between pt-1">
                     <button
                       type="button"
@@ -1140,7 +1140,7 @@ export function CustomerDashboardPage() {
                         );
                         setFeedback(`Marketplace location switched to "${a.label}"`);
                       }}
-                      className="text-[11px] font-bold text-[#F97316] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-[#FF6B00] hover:underline cursor-pointer"
                     >
                       Use for Nearby Search
                     </button>
@@ -1163,7 +1163,7 @@ export function CustomerDashboardPage() {
                             await loadCustomerData();
                           }
                         }}
-                        className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-800 cursor-pointer"
+                        className="text-[11px] font-semibold text-[#6B7280] hover:text-[#1C1917] cursor-pointer"
                       >
                         Set Default
                       </button>
@@ -1178,12 +1178,12 @@ export function CustomerDashboardPage() {
 
       {/* FAVORITES TAB */}
       {activeTab === 'favorites' && (
-        <div className="rounded-3xl bg-white border border-zinc-200 p-6">
-          <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+        <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 hg-warm-shadow">
+          <h2 className="text-base font-extrabold text-[#1C1917] mb-4">
             Saved Favorites ({favorites.length})
           </h2>
           {favorites.length === 0 ? (
-            <p className="text-sm text-zinc-500 text-center py-8">
+            <p className="text-sm text-[#6B7280] text-center py-8">
               Click the heart icon on products or stores to save them here.
             </p>
           ) : (
@@ -1191,7 +1191,7 @@ export function CustomerDashboardPage() {
               {favorites.map((fav) => (
                 <div
                   key={fav.id}
-                  className="rounded-2xl border border-zinc-200 p-3 flex items-center justify-between gap-3"
+                  className="rounded-2xl border border-[#E7E5E4] p-3 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <img
@@ -1204,10 +1204,10 @@ export function CustomerDashboardPage() {
                       className="h-12 w-12 rounded-xl object-cover shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-zinc-900 truncate">
+                      <p className="text-xs font-extrabold text-[#1C1917] truncate">
                         {fav.product?.name ?? fav.business?.name}
                       </p>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-[#6B7280]">
                         {fav.product
                           ? formatCurrency(fav.product.base_price)
                           : fav.business?.city_municipality}
@@ -1233,22 +1233,22 @@ export function CustomerDashboardPage() {
 
       {/* REVIEWS TAB */}
       {activeTab === 'reviews' && (
-        <div className="rounded-3xl bg-white border border-zinc-200 p-6 space-y-3">
-          <h2 className="text-base font-extrabold text-zinc-900">
+        <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 space-y-3">
+          <h2 className="text-base font-extrabold text-[#1C1917]">
             My Submitted Reviews ({reviews.length})
           </h2>
           {reviews.length === 0 ? (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-[#6B7280]">
               Complete an order in &ldquo;My Orders&rdquo; to submit a rating and review!
             </p>
           ) : (
             reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4"
+                className="rounded-2xl bg-[#FCFBF9] border border-[#E7E5E4] p-4"
               >
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-extrabold text-zinc-900">
+                  <span className="text-sm font-extrabold text-[#1C1917]">
                     {rev.business?.name}{' '}
                     {rev.product?.name && `• ${rev.product.name}`}
                   </span>
@@ -1257,7 +1257,7 @@ export function CustomerDashboardPage() {
                     {rev.business_rating}/5
                   </span>
                 </div>
-                <p className="text-xs text-zinc-700 mt-1">{rev.comment}</p>
+                <p className="text-xs text-[#1C1917] mt-1">{rev.comment}</p>
               </div>
             ))
           )}
@@ -1304,20 +1304,20 @@ export function CustomerDashboardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
             onSubmit={handleSubmitReview}
-            className="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white border border-[#E7E5E4] p-6 space-y-4 hg-warm-shadow pb-safe"
           >
-            <h3 className="text-lg font-extrabold text-zinc-900">
+            <h3 className="text-lg font-extrabold text-[#1C1917]">
               Rate {reviewOrder.business?.name}
             </h3>
             {(reviewOrder.order_items?.length ?? 0) > 0 && (
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                <label className="block text-xs font-semibold text-[#1C1917] mb-1">
                   Product Reviewed
                 </label>
                 <select
                   value={reviewProductId}
                   onChange={(e) => setReviewProductId(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-xs"
                 >
                   <option value="">General Store Review</option>
                   {reviewOrder.order_items?.map(
@@ -1332,7 +1332,7 @@ export function CustomerDashboardPage() {
               </div>
             )}
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
                 Rating (1–5 Stars)
               </label>
               <div className="flex gap-2">
@@ -1347,7 +1347,7 @@ export function CustomerDashboardPage() {
                       className={`h-6 w-6 ${
                         star <= reviewRating
                           ? 'fill-amber-400 text-amber-400'
-                          : 'text-zinc-300'
+                          : 'text-[#E7E5E4]'
                       }`}
                     />
                   </button>
@@ -1360,20 +1360,20 @@ export function CustomerDashboardPage() {
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
               placeholder="Share your feedback on the food, drinks, and service..."
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReviewOrder(null)}
-                className="rounded-xl border border-zinc-300 px-4 py-2 text-xs font-bold cursor-pointer"
+                className="rounded-xl border border-[#E7E5E4] px-4 py-2 text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={reviewSubmitting}
-                className="rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                className="rounded-xl bg-[#FF6B00] px-4 py-2 text-xs font-bold text-white cursor-pointer"
               >
                 {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
               </button>

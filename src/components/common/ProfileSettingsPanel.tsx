@@ -176,12 +176,12 @@ export function ProfileSettingsPanel({
   };
 
   return (
-    <div className="rounded-3xl bg-white border border-zinc-200 p-6 max-w-2xl space-y-6 shadow-xs">
+    <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 max-w-2xl space-y-6 hg-warm-shadow">
       <div>
-        <h2 className="text-lg font-extrabold text-zinc-900">
+        <h2 className="text-lg font-display font-extrabold text-[#1C1917]">
           My Profile &amp; Photo Settings
         </h2>
-        <p className="text-xs text-zinc-500 mt-0.5">
+        <p className="text-xs text-[#6B7280] mt-0.5">
           Use your Google profile picture or upload a custom photo directly from your device.
         </p>
       </div>
@@ -198,7 +198,7 @@ export function ProfileSettingsPanel({
       )}
 
       {/* Avatar Source Section */}
-      <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 flex flex-wrap items-center gap-5">
+      <div className="rounded-2xl bg-[#FCFBF9] border border-[#E7E5E4] p-4 flex flex-wrap items-center gap-5">
         <UserAvatar
           avatarUrl={profile?.avatar_url}
           fullName={profile?.full_name}
@@ -207,14 +207,14 @@ export function ProfileSettingsPanel({
 
         <div className="flex-1 min-w-[220px] space-y-2.5">
           <div>
-            <p className="text-sm font-extrabold text-zinc-900">
+            <p className="text-sm font-extrabold text-[#1C1917]">
               {profile?.full_name}
             </p>
-            <p className="text-xs text-zinc-500">{profile?.email}</p>
+            <p className="text-xs text-[#6B7280]">{profile?.email}</p>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer transition">
+            <label className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3.5 py-2 text-xs font-bold text-white cursor-pointer transition">
               <Upload className="h-3.5 w-3.5" />
               {uploadingPhoto ? 'Uploading...' : 'Upload from Device'}
               <input
@@ -231,9 +231,9 @@ export function ProfileSettingsPanel({
                 type="button"
                 disabled={uploadingPhoto || profile?.avatar_url === googleAvatarUrl}
                 onClick={() => void handleUseGoogleAvatar()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-zinc-300 hover:border-[#F97316] px-3.5 py-2 text-xs font-bold text-zinc-800 cursor-pointer disabled:opacity-50 transition"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#E7E5E4] hover:border-[#FF6B00] px-3.5 py-2 text-xs font-bold text-[#1C1917] cursor-pointer disabled:opacity-50 transition"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-[#F97316]" />
+                <RefreshCw className="h-3.5 w-3.5 text-[#FF6B00]" />
                 {profile?.avatar_url === googleAvatarUrl
                   ? 'Using Google Photo'
                   : 'Use Google Photo'}
@@ -245,7 +245,7 @@ export function ProfileSettingsPanel({
                 type="button"
                 disabled={uploadingPhoto}
                 onClick={() => void handleRemovePhoto()}
-                className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove
@@ -254,7 +254,7 @@ export function ProfileSettingsPanel({
           </div>
 
           {!googleAvatarUrl && (
-            <p className="text-[11px] text-zinc-500 flex items-center gap-1">
+            <p className="text-[11px] text-[#6B7280] flex items-center gap-1">
               <ImagePlus className="h-3.5 w-3.5" />
               Signed up with email? Upload any JPG, PNG, or WebP from your device (or sign in via Google to sync your Google photo).
             </p>
@@ -265,7 +265,7 @@ export function ProfileSettingsPanel({
       {/* Account Details Form */}
       <form noValidate onSubmit={handleSaveDetails} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+          <label className="block text-xs font-semibold text-[#1C1917] mb-1">
             Complete Name
           </label>
           <input
@@ -278,7 +278,7 @@ export function ProfileSettingsPanel({
             className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
               fieldErrors.fullName
                 ? 'border-red-500 ring-2 ring-red-500/20'
-                : 'border-zinc-300 focus:border-[#F97316]'
+                : 'border-[#E7E5E4] focus:border-[#FF6B00]'
             }`}
           />
           {fieldErrors.fullName && (
@@ -287,7 +287,7 @@ export function ProfileSettingsPanel({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+          <label className="block text-xs font-semibold text-[#1C1917] mb-1">
             Mobile Number
           </label>
           <input
@@ -301,7 +301,7 @@ export function ProfileSettingsPanel({
             className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
               fieldErrors.mobileNumber
                 ? 'border-red-500 ring-2 ring-red-500/20'
-                : 'border-zinc-300 focus:border-[#F97316]'
+                : 'border-[#E7E5E4] focus:border-[#FF6B00]'
             }`}
           />
           {fieldErrors.mobileNumber && (
@@ -311,7 +311,7 @@ export function ProfileSettingsPanel({
 
         {showRangeSetting && (
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label className="block text-xs font-semibold text-[#1C1917] mb-1">
               Preferred Marketplace Distance Range (km)
             </label>
             <input
@@ -326,7 +326,7 @@ export function ProfileSettingsPanel({
               className={`w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
                 fieldErrors.rangeKm
                   ? 'border-red-500 ring-2 ring-red-500/20'
-                  : 'border-zinc-300 focus:border-[#F97316]'
+                  : 'border-[#E7E5E4] focus:border-[#FF6B00]'
               }`}
             />
             {fieldErrors.rangeKm && (
@@ -338,7 +338,7 @@ export function ProfileSettingsPanel({
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer disabled:opacity-60"
+          className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-5 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer disabled:opacity-60"
         >
           {saving ? 'Saving...' : 'Save Profile Changes'}
         </button>
@@ -361,7 +361,7 @@ export function ProfileSettingsPanel({
           <button
             type="button"
             onClick={() => setDeleteDialogOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer transition"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer transition"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete My {profile.role === 'seller' ? 'Seller ' : ''}Account

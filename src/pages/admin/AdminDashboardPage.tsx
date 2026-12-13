@@ -303,7 +303,7 @@ export function AdminDashboardPage() {
       )}
       {loading ? (
         <div className="flex justify-center py-20">
-          <div className="h-10 w-10 rounded-full border-4 border-[#F97316] border-t-transparent animate-spin" />
+          <div className="h-10 w-10 rounded-full border-4 border-[#FF6B00] border-t-transparent animate-spin" />
         </div>
       ) : (
         <>
@@ -317,7 +317,7 @@ export function AdminDashboardPage() {
                 glowColor="rgba(249, 115, 22, 0.25)"
               >
                 <div
-                  className="relative rounded-3xl overflow-hidden bg-[#121215] text-white p-6 shadow-xl"
+                  className="relative rounded-3xl overflow-hidden bg-[#1C1917] text-white p-6 shadow-xl"
                   style={{
                     backgroundImage:
                       'linear-gradient(120deg, rgba(18,18,21,0.94), rgba(24,24,27,0.82)), url("https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80")',
@@ -325,8 +325,8 @@ export function AdminDashboardPage() {
                     backgroundPosition: 'center',
                   }}
                 >
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F97316] to-transparent animate-hg-scan" />
-                  <div className="pointer-events-none absolute -top-12 right-16 h-40 w-40 rounded-full bg-[#F97316]/30 blur-3xl animate-hg-aurora" />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF6B00] to-transparent animate-hg-scan" />
+                  <div className="pointer-events-none absolute -top-12 right-16 h-40 w-40 rounded-full bg-[#FF6B00]/30 blur-3xl animate-hg-aurora" />
                   <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-0.5 text-[10px] font-extrabold text-emerald-300">
@@ -336,7 +336,7 @@ export function AdminDashboardPage() {
                       <h2 className="mt-2 text-xl sm:text-2xl font-extrabold">
                         HunGrab Command Center
                       </h2>
-                      <p className="text-xs text-zinc-300 mt-0.5">
+                      <p className="text-xs text-stone-300 mt-0.5">
                         Monitor vendor approvals, live cash transactions, product compliance, and platform growth.
                       </p>
                     </div>
@@ -346,23 +346,23 @@ export function AdminDashboardPage() {
                         <img
                           src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=150&q=80"
                           alt=""
-                          className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                          className="h-10 w-10 rounded-full object-cover border-2 border-[#1C1917] shadow-lg"
                         />
                         <img
                           src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=150&q=80"
                           alt=""
-                          className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                          className="h-10 w-10 rounded-full object-cover border-2 border-[#1C1917] shadow-lg"
                         />
                         <img
                           src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=150&q=80"
                           alt=""
-                          className="h-10 w-10 rounded-full object-cover border-2 border-zinc-800 shadow-lg"
+                          className="h-10 w-10 rounded-full object-cover border-2 border-[#1C1917] shadow-lg"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={() => setActiveTab('sellers')}
-                        className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 cursor-pointer"
+                        className="rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-orange-500/30 cursor-pointer"
                       >
                         Pending Stores ({sellerCounts.pending})
                       </button>
@@ -382,7 +382,7 @@ export function AdminDashboardPage() {
                 <Tilt4DCard className="rounded-2xl">
                   <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-5 h-full">
                     <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Total Sellers</p>
-                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                    <p className="mt-2 text-3xl font-extrabold text-[#1C1917]">
                       {allProfiles.filter((p) => p.role === 'seller').length || businesses.length}
                     </p>
                     <p className="text-[11px] text-emerald-700 mt-1">
@@ -391,12 +391,12 @@ export function AdminDashboardPage() {
                   </div>
                 </Tilt4DCard>
                 <Tilt4DCard className="rounded-2xl">
-                  <div className="rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 p-5 h-full">
-                    <p className="text-xs font-bold text-orange-800 uppercase tracking-wide">Total Customers</p>
-                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                  <div className="rounded-2xl bg-[#FFF4ED] border border-[#FF6B00]/25 p-5 h-full">
+                    <p className="text-xs font-bold text-[#FF6B00] uppercase tracking-wide">Total Customers</p>
+                    <p className="mt-2 text-3xl font-extrabold text-[#1C1917]">
                       {onlyCustomers.length}
                     </p>
-                    <p className="text-[11px] text-orange-700 mt-1">
+                    <p className="text-[11px] text-[#6B7280] mt-1">
                       {summary?.total_products ?? products.length} active menu items
                     </p>
                   </div>
@@ -406,7 +406,7 @@ export function AdminDashboardPage() {
                     <p className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
                       Total Transactions
                     </p>
-                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                    <p className="mt-2 text-3xl font-extrabold text-[#1C1917]">
                       {formatCurrency(summary?.gross_order_volume ?? 0)}
                     </p>
                     <p className="text-[11px] text-emerald-700 mt-1">
@@ -419,13 +419,13 @@ export function AdminDashboardPage() {
                     <p className="text-xs font-bold text-amber-800 uppercase tracking-wide">
                       Pending Approvals
                     </p>
-                    <p className="mt-2 text-3xl font-extrabold text-zinc-900">
+                    <p className="mt-2 text-3xl font-extrabold text-[#1C1917]">
                       {sellerCounts.pending + sellerCounts.no_store + sellerCounts.appeals}
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab('sellers')}
-                      className="text-[11px] font-bold text-[#F97316] hover:underline mt-1 cursor-pointer"
+                      className="text-[11px] font-bold text-[#FF6B00] hover:underline mt-1 cursor-pointer"
                     >
                       Review Sellers &rarr;
                     </button>
@@ -450,7 +450,7 @@ export function AdminDashboardPage() {
                       className="h-full w-full object-cover group-hover:scale-110 transition duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent p-4 flex flex-col justify-between text-white">
-                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-extrabold">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#FF6B00] px-2.5 py-0.5 text-[10px] font-extrabold">
                         <RefreshCw className="h-3 w-3" /> {sellerCounts.appeals} Suspended / Appeals
                       </span>
                       <span className="text-sm font-extrabold">Seller Re-Registration Queue &rarr;</span>
@@ -501,11 +501,11 @@ export function AdminDashboardPage() {
 
               {/* Sales Overview Chart + Recent Activities */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-7 rounded-3xl bg-white border border-zinc-200 p-6 shadow-xs">
-                  <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+                <div className="lg:col-span-7 rounded-3xl bg-white border border-[#E7E5E4] p-6 hg-warm-shadow">
+                  <h2 className="text-base font-extrabold text-[#1C1917] mb-4">
                     Sales Overview (Last 6 Months)
                   </h2>
-                  <div className="h-52 flex items-end justify-between gap-3 pt-6 px-2 border-b border-zinc-100">
+                  <div className="h-52 flex items-end justify-between gap-3 pt-6 px-2 border-b border-[#E7E5E4]">
                     {monthlyChart.months.map((m) => {
                       const heightPct = Math.max(
                         8,
@@ -516,14 +516,14 @@ export function AdminDashboardPage() {
                           key={m.key}
                           className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
                         >
-                          <span className="text-[10px] font-bold text-zinc-600">
+                          <span className="text-[10px] font-bold text-[#6B7280]">
                             {m.total > 0 ? formatCurrency(m.total) : '₱0'}
                           </span>
                           <div
-                            className="w-full max-w-[44px] rounded-t-xl bg-gradient-to-t from-[#F97316] to-orange-300 transition-all duration-500"
+                            className="w-full max-w-[44px] rounded-t-xl bg-gradient-to-t from-[#FF6B00] to-[#FF8C3A] transition-all duration-500"
                             style={{ height: `${heightPct}%` }}
                           />
-                          <span className="text-xs font-bold text-zinc-600 pb-2">
+                          <span className="text-xs font-bold text-[#6B7280] pb-2">
                             {m.label}
                           </span>
                         </div>
@@ -532,12 +532,12 @@ export function AdminDashboardPage() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 rounded-3xl bg-white border border-zinc-200 p-6 shadow-xs">
-                  <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+                <div className="lg:col-span-5 rounded-3xl bg-white border border-[#E7E5E4] p-6 hg-warm-shadow">
+                  <h2 className="text-base font-extrabold text-[#1C1917] mb-4">
                     Recent Activities
                   </h2>
                   {auditLogs.length === 0 ? (
-                    <p className="text-xs text-zinc-500 py-8 text-center">
+                    <p className="text-xs text-[#6B7280] py-8 text-center">
                       No administrative actions logged yet.
                     </p>
                   ) : (
@@ -545,16 +545,16 @@ export function AdminDashboardPage() {
                       {auditLogs.slice(0, 6).map((log) => (
                         <div
                           key={log.id}
-                          className="flex items-start gap-3 rounded-2xl bg-zinc-50 p-3 border border-zinc-100"
+                          className="flex items-start gap-3 rounded-2xl bg-[#FCFBF9] p-3 border border-[#E7E5E4]"
                         >
-                          <div className="h-8 w-8 rounded-xl bg-orange-100 text-[#F97316] flex items-center justify-center shrink-0">
+                          <div className="h-8 w-8 rounded-xl bg-[#FFF4ED] text-[#FF6B00] flex items-center justify-center shrink-0">
                             <ShieldAlert className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-zinc-900 capitalize">
+                            <p className="text-xs font-bold text-[#1C1917] capitalize">
                               {log.action.replace(/_/g, ' ')}
                             </p>
-                            <p className="text-[11px] text-zinc-500 truncate">
+                            <p className="text-[11px] text-[#6B7280] truncate">
                               {String(
                                 (log.details as { business_name?: string; product_name?: string; email?: string })
                                   ?.business_name ??
@@ -563,7 +563,7 @@ export function AdminDashboardPage() {
                                   log.entity_type
                               )}
                             </p>
-                            <p className="text-[10px] text-zinc-400">
+                            <p className="text-[10px] text-[#6B7280]">
                               {new Date(log.created_at).toLocaleString()}
                             </p>
                           </div>
@@ -596,8 +596,8 @@ export function AdminDashboardPage() {
                     onClick={() => setSellerTab(tab.key)}
                     className={`rounded-xl px-4 py-2 text-xs font-bold cursor-pointer transition ${
                       sellerTab === tab.key
-                        ? 'bg-[#F97316] text-white shadow-md shadow-orange-500/20'
-                        : 'bg-white border border-zinc-200 text-zinc-700 hover:border-[#F97316]'
+                        ? 'bg-[#FF6B00] text-white shadow-md shadow-orange-500/20'
+                        : 'bg-white border border-[#E7E5E4] text-[#1C1917] hover:border-[#FF6B00]'
                     }`}
                   >
                     {tab.label}
@@ -607,7 +607,7 @@ export function AdminDashboardPage() {
 
               {sellerTab === 'no_store' ? (
                 sellersWithoutStore.length === 0 ? (
-                  <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+                  <div className="rounded-3xl bg-white border border-[#E7E5E4] p-10 text-center text-sm text-[#6B7280] hg-warm-shadow">
                     All registered seller accounts have already submitted a store application.
                   </div>
                 ) : (
@@ -615,7 +615,7 @@ export function AdminDashboardPage() {
                     {sellersWithoutStore.map((seller) => (
                       <div
                         key={seller.id}
-                        className="rounded-3xl bg-white border border-zinc-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
+                        className="rounded-3xl bg-white border border-[#E7E5E4] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
                       >
                         <div className="flex items-center gap-4">
                           <UserAvatar
@@ -625,7 +625,7 @@ export function AdminDashboardPage() {
                           />
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-base font-extrabold text-zinc-900">
+                              <h3 className="text-base font-extrabold text-[#1C1917]">
                                 {seller.full_name}
                               </h3>
                               <OrderStatusBadge status={seller.status} />
@@ -633,10 +633,10 @@ export function AdminDashboardPage() {
                                 Awaiting Store Application
                               </span>
                             </div>
-                            <p className="text-xs text-zinc-600 mt-0.5">
+                            <p className="text-xs text-[#6B7280] mt-0.5">
                               {seller.email} • {seller.mobile_number || 'No mobile yet'}
                             </p>
-                            <p className="text-[11px] text-zinc-400 mt-0.5">
+                            <p className="text-[11px] text-[#6B7280] mt-0.5">
                               Registered: {new Date(seller.created_at).toLocaleString()}
                             </p>
                           </div>
@@ -675,7 +675,7 @@ export function AdminDashboardPage() {
                 )
               ) : sellerTab === 'appeals' ? (
                 suspendedAndAppealSellers.length === 0 ? (
-                  <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+                  <div className="rounded-3xl bg-white border border-[#E7E5E4] p-10 text-center text-sm text-[#6B7280] hg-warm-shadow">
                     No suspended seller accounts or pending re-registration appeals.
                   </div>
                 ) : (
@@ -685,7 +685,7 @@ export function AdminDashboardPage() {
                       return (
                         <div
                           key={seller.id}
-                          className="rounded-3xl bg-white border border-zinc-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
+                          className="rounded-3xl bg-white border border-[#E7E5E4] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
                         >
                           <div className="flex items-start gap-4 max-w-2xl">
                             <UserAvatar
@@ -695,17 +695,17 @@ export function AdminDashboardPage() {
                             />
                             <div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-base font-extrabold text-zinc-900">
+                                <h3 className="text-base font-extrabold text-[#1C1917]">
                                   {seller.full_name}
                                 </h3>
                                 <OrderStatusBadge status={seller.status} />
                                 {seller.re_registration_requested && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-200 px-2.5 py-0.5 text-[10px] font-extrabold text-[#EA580C]">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF4ED] border border-[#FF6B00]/25 px-2.5 py-0.5 text-[10px] font-extrabold text-[#FF6B00]">
                                     <RefreshCw className="h-3 w-3" /> Re-Registration Requested
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-zinc-600 mt-0.5">
+                              <p className="text-xs text-[#6B7280] mt-0.5">
                                 {seller.email} • {seller.mobile_number || 'No mobile'}
                                 {sellerBiz && ` • Store: ${sellerBiz.name}`}
                               </p>
@@ -752,7 +752,7 @@ export function AdminDashboardPage() {
                   </div>
                 )
               ) : filteredSellers.length === 0 ? (
-                <div className="rounded-3xl bg-white border border-zinc-200 p-10 text-center text-sm text-zinc-500">
+                <div className="rounded-3xl bg-white border border-[#E7E5E4] p-10 text-center text-sm text-[#6B7280] hg-warm-shadow">
                   No {sellerTab} seller store applications.
                 </div>
               ) : (
@@ -762,17 +762,17 @@ export function AdminDashboardPage() {
                     return (
                       <div
                         key={biz.id}
-                        className="rounded-3xl bg-white border border-zinc-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
+                        className="rounded-3xl bg-white border border-[#E7E5E4] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
                       >
                         <div className="flex items-start gap-4 max-w-2xl">
                           <img
                             src={biz.logo_url || 'https://placehold.co/96x96?text=Store'}
                             alt={biz.name}
-                            className="h-16 w-16 rounded-2xl object-cover border border-zinc-200 shrink-0"
+                            className="h-16 w-16 rounded-2xl object-cover border border-[#E7E5E4] shrink-0"
                           />
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-base font-extrabold text-zinc-900">
+                              <h3 className="text-base font-extrabold text-[#1C1917]">
                                 {biz.name}
                               </h3>
                               <OrderStatusBadge status={biz.approval_status} />
@@ -783,14 +783,14 @@ export function AdminDashboardPage() {
                               )}
                             </div>
                             {owner && (
-                              <p className="text-xs font-semibold text-[#F97316] mt-0.5">
+                              <p className="text-xs font-semibold text-[#FF6B00] mt-0.5">
                                 Owner: {owner.full_name} ({owner.email})
                               </p>
                             )}
-                            <p className="text-xs text-zinc-600 mt-0.5">
+                            <p className="text-xs text-[#6B7280] mt-0.5">
                               {biz.description}
                             </p>
-                            <p className="text-[11px] text-zinc-500 mt-1">
+                            <p className="text-[11px] text-[#6B7280] mt-1">
                               {biz.address_line}, {biz.city_municipality}, {biz.province} •{' '}
                               {biz.contact_phone} • Pin: {biz.latitude.toFixed(4)},{' '}
                               {biz.longitude.toFixed(4)}
@@ -857,7 +857,7 @@ export function AdminDashboardPage() {
                               }}
                               className={`rounded-xl px-3.5 py-2 text-xs font-bold border cursor-pointer ${
                                 owner.status === 'active'
-                                  ? 'border-zinc-300 bg-white text-zinc-700 hover:border-red-400 hover:text-red-600'
+                                  ? 'border-[#E7E5E4] bg-white text-[#1C1917] hover:border-red-400 hover:text-red-600'
                                   : 'border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                               }`}
                             >
@@ -875,25 +875,25 @@ export function AdminDashboardPage() {
 
           {/* MANAGE CUSTOMERS TAB — STRICTLY CUSTOMERS ONLY */}
           {activeTab === 'customers' && (
-            <div className="rounded-3xl bg-white border border-zinc-200 p-6 overflow-x-auto shadow-xs">
+            <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 overflow-x-auto hg-warm-shadow">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
-                  <h2 className="text-base font-extrabold text-zinc-900">
+                  <h2 className="text-base font-extrabold text-[#1C1917]">
                     Customer Accounts ({onlyCustomers.length})
                   </h2>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[#6B7280]">
                     Showing registered Customers only. Suspend or reactivate accounts cleanly.
                   </p>
                 </div>
               </div>
               {onlyCustomers.length === 0 ? (
-                <p className="text-sm text-zinc-500 py-8 text-center">
+                <p className="text-sm text-[#6B7280] py-8 text-center">
                   No registered customer accounts yet.
                 </p>
               ) : (
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
+                    <tr className="border-b border-[#E7E5E4] text-[#6B7280] uppercase">
                       <th className="py-3 pr-4">Customer</th>
                       <th className="py-3 pr-4">Email</th>
                       <th className="py-3 pr-4">Mobile</th>
@@ -902,9 +902,9 @@ export function AdminDashboardPage() {
                       <th className="py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100">
+                  <tbody className="divide-y divide-[#E7E5E4]">
                     {onlyCustomers.map((u) => (
-                      <tr key={u.id} className="hover:bg-zinc-50/80 transition">
+                      <tr key={u.id} className="hover:bg-[#FCFBF9]/80 transition">
                         <td className="py-3 pr-4">
                           <div className="flex items-center gap-2.5">
                             <UserAvatar
@@ -912,12 +912,12 @@ export function AdminDashboardPage() {
                               fullName={u.full_name}
                               size="sm"
                             />
-                            <span className="font-bold text-zinc-900">{u.full_name}</span>
+                            <span className="font-bold text-[#1C1917]">{u.full_name}</span>
                           </div>
                         </td>
                         <td className="py-3 pr-4">{u.email}</td>
                         <td className="py-3 pr-4">{u.mobile_number || '—'}</td>
-                        <td className="py-3 pr-4 text-zinc-500 max-w-[180px] truncate">
+                        <td className="py-3 pr-4 text-[#6B7280] max-w-[180px] truncate">
                           {u.default_location_label || 'Not pinned'}
                         </td>
                         <td className="py-3 pr-4">
@@ -962,9 +962,9 @@ export function AdminDashboardPage() {
 
           {/* TRANSACTIONS TAB matching UI Image */}
           {activeTab === 'transactions' && (
-            <div className="rounded-3xl bg-white border border-zinc-200 p-6 space-y-4">
+            <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 space-y-4 hg-warm-shadow">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-extrabold text-zinc-900">
+                <h2 className="text-base font-extrabold text-[#1C1917]">
                   Transaction Records
                 </h2>
                 <div className="flex flex-wrap items-center gap-2">
@@ -973,7 +973,7 @@ export function AdminDashboardPage() {
                     value={txSearch}
                     onChange={(e) => setTxSearch(e.target.value)}
                     placeholder="Search customer, store, order..."
-                    className="rounded-xl border border-zinc-300 px-3 py-1.5 text-xs"
+                    className="rounded-xl border border-[#E7E5E4] px-3 py-1.5 text-xs"
                   />
                   <button
                     type="button"
@@ -992,7 +992,7 @@ export function AdminDashboardPage() {
                         ])
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] px-4 py-2 text-xs font-bold text-white hover:bg-orange-600 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B00] px-4 py-2 text-xs font-bold text-white hover:bg-[#E55D00] cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Download Report
@@ -1003,7 +1003,7 @@ export function AdminDashboardPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
+                    <tr className="border-b border-[#E7E5E4] text-[#6B7280] uppercase">
                       <th className="py-3 pr-4">Date</th>
                       <th className="py-3 pr-4">Order #</th>
                       <th className="py-3 pr-4">Customer</th>
@@ -1013,10 +1013,10 @@ export function AdminDashboardPage() {
                       <th className="py-3">Payment Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-100">
+                  <tbody className="divide-y divide-[#E7E5E4]">
                     {filteredTransactions.map((t) => (
                       <tr key={t.id}>
-                        <td className="py-3 pr-4 text-zinc-500">
+                        <td className="py-3 pr-4 text-[#6B7280]">
                           {new Date(t.created_at).toLocaleDateString()}
                         </td>
                         <td className="py-3 pr-4 font-bold">{t.order?.order_number}</td>
@@ -1043,7 +1043,7 @@ export function AdminDashboardPage() {
           {activeTab === 'products' && (
             <div className="space-y-4">
               <div className="flex justify-between items-center gap-3">
-                <h2 className="text-base font-extrabold text-zinc-900">
+                <h2 className="text-base font-extrabold text-[#1C1917]">
                   All Marketplace Products ({filteredProducts.length})
                 </h2>
                 <input
@@ -1051,7 +1051,7 @@ export function AdminDashboardPage() {
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
                   placeholder="Search product or store..."
-                  className="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs"
+                  className="rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2 text-xs"
                 />
               </div>
 
@@ -1059,7 +1059,7 @@ export function AdminDashboardPage() {
                 {filteredProducts.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-2xl bg-white border border-zinc-200 p-3.5 flex flex-col justify-between"
+                    className="rounded-2xl bg-white border border-[#E7E5E4] p-3.5 flex flex-col justify-between"
                   >
                     <div>
                       <img
@@ -1068,21 +1068,21 @@ export function AdminDashboardPage() {
                           'https://placehold.co/300x200?text=No+Image'
                         }
                         alt={p.name}
-                        className="h-32 w-full rounded-xl object-cover bg-zinc-100"
+                        className="h-32 w-full rounded-xl object-cover bg-[#FCFBF9]"
                       />
-                      <h3 className="mt-2.5 text-sm font-extrabold text-zinc-900 truncate">
+                      <h3 className="mt-2.5 text-sm font-extrabold text-[#1C1917] truncate">
                         {p.name}
                       </h3>
-                      <p className="text-xs text-zinc-500">{p.business?.name}</p>
+                      <p className="text-xs text-[#6B7280]">{p.business?.name}</p>
                       <div className="mt-2 flex items-center justify-between">
-                        <span className="text-sm font-extrabold text-[#F97316]">
+                        <span className="text-sm font-extrabold text-[#FF6B00]">
                           {formatCurrency(p.base_price)}
                         </span>
                         <ProductStatusBadge status={p.availability_status} />
                       </div>
                     </div>
 
-                    <div className="mt-3 pt-2.5 border-t border-zinc-100">
+                    <div className="mt-3 pt-2.5 border-t border-[#E7E5E4]">
                       {p.availability_status !== 'ADMIN_SUSPENDED' ? (
                         <button
                           type="button"
@@ -1141,23 +1141,23 @@ export function AdminDashboardPage() {
                   setCatName('');
                   await loadAdminData();
                 }}
-                className="rounded-3xl bg-white border border-zinc-200 p-5 space-y-3 h-fit"
+                className="rounded-3xl bg-white border border-[#E7E5E4] p-5 space-y-3 h-fit hg-warm-shadow"
               >
-                <h3 className="text-base font-extrabold text-zinc-900">Add Category</h3>
+                <h3 className="text-base font-extrabold text-[#1C1917]">Add Category</h3>
                 <input
                   type="text"
                   required
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
                   placeholder="Category Name (e.g., Seafood)"
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
                 />
                 <select
                   value={catScope}
                   onChange={(e) =>
                     setCatScope(e.target.value as 'both' | 'business' | 'product')
                   }
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-xs font-semibold"
                 >
                   <option value="both">Both Stores &amp; Products</option>
                   <option value="business">Business Only</option>
@@ -1165,25 +1165,25 @@ export function AdminDashboardPage() {
                 </select>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-[#F97316] py-2 text-xs font-bold text-white cursor-pointer"
+                  className="w-full rounded-xl bg-[#FF6B00] py-2 text-xs font-bold text-white cursor-pointer"
                 >
                   Create Category
                 </button>
               </form>
 
-              <div className="lg:col-span-2 rounded-3xl bg-white border border-zinc-200 p-5 space-y-2">
-                <h3 className="text-base font-extrabold text-zinc-900 mb-3">
+              <div className="lg:col-span-2 rounded-3xl bg-white border border-[#E7E5E4] p-5 space-y-2">
+                <h3 className="text-base font-extrabold text-[#1C1917] mb-3">
                   Global Categories ({categories.length})
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {categories.map((c) => (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between rounded-2xl border border-zinc-200 p-3"
+                      className="flex items-center justify-between rounded-2xl border border-[#E7E5E4] p-3"
                     >
                       <div>
-                        <p className="text-xs font-extrabold text-zinc-900">{c.name}</p>
-                        <p className="text-[10px] text-zinc-500 uppercase">
+                        <p className="text-xs font-extrabold text-[#1C1917]">{c.name}</p>
+                        <p className="text-[10px] text-[#6B7280] uppercase">
                           Scope: {c.scope} • {c.is_archived ? 'Archived' : 'Active'}
                         </p>
                       </div>
@@ -1198,7 +1198,7 @@ export function AdminDashboardPage() {
                           if (error) setActionError(error.message);
                           else await loadAdminData();
                         }}
-                        className="rounded-lg bg-zinc-100 px-2.5 py-1 text-[11px] font-bold text-zinc-700 cursor-pointer"
+                        className="rounded-lg bg-[#FCFBF9] px-2.5 py-1 text-[11px] font-bold text-[#1C1917] cursor-pointer"
                       >
                         {c.is_archived ? 'Restore' : 'Archive'}
                       </button>
@@ -1211,13 +1211,13 @@ export function AdminDashboardPage() {
 
           {/* ORDERS TAB */}
           {activeTab === 'orders' && (
-            <div className="rounded-3xl bg-white border border-zinc-200 p-6 overflow-x-auto">
-              <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+            <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 overflow-x-auto">
+              <h2 className="text-base font-extrabold text-[#1C1917] mb-4">
                 All Platform Orders ({orders.length})
               </h2>
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
+                  <tr className="border-b border-[#E7E5E4] text-[#6B7280] uppercase">
                     <th className="py-3 pr-4">Order #</th>
                     <th className="py-3 pr-4">Customer</th>
                     <th className="py-3 pr-4">Business</th>
@@ -1226,7 +1226,7 @@ export function AdminDashboardPage() {
                     <th className="py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100">
+                <tbody className="divide-y divide-[#E7E5E4]">
                   {orders.map((o) => (
                     <tr key={o.id}>
                       <td className="py-3 pr-4 font-bold">{o.order_number}</td>
@@ -1270,9 +1270,9 @@ export function AdminDashboardPage() {
                   setAnnContent('');
                   await loadAdminData();
                 }}
-                className="rounded-3xl bg-white border border-zinc-200 p-5 space-y-3 h-fit"
+                className="rounded-3xl bg-white border border-[#E7E5E4] p-5 space-y-3 h-fit hg-warm-shadow"
               >
-                <h3 className="text-base font-extrabold text-zinc-900">
+                <h3 className="text-base font-extrabold text-[#1C1917]">
                   Post Announcement
                 </h3>
                 <input
@@ -1281,14 +1281,14 @@ export function AdminDashboardPage() {
                   value={annTitle}
                   onChange={(e) => setAnnTitle(e.target.value)}
                   placeholder="Title"
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
                 />
                 <select
                   value={annTarget}
                   onChange={(e) =>
                     setAnnTarget(e.target.value as 'all' | 'customers' | 'sellers')
                   }
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-xs font-semibold"
+                  className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-xs font-semibold"
                 >
                   <option value="all">All Users</option>
                   <option value="customers">Customers Only</option>
@@ -1300,31 +1300,31 @@ export function AdminDashboardPage() {
                   value={annContent}
                   onChange={(e) => setAnnContent(e.target.value)}
                   placeholder="Announcement message..."
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
                 />
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-[#F97316] py-2 text-xs font-bold text-white cursor-pointer"
+                  className="w-full rounded-xl bg-[#FF6B00] py-2 text-xs font-bold text-white cursor-pointer"
                 >
                   Publish Announcement
                 </button>
               </form>
 
-              <div className="lg:col-span-2 rounded-3xl bg-white border border-zinc-200 p-5 space-y-3">
-                <h3 className="text-base font-extrabold text-zinc-900">
+              <div className="lg:col-span-2 rounded-3xl bg-white border border-[#E7E5E4] p-5 space-y-3">
+                <h3 className="text-base font-extrabold text-[#1C1917]">
                   Platform Announcements
                 </h3>
                 {announcements.map((a) => (
                   <div
                     key={a.id}
-                    className="rounded-2xl border border-zinc-200 p-4 flex justify-between gap-3"
+                    className="rounded-2xl border border-[#E7E5E4] p-4 flex justify-between gap-3"
                   >
                     <div>
-                      <span className="text-[10px] font-bold uppercase text-[#F97316]">
+                      <span className="text-[10px] font-bold uppercase text-[#FF6B00]">
                         Target: {a.target_audience}
                       </span>
-                      <h4 className="text-sm font-extrabold text-zinc-900">{a.title}</h4>
-                      <p className="text-xs text-zinc-600 mt-1">{a.content}</p>
+                      <h4 className="text-sm font-extrabold text-[#1C1917]">{a.title}</h4>
+                      <p className="text-xs text-[#6B7280] mt-1">{a.content}</p>
                     </div>
                     <button
                       type="button"
@@ -1340,7 +1340,7 @@ export function AdminDashboardPage() {
                       className={`h-fit rounded-xl px-3 py-1 text-xs font-bold cursor-pointer ${
                         a.is_active
                           ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-zinc-200 text-zinc-600'
+                          : 'bg-zinc-200 text-[#6B7280]'
                       }`}
                     >
                       {a.is_active ? 'Active' : 'Inactive'}
@@ -1353,13 +1353,13 @@ export function AdminDashboardPage() {
 
           {/* AUDIT LOGS TAB */}
           {activeTab === 'audit' && (
-            <div className="rounded-3xl bg-white border border-zinc-200 p-6 overflow-x-auto">
-              <h2 className="text-base font-extrabold text-zinc-900 mb-4">
+            <div className="rounded-3xl bg-white border border-[#E7E5E4] p-6 overflow-x-auto">
+              <h2 className="text-base font-extrabold text-[#1C1917] mb-4">
                 Administrator Audit Logs
               </h2>
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-200 text-zinc-500 uppercase">
+                  <tr className="border-b border-[#E7E5E4] text-[#6B7280] uppercase">
                     <th className="py-3 pr-4">Timestamp</th>
                     <th className="py-3 pr-4">Admin</th>
                     <th className="py-3 pr-4">Action</th>
@@ -1367,18 +1367,18 @@ export function AdminDashboardPage() {
                     <th className="py-3">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100">
+                <tbody className="divide-y divide-[#E7E5E4]">
                   {auditLogs.map((log) => (
                     <tr key={log.id}>
-                      <td className="py-3 pr-4 text-zinc-500">
+                      <td className="py-3 pr-4 text-[#6B7280]">
                         {new Date(log.created_at).toLocaleString()}
                       </td>
                       <td className="py-3 pr-4 font-bold">{log.admin?.full_name}</td>
-                      <td className="py-3 pr-4 uppercase font-bold text-[#F97316]">
+                      <td className="py-3 pr-4 uppercase font-bold text-[#FF6B00]">
                         {log.action}
                       </td>
                       <td className="py-3 pr-4">{log.entity_type}</td>
-                      <td className="py-3 font-mono text-[11px] text-zinc-600">
+                      <td className="py-3 font-mono text-[11px] text-[#6B7280]">
                         {JSON.stringify(log.details)}
                       </td>
                     </tr>

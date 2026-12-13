@@ -46,34 +46,34 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-2xl rounded-3xl bg-white p-5 sm:p-6 shadow-2xl border border-zinc-200 max-h-[92vh] overflow-y-auto">
+      <div className="w-full max-w-2xl rounded-t-3xl sm:rounded-3xl bg-white p-5 sm:p-6 hg-warm-shadow border border-[#E7E5E4] max-h-[92vh] overflow-y-auto pb-safe">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold text-zinc-900 flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-[#F97316]" />
+            <h2 className="text-lg font-display font-extrabold text-[#1C1917] flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-[#FF6B00]" />
               Delivery Location &amp; Nearby Range
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-[#6B7280] mt-0.5">
               Pin your location on the map and choose how far (in km) stores and products should appear.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#6B7280] hover:bg-[#FFF4ED] hover:text-[#1C1917] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="mt-4 space-y-4">
-          <div className="rounded-2xl bg-orange-50/70 border border-orange-200 p-4">
+          <div className="rounded-2xl bg-[#FFF4ED] border border-[#FF6B00]/25 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <span className="text-xs font-bold uppercase tracking-wide text-zinc-800 flex items-center gap-1.5">
-                <SlidersHorizontal className="h-4 w-4 text-[#F97316]" />
+              <span className="text-xs font-bold uppercase tracking-wide text-[#1C1917] flex items-center gap-1.5">
+                <SlidersHorizontal className="h-4 w-4 text-[#FF6B00]" />
                 Search Distance Preference
               </span>
-              <span className="rounded-full bg-[#F97316] px-3 py-0.5 text-xs font-bold text-white">
+              <span className="rounded-full bg-[#FF6B00] px-3 py-0.5 text-xs font-bold text-white">
                 {draftRange === 0 ? 'All Distances' : `Within ${draftRange} km`}
               </span>
             </div>
@@ -85,7 +85,7 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
               step={1}
               value={draftRange === 0 ? 50 : draftRange}
               onChange={(e) => setDraftRange(Number(e.target.value))}
-              className="w-full accent-[#F97316] cursor-pointer"
+              className="w-full accent-[#FF6B00] cursor-pointer"
             />
 
             <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -94,10 +94,10 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
                   key={preset}
                   type="button"
                   onClick={() => setDraftRange(preset)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                  className={`min-h-[38px] rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer ${
                     draftRange === preset
-                      ? 'bg-[#18181B] text-white'
-                      : 'bg-white text-zinc-700 border border-zinc-200 hover:border-[#F97316]'
+                      ? 'bg-[#1C1917] text-white'
+                      : 'bg-white text-[#1C1917] border border-[#E7E5E4] hover:border-[#FF6B00]'
                   }`}
                 >
                   {preset === 0 ? 'Show All' : `${preset} km`}
@@ -107,7 +107,7 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label className="block text-xs font-semibold text-[#1C1917] mb-1">
               Pinned Location Label
             </label>
             <div className="flex gap-2">
@@ -116,7 +116,7 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
                 value={draftLabel}
                 onChange={(e) => setDraftLabel(e.target.value)}
                 placeholder="e.g., Mati City Center, Brgy. Central"
-                className="flex-1 rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:border-[#F97316] focus:outline-none"
+                className="flex-1 rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
               />
               <button
                 type="button"
@@ -142,7 +142,7 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
                   }
                 }}
                 disabled={locatingNow}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 min-h-[44px] rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1C1917]/90 cursor-pointer disabled:opacity-60"
               >
                 <Navigation className="h-3.5 w-3.5" />
                 {locatingNow ? 'Detecting...' : 'GPS'}
@@ -169,7 +169,7 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+            className="min-h-[44px] rounded-xl border border-[#E7E5E4] px-4 py-2 text-sm font-semibold text-[#1C1917] hover:bg-[#FCFBF9] cursor-pointer"
           >
             Cancel
           </button>
@@ -177,7 +177,7 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="rounded-xl bg-[#F97316] px-5 py-2 text-sm font-bold text-white hover:bg-orange-600 transition cursor-pointer"
+            className="min-h-[44px] rounded-xl bg-[#FF6B00] px-5 py-2 text-sm font-bold text-white hover:bg-[#E55D00] transition cursor-pointer shadow-lg shadow-[#FF6B00]/20"
           >
             {saving ? 'Applying...' : 'Apply Location & Range'}
           </button>

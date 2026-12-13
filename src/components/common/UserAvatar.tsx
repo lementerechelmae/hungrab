@@ -31,14 +31,14 @@ export function UserAvatar({
         alt={fullName || 'User profile'}
         referrerPolicy="no-referrer"
         onError={() => setFailedUrl(avatarUrl)}
-        className={`${sizeClass} rounded-full object-cover border border-orange-400/50 bg-zinc-200 shrink-0 ${className}`}
+        className={`${sizeClass} rounded-full object-cover border border-[#FF6B00]/40 bg-[#E7E5E4] shrink-0 ${className}`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClass} flex items-center justify-center rounded-full bg-[#F97316] font-bold text-white uppercase shrink-0 ${className}`}
+      className={`${sizeClass} flex items-center justify-center rounded-full bg-[#FF6B00] font-bold text-white uppercase shrink-0 ${className}`}
     >
       {initial}
     </div>

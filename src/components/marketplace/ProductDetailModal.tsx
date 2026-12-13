@@ -99,10 +99,10 @@ export function ProductDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-3xl rounded-3xl bg-white shadow-2xl border border-zinc-200 overflow-hidden max-h-[92vh] flex flex-col md:flex-row">
+      <div className="w-full max-w-3xl rounded-t-3xl sm:rounded-3xl bg-white hg-warm-shadow border border-[#E7E5E4] overflow-hidden max-h-[92vh] flex flex-col md:flex-row">
         {/* Image Gallery Column */}
-        <div className="md:w-1/2 bg-zinc-100 p-4 flex flex-col justify-between">
-          <div className="relative aspect-square rounded-2xl overflow-hidden bg-white border border-zinc-200">
+        <div className="md:w-1/2 bg-[#FCFBF9] p-4 flex flex-col justify-between">
+          <div className="relative aspect-square rounded-2xl overflow-hidden bg-white border border-[#E7E5E4]">
             <img
               src={images[activeImageIdx] || images[0]}
               alt={product.name}
@@ -121,7 +121,7 @@ export function ProductDetailModal({
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
                   className={`h-14 w-14 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer ${
-                    idx === activeImageIdx ? 'border-[#F97316]' : 'border-transparent opacity-70'
+                    idx === activeImageIdx ? 'border-[#FF6B00]' : 'border-transparent opacity-70'
                   }`}
                 >
                   <img src={url} alt="" className="h-full w-full object-cover" />
@@ -138,28 +138,28 @@ export function ProductDetailModal({
               <Link
                 to={`/store/${business.slug}`}
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F97316] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF6B00] hover:underline"
               >
                 <Store className="h-3.5 w-3.5" />
                 {business.name}
               </Link>
-              <h2 className="mt-1 text-xl font-extrabold text-zinc-900">
+              <h2 className="mt-1 text-xl font-display font-extrabold text-[#1C1917]">
                 {product.name}
               </h2>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl p-1.5 text-zinc-400 hover:bg-zinc-100 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#6B7280] hover:bg-[#FFF4ED] hover:text-[#1C1917] cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#6B7280]">
             <StoreStatusBadge status={business.store_status} isOpenNow={storeEval.isOpen} />
             {product.total_reviews > 0 && (
-              <span className="inline-flex items-center gap-1 font-semibold text-zinc-700">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#1C1917]">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 {Number(product.average_rating).toFixed(1)} ({product.total_reviews})
               </span>
@@ -169,25 +169,25 @@ export function ProductDetailModal({
               {product.prep_time_minutes} mins
             </span>
             {distanceKm != null && (
-              <span className="inline-flex items-center gap-1 text-zinc-700 font-semibold">
-                <MapPin className="h-3.5 w-3.5 text-[#F97316]" />
+              <span className="inline-flex items-center gap-1 text-[#1C1917] font-semibold">
+                <MapPin className="h-3.5 w-3.5 text-[#FF6B00]" />
                 {formatDistanceLabel(distanceKm)}
               </span>
             )}
           </div>
 
-          <p className="mt-3 text-sm text-zinc-600 leading-relaxed">
+          <p className="mt-3 text-sm text-[#6B7280] leading-relaxed">
             {product.description}
           </p>
 
-          <p className="mt-3 text-2xl font-extrabold text-[#F97316]">
+          <p className="mt-3 text-2xl font-display font-extrabold text-[#FF6B00]">
             {formatCurrency(unitPrice)}
           </p>
 
           {/* Variations */}
           {Object.entries(groupedOptions.vars).map(([group, opts]) => (
             <div key={group} className="mt-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-700 mb-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#1C1917] mb-2">
                 {group}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -200,10 +200,10 @@ export function ProductDetailModal({
                       onClick={() =>
                         setSelectedVariations((prev) => ({ ...prev, [group]: opt }))
                       }
-                      className={`rounded-xl px-3 py-1.5 text-xs font-semibold border cursor-pointer transition ${
+                      className={`min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-semibold border cursor-pointer transition ${
                         active
-                          ? 'bg-[#F97316] text-white border-[#F97316]'
-                          : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-[#F97316]'
+                          ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                          : 'bg-[#FCFBF9] text-[#1C1917] border-[#E7E5E4] hover:border-[#FF6B00]'
                       }`}
                     >
                       {opt.option_name}
@@ -218,7 +218,7 @@ export function ProductDetailModal({
           {/* Add-ons */}
           {groupedOptions.addons.length > 0 && (
             <div className="mt-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-700 mb-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#1C1917] mb-2">
                 Optional Add-ons
               </p>
               <div className="space-y-1.5">
@@ -227,7 +227,7 @@ export function ProductDetailModal({
                   return (
                     <label
                       key={opt.id}
-                      className="flex items-center justify-between rounded-xl border border-zinc-200 px-3 py-2 text-xs font-semibold cursor-pointer hover:bg-zinc-50"
+                      className="min-h-[44px] flex items-center justify-between rounded-xl border border-[#E7E5E4] px-3 py-2 text-xs font-semibold cursor-pointer hover:bg-[#FCFBF9]"
                     >
                       <span className="flex items-center gap-2">
                         <input
@@ -241,11 +241,11 @@ export function ProductDetailModal({
                               return copy;
                             })
                           }
-                          className="accent-[#F97316]"
+                          className="accent-[#FF6B00]"
                         />
                         {opt.option_name}
                       </span>
-                      <span className="text-[#F97316]">
+                      <span className="text-[#FF6B00]">
                         +{formatCurrency(opt.price_delta)}
                       </span>
                     </label>
@@ -265,11 +265,11 @@ export function ProductDetailModal({
           )}
 
           <div className="mt-auto pt-5 flex items-center gap-3">
-            <div className="inline-flex items-center rounded-xl border border-zinc-300 bg-zinc-50">
+            <div className="inline-flex items-center rounded-xl border border-[#E7E5E4] bg-[#FCFBF9]">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="p-2.5 text-zinc-700 hover:text-zinc-900 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 text-[#1C1917] hover:text-[#FF6B00] cursor-pointer"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -279,7 +279,7 @@ export function ProductDetailModal({
                 onClick={() =>
                   setQuantity((q) => Math.min(product.stock_quantity || 1, q + 1))
                 }
-                className="p-2.5 text-zinc-700 hover:text-zinc-900 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 text-[#1C1917] hover:text-[#FF6B00] cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -289,7 +289,7 @@ export function ProductDetailModal({
               type="button"
               disabled={!canOrder}
               onClick={handleAdd}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#F97316] hover:bg-orange-600 py-3 px-4 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition cursor-pointer disabled:bg-zinc-300 disabled:shadow-none disabled:cursor-not-allowed"
+              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 px-4 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:bg-[#E7E5E4] disabled:text-[#6B7280] disabled:shadow-none disabled:cursor-not-allowed"
             >
               {addedFeedback ? (
                 <>

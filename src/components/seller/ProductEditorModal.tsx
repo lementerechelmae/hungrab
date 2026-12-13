@@ -321,20 +321,20 @@ export function ProductEditorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl border border-zinc-200 max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
+      <div className="w-full max-w-2xl rounded-t-3xl sm:rounded-3xl bg-white p-6 hg-warm-shadow border border-[#E7E5E4] max-h-[92vh] overflow-y-auto pb-safe">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E7E5E4]">
           <div>
-            <h2 className="text-lg font-extrabold text-zinc-900">
+            <h2 className="text-lg font-display font-extrabold text-[#1C1917]">
               {isEditing ? 'Edit Product' : 'Add New Menu Product'}
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[#6B7280]">
               At least 1 clear food or drink picture is required before customers can order it.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-zinc-400 hover:bg-zinc-100 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#6B7280] hover:bg-[#FFF4ED] hover:text-[#1C1917] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -348,12 +348,12 @@ export function ProductEditorModal({
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
           {/* Mandatory Product Image Uploader (up to 5) */}
-          <div className="rounded-2xl bg-orange-50/50 border border-orange-200 p-4 space-y-3">
+          <div className="rounded-2xl bg-[#FFF4ED]/70 border border-[#FF6B00]/25 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-900">
+              <span className="text-xs font-bold text-[#1C1917]">
                 Product Pictures ({totalImageCount}/5) *
               </span>
-              <span className="text-[11px] text-orange-700 font-semibold">
+              <span className="text-[11px] text-[#FF6B00] font-semibold">
                 JPG, PNG, WebP • Max 5MB each
               </span>
             </div>
@@ -362,7 +362,7 @@ export function ProductEditorModal({
               {existingImages.map((img, idx) => (
                 <div
                   key={img.id}
-                  className="relative group aspect-square rounded-xl overflow-hidden border border-zinc-200 bg-white"
+                  className="relative group aspect-square rounded-xl overflow-hidden border border-[#E7E5E4] bg-white"
                 >
                   <img
                     src={img.image_url}
@@ -370,7 +370,7 @@ export function ProductEditorModal({
                     className="h-full w-full object-cover"
                   />
                   {idx === 0 && (
-                    <span className="absolute top-1 left-1 rounded-md bg-[#F97316] px-1.5 py-0.5 text-[9px] font-bold text-white flex items-center gap-0.5">
+                    <span className="absolute top-1 left-1 rounded-md bg-[#FF6B00] px-1.5 py-0.5 text-[9px] font-bold text-white flex items-center gap-0.5">
                       <Star className="h-2.5 w-2.5 fill-white" /> Main
                     </span>
                   )}
@@ -388,7 +388,7 @@ export function ProductEditorModal({
               {newImages.map((img, idx) => (
                 <div
                   key={img.previewUrl}
-                  className="relative group aspect-square rounded-xl overflow-hidden border-2 border-[#F97316] bg-white"
+                  className="relative group aspect-square rounded-xl overflow-hidden border-2 border-[#FF6B00] bg-white"
                 >
                   <img
                     src={img.previewUrl}
@@ -410,9 +410,9 @@ export function ProductEditorModal({
               ))}
 
               {totalImageCount < 5 && (
-                <label className="aspect-square rounded-xl border-2 border-dashed border-orange-300 bg-white hover:bg-orange-50 flex flex-col items-center justify-center text-center p-2 cursor-pointer transition">
-                  <ImagePlus className="h-6 w-6 text-[#F97316]" />
-                  <span className="text-[10px] font-bold text-zinc-700 mt-1">
+                <label className="aspect-square rounded-xl border-2 border-dashed border-[#FF6B00]/40 bg-white hover:bg-[#FFF4ED] flex flex-col items-center justify-center text-center p-2 cursor-pointer transition">
+                  <ImagePlus className="h-6 w-6 text-[#FF6B00]" />
+                  <span className="text-[10px] font-bold text-[#1C1917] mt-1">
                     Add Photo
                   </span>
                   <input
@@ -429,7 +429,7 @@ export function ProductEditorModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
                 Product Name *
               </label>
               <input
@@ -438,12 +438,12 @@ export function ProductEditorModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Signature Cheeseburger"
-                className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm focus:border-[#F97316] focus:outline-none"
+                className="w-full rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1">
+              <label className="block text-xs font-semibold text-[#1C1917] mb-1">
                 Price (₱) *
               </label>
               <input
@@ -454,13 +454,13 @@ export function ProductEditorModal({
                 value={basePrice}
                 onChange={(e) => setBasePrice(e.target.value)}
                 placeholder="149.00"
-                className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm focus:border-[#F97316] focus:outline-none"
+                className="w-full rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
+            <label className="block text-xs font-semibold text-[#1C1917] mb-1">
               Description *
             </label>
             <textarea
@@ -469,13 +469,13 @@ export function ProductEditorModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe ingredients, portion size, taste..."
-              className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm focus:border-[#F97316] focus:outline-none"
+              className="w-full rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
             />
           </div>
 
           {/* Categories */}
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+            <label className="block text-xs font-semibold text-[#1C1917] mb-1.5">
               Product Categories *
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -494,10 +494,10 @@ export function ProductEditorModal({
                             : [...prev, cat.id]
                         )
                       }
-                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition ${
+                      className={`min-h-[38px] rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition ${
                         selected
-                          ? 'bg-[#F97316] text-white border-[#F97316]'
-                          : 'bg-zinc-50 text-zinc-700 border-zinc-200'
+                          ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                          : 'bg-[#FCFBF9] text-[#1C1917] border-[#E7E5E4]'
                       }`}
                     >
                       {cat.name}
@@ -510,7 +510,7 @@ export function ProductEditorModal({
           {/* Stock & Availability */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
                 Stock Quantity
               </label>
               <input
@@ -518,11 +518,11 @@ export function ProductEditorModal({
                 min={0}
                 value={stockQty}
                 onChange={(e) => setStockQty(e.target.value)}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[40px] text-sm"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
                 Low Stock Alert
               </label>
               <input
@@ -530,11 +530,11 @@ export function ProductEditorModal({
                 min={0}
                 value={lowStockThreshold}
                 onChange={(e) => setLowStockThreshold(e.target.value)}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[40px] text-sm"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
                 Prep Time (mins)
               </label>
               <input
@@ -542,11 +542,11 @@ export function ProductEditorModal({
                 min={0}
                 value={prepTime}
                 onChange={(e) => setPrepTime(e.target.value)}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[40px] text-sm"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+              <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
                 Availability
               </label>
               <select
@@ -555,7 +555,7 @@ export function ProductEditorModal({
                 onChange={(e) =>
                   setAvailability(e.target.value as ProductAvailability)
                 }
-                className="w-full rounded-xl border border-zinc-300 px-2.5 py-2 text-xs font-semibold bg-white"
+                className="w-full rounded-xl border border-[#E7E5E4] px-2.5 py-2 min-h-[40px] text-xs font-semibold bg-white"
               >
                 <option value="AVAILABLE">AVAILABLE</option>
                 <option value="UNAVAILABLE">UNAVAILABLE</option>
@@ -569,23 +569,23 @@ export function ProductEditorModal({
           </div>
 
           {/* Variations & Add-ons Builder */}
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 space-y-3">
+          <div className="rounded-2xl border border-[#E7E5E4] bg-[#FCFBF9] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-zinc-800">
+              <span className="text-xs font-bold text-[#1C1917]">
                 Variations &amp; Add-ons (Optional)
               </span>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => addVariationRow('variation')}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white border border-zinc-300 px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:border-[#F97316] cursor-pointer"
+                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg bg-white border border-[#E7E5E4] px-2.5 py-1 text-xs font-semibold text-[#1C1917] hover:border-[#FF6B00] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" /> Variation
                 </button>
                 <button
                   type="button"
                   onClick={() => addVariationRow('addon')}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white border border-zinc-300 px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:border-[#F97316] cursor-pointer"
+                  className="min-h-[36px] inline-flex items-center gap-1 rounded-lg bg-white border border-[#E7E5E4] px-2.5 py-1 text-xs font-semibold text-[#1C1917] hover:border-[#FF6B00] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add-on
                 </button>
@@ -593,7 +593,7 @@ export function ProductEditorModal({
             </div>
 
             {variations.length === 0 ? (
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#6B7280]">
                 Add sizes (Small/Large), sugar/ice levels, or extras (Extra Cheese, Pearls, Rice).
               </p>
             ) : (
@@ -601,7 +601,7 @@ export function ProductEditorModal({
                 {variations.map((v, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-zinc-200"
+                    className="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-[#E7E5E4]"
                   >
                     <input
                       type="text"
@@ -665,18 +665,18 @@ export function ProductEditorModal({
             )}
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2 border-t border-zinc-100">
+          <div className="flex justify-end gap-2.5 pt-2 border-t border-[#E7E5E4]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 cursor-pointer"
+              className="min-h-[44px] rounded-xl border border-[#E7E5E4] px-4 py-2 text-sm font-semibold text-[#1C1917] hover:bg-[#FCFBF9] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-6 py-2 text-sm font-bold text-white shadow-md cursor-pointer disabled:opacity-60"
+              className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-6 py-2 text-sm font-bold text-white shadow-md shadow-[#FF6B00]/20 cursor-pointer disabled:opacity-60"
             >
               {saving ? 'Saving...' : isEditing ? 'Update Product' : 'Publish Product'}
             </button>

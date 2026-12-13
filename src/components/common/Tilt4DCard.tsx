@@ -14,7 +14,7 @@ interface Tilt4DCardProps {
 export function Tilt4DCard({
   children,
   className = '',
-  glowColor = 'rgba(249, 115, 22, 0.22)',
+  glowColor = 'rgba(255, 107, 0, 0.16)',
   maxTilt = 6,
 }: Tilt4DCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);

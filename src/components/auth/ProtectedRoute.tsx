@@ -13,10 +13,10 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F8]">
+      <div className="min-h-screen flex items-center justify-center bg-[#FCFBF9]">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 rounded-full border-4 border-[#F97316] border-t-transparent animate-spin" />
-          <p className="text-sm font-semibold text-zinc-600">Verifying access...</p>
+          <div className="h-10 w-10 rounded-full border-4 border-[#FF6B00] border-t-transparent animate-spin" />
+          <p className="text-sm font-semibold text-[#6B7280]">Verifying access...</p>
         </div>
       </div>
     );
@@ -31,10 +31,10 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (!profile) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F8] p-6">
-        <div className="max-w-md rounded-2xl bg-white p-6 shadow-lg text-center">
-          <h2 className="text-lg font-bold text-zinc-900">Setting up your profile...</h2>
-          <p className="mt-2 text-sm text-zinc-600">
+      <div className="min-h-screen flex items-center justify-center bg-[#FCFBF9] p-6">
+        <div className="max-w-md rounded-2xl bg-white border border-[#E7E5E4] p-6 hg-warm-shadow text-center">
+          <h2 className="text-lg font-display font-bold text-[#1C1917]">Setting up your profile...</h2>
+          <p className="mt-2 text-sm text-[#6B7280]">
             Please ensure the database schema and trigger are installed in Supabase.
           </p>
         </div>

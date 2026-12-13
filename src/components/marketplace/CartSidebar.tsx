@@ -26,17 +26,17 @@ export function CartSidebar() {
 
   return (
     <>
-      <aside className="rounded-3xl bg-white border border-zinc-200 p-5 shadow-sm sticky top-20">
-        <div className="flex items-center justify-between border-b border-zinc-100 pb-3.5">
-          <h2 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-[#F97316]" />
+      <aside className="rounded-3xl bg-white border border-[#E7E5E4] p-5 hg-warm-shadow sticky top-20">
+        <div className="flex items-center justify-between border-b border-[#E7E5E4] pb-3.5">
+          <h2 className="text-base font-display font-extrabold text-[#1C1917] flex items-center gap-2">
+            <ShoppingBag className="h-5 w-5 text-[#FF6B00]" />
             Your Cart ({totalItems})
           </h2>
           {items.length > 0 && (
             <button
               type="button"
               onClick={clearCart}
-              className="text-xs font-semibold text-zinc-400 hover:text-red-600 inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[36px] text-xs font-semibold text-[#6B7280] hover:text-red-600 inline-flex items-center gap-1 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Clear
@@ -45,11 +45,11 @@ export function CartSidebar() {
         </div>
 
         {activeBusiness && (
-          <div className="mt-3 rounded-xl bg-orange-50/70 border border-orange-100 px-3 py-2 text-xs">
-            <span className="text-zinc-500">Ordering from: </span>
+          <div className="mt-3 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/20 px-3 py-2 text-xs">
+            <span className="text-[#6B7280]">Ordering from: </span>
             <Link
               to={`/store/${activeBusiness.slug}`}
-              className="font-bold text-[#F97316] hover:underline"
+              className="font-bold text-[#FF6B00] hover:underline"
             >
               {activeBusiness.name}
             </Link>
@@ -58,11 +58,11 @@ export function CartSidebar() {
 
         {items.length === 0 ? (
           <div className="py-10 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#F97316]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF4ED] text-[#FF6B00]">
               <ShoppingBag className="h-6 w-6" />
             </div>
-            <p className="mt-3 text-sm font-bold text-zinc-800">Your cart is empty</p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-3 text-sm font-display font-bold text-[#1C1917]">Your cart is empty</p>
+            <p className="mt-1 text-xs text-[#6B7280]">
               Select dishes or drinks from nearby shops to get started.
             </p>
           </div>
@@ -72,41 +72,41 @@ export function CartSidebar() {
               {items.map((item) => (
                 <div
                   key={item.cartItemId}
-                  className="flex items-start gap-3 rounded-2xl border border-zinc-100 bg-zinc-50/70 p-2.5"
+                  className="flex items-start gap-3 rounded-2xl border border-[#E7E5E4] bg-[#FCFBF9] p-2.5"
                 >
                   <img
                     src={getImg(item)}
                     alt={item.product.name}
-                    className="h-14 w-14 rounded-xl object-cover shrink-0 border border-zinc-200 bg-white"
+                    className="h-14 w-14 rounded-xl object-cover shrink-0 border border-[#E7E5E4] bg-white"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-1">
-                      <p className="text-xs font-extrabold text-zinc-900 truncate">
+                      <p className="text-xs font-extrabold text-[#1C1917] truncate">
                         {item.product.name}
                       </p>
                       <button
                         type="button"
                         onClick={() => removeItem(item.cartItemId)}
-                        className="text-zinc-400 hover:text-red-500 cursor-pointer"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#6B7280] hover:text-red-500 cursor-pointer"
                         aria-label="Remove item"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </div>
                     {item.selectedOptions.length > 0 && (
-                      <p className="text-[10px] text-zinc-500 truncate mt-0.5">
+                      <p className="text-[10px] text-[#6B7280] truncate mt-0.5">
                         {item.selectedOptions.map((o) => o.option_name).join(', ')}
                       </p>
                     )}
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-[#F97316]">
+                      <span className="text-xs font-extrabold text-[#FF6B00]">
                         {formatCurrency(item.unitPriceWithOptions * item.quantity)}
                       </span>
-                      <div className="inline-flex items-center rounded-lg border border-zinc-200 bg-white">
+                      <div className="inline-flex items-center rounded-lg border border-[#E7E5E4] bg-white">
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.cartItemId, -1)}
-                          className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                          className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#6B7280] hover:text-[#1C1917] cursor-pointer"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -114,7 +114,7 @@ export function CartSidebar() {
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.cartItemId, 1)}
-                          className="p-1 text-zinc-600 hover:text-zinc-900 cursor-pointer"
+                          className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#6B7280] hover:text-[#1C1917] cursor-pointer"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
@@ -125,26 +125,26 @@ export function CartSidebar() {
               ))}
             </div>
 
-            <div className="mt-4 pt-4 border-t border-zinc-100 space-y-2 text-xs">
-              <div className="flex justify-between text-zinc-600">
+            <div className="mt-4 pt-4 border-t border-[#E7E5E4] space-y-2 text-xs">
+              <div className="flex justify-between text-[#6B7280]">
                 <span>Subtotal</span>
-                <span className="font-extrabold text-zinc-900 text-sm">
+                <span className="font-extrabold text-[#1C1917] text-sm">
                   {formatCurrency(subtotal)}
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-[#6B7280]">
                 Delivery fee &amp; scheduling options calculated at checkout.
               </p>
 
               <Link
                 to="/checkout"
-                className="mt-2 block w-full rounded-xl bg-[#F97316] hover:bg-orange-600 py-3 text-center text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition"
+                className="mt-2 flex items-center justify-center w-full min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-center text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition"
               >
                 Checkout
               </Link>
               <a
                 href="#menu-section"
-                className="block w-full text-center text-xs font-bold text-[#F97316] hover:underline pt-1"
+                className="block w-full text-center text-xs font-bold text-[#FF6B00] hover:underline pt-1"
               >
                 Continue Shopping
               </a>

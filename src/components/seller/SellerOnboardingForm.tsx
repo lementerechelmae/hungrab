@@ -249,17 +249,17 @@ export function SellerOnboardingForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-3xl bg-white border border-zinc-200 p-6 sm:p-8 shadow-sm space-y-6"
+      className="rounded-3xl bg-white border border-[#E7E5E4] p-6 sm:p-8 hg-warm-shadow space-y-6"
     >
-      <div className="border-b border-zinc-100 pb-4">
-        <div className="inline-flex items-center gap-2 text-xs font-bold text-[#F97316] uppercase tracking-wider">
+      <div className="border-b border-[#E7E5E4] pb-4">
+        <div className="inline-flex items-center gap-2 text-xs font-bold text-[#FF6B00] uppercase tracking-wider">
           <Store className="h-4 w-4" />
           {isEditing ? 'Business Profile & Store Settings' : 'Grow Your Business with HunGrab'}
         </div>
-        <h2 className="mt-1 text-xl font-extrabold text-zinc-900">
+        <h2 className="mt-1 text-xl font-display font-extrabold text-[#1C1917]">
           {isEditing ? 'Manage Store Details' : 'Seller Registration & Store Setup'}
         </h2>
-        <p className="text-xs text-zinc-500 mt-0.5">
+        <p className="text-xs text-[#6B7280] mt-0.5">
           Pin your exact shop location on the map so nearby customers within range can find and order from you.
         </p>
       </div>
@@ -278,7 +278,7 @@ export function SellerOnboardingForm({
       {/* Basic Info */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+          <label className="block text-xs font-semibold text-[#1C1917] mb-1">
             Business Name *
           </label>
           <input
@@ -287,11 +287,11 @@ export function SellerOnboardingForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., Food Paradise Grill & Cafe"
-            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+            className="w-full rounded-xl border border-[#E7E5E4] px-3.5 py-2.5 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-zinc-700 mb-1">
+          <label className="block text-xs font-semibold text-[#1C1917] mb-1">
             Business Contact Phone *
           </label>
           <input
@@ -300,13 +300,13 @@ export function SellerOnboardingForm({
             value={contactPhone}
             onChange={(e) => setContactPhone(e.target.value)}
             placeholder="09171234567"
-            className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+            className="w-full rounded-xl border border-[#E7E5E4] px-3.5 py-2.5 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-zinc-700 mb-1">
+        <label className="block text-xs font-semibold text-[#1C1917] mb-1">
           Business Description *
         </label>
         <textarea
@@ -315,13 +315,13 @@ export function SellerOnboardingForm({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Tell customers about your specialty dishes, drinks, and story..."
-          className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-[#F97316] focus:outline-none"
+          className="w-full rounded-xl border border-[#E7E5E4] px-3.5 py-2.5 min-h-[44px] text-sm focus:border-[#FF6B00] focus:outline-none"
         />
       </div>
 
       {/* Categories M:N */}
       <div>
-        <label className="block text-xs font-semibold text-zinc-700 mb-2">
+        <label className="block text-xs font-semibold text-[#1C1917] mb-2">
           Select Business Categories (Choose 1 or more) *
         </label>
         <div className="flex flex-wrap gap-2">
@@ -334,10 +334,10 @@ export function SellerOnboardingForm({
                   key={cat.id}
                   type="button"
                   onClick={() => toggleCategory(cat.id)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                  className={`min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
                     checked
-                      ? 'bg-[#F97316] text-white border-[#F97316]'
-                      : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-[#F97316]'
+                      ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                      : 'bg-[#FCFBF9] text-[#1C1917] border-[#E7E5E4] hover:border-[#FF6B00]'
                   }`}
                 >
                   {cat.name}
@@ -348,37 +348,37 @@ export function SellerOnboardingForm({
       </div>
 
       {/* Operating Hours & Days */}
-      <div className="rounded-2xl bg-zinc-50 border border-zinc-200 p-4 space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold text-zinc-800">
-          <Clock className="h-4 w-4 text-[#F97316]" />
+      <div className="rounded-2xl bg-[#FCFBF9] border border-[#E7E5E4] p-4 space-y-4">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#1C1917]">
+          <Clock className="h-4 w-4 text-[#FF6B00]" />
           Operating Schedule &amp; Fulfillment Options
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+            <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
               Opening Time
             </label>
             <input
               type="time"
               value={openingTime}
               onChange={(e) => setOpeningTime(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 min-h-[40px] text-sm"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+            <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
               Closing Time
             </label>
             <input
               type="time"
               value={closingTime}
               onChange={(e) => setClosingTime(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 min-h-[40px] text-sm"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+            <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
               Delivery Fee (₱)
             </label>
             <input
@@ -387,11 +387,11 @@ export function SellerOnboardingForm({
               step="1"
               value={deliveryFee}
               onChange={(e) => setDeliveryFee(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 min-h-[40px] text-sm"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-600 mb-1">
+            <label className="block text-[11px] font-semibold text-[#6B7280] mb-1">
               Max Delivery Radius (km)
             </label>
             <input
@@ -400,13 +400,13 @@ export function SellerOnboardingForm({
               max={100}
               value={deliveryRadiusKm}
               onChange={(e) => setDeliveryRadiusKm(e.target.value)}
-              className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 min-h-[40px] text-sm"
             />
           </div>
         </div>
 
         <div>
-          <span className="block text-[11px] font-semibold text-zinc-600 mb-1.5">
+          <span className="block text-[11px] font-semibold text-[#6B7280] mb-1.5">
             Open Days
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -415,10 +415,10 @@ export function SellerOnboardingForm({
                 key={day}
                 type="button"
                 onClick={() => toggleDay(day)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer transition ${
+                className={`min-h-[38px] rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer transition ${
                   operatingDays.includes(day)
-                    ? 'bg-[#18181B] text-white'
-                    : 'bg-white border border-zinc-200 text-zinc-500'
+                    ? 'bg-[#1C1917] text-white'
+                    : 'bg-white border border-[#E7E5E4] text-[#6B7280]'
                 }`}
               >
                 {day}
@@ -427,13 +427,13 @@ export function SellerOnboardingForm({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-zinc-700">
+        <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-[#1C1917]">
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={supportsDelivery}
               onChange={(e) => setSupportsDelivery(e.target.checked)}
-              className="accent-[#F97316]"
+              className="accent-[#FF6B00]"
             />
             Cash on Delivery
           </label>
@@ -442,7 +442,7 @@ export function SellerOnboardingForm({
               type="checkbox"
               checked={supportsPickup}
               onChange={(e) => setSupportsPickup(e.target.checked)}
-              className="accent-[#F97316]"
+              className="accent-[#FF6B00]"
             />
             Store Pickup
           </label>
@@ -451,7 +451,7 @@ export function SellerOnboardingForm({
               type="checkbox"
               checked={supportsReservation}
               onChange={(e) => setSupportsReservation(e.target.checked)}
-              className="accent-[#F97316]"
+              className="accent-[#FF6B00]"
             />
             Dine-in Reservations
           </label>
@@ -460,7 +460,7 @@ export function SellerOnboardingForm({
               type="checkbox"
               checked={allowsAdvanceOrder}
               onChange={(e) => setAllowsAdvanceOrder(e.target.checked)}
-              className="accent-[#F97316]"
+              className="accent-[#FF6B00]"
             />
             Accept Scheduled Advance Orders
           </label>
@@ -473,7 +473,7 @@ export function SellerOnboardingForm({
                 max={100}
                 value={maxGuests}
                 onChange={(e) => setMaxGuests(e.target.value)}
-                className="w-16 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs"
+                className="w-16 rounded-lg border border-[#E7E5E4] bg-white px-2 py-1 text-xs"
               />
             </label>
           )}
@@ -483,8 +483,8 @@ export function SellerOnboardingForm({
       {/* Address & Map Pin */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-zinc-800 flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-[#F97316]" />
+          <span className="text-xs font-bold text-[#1C1917] flex items-center gap-1.5">
+            <MapPin className="h-4 w-4 text-[#FF6B00]" />
             Business Address &amp; Shop Map Pin *
           </span>
           <div className="flex items-center gap-2">
@@ -514,7 +514,7 @@ export function SellerOnboardingForm({
                   setLocatingGps(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-bold text-[#F97316] hover:bg-orange-100 cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-bold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer"
             >
               <LocateFixed className={`h-3.5 w-3.5 ${locatingGps ? 'animate-spin' : ''}`} />
               {locatingGps ? 'Locating...' : 'Turn On Location (Auto-Fill)'}
@@ -522,7 +522,7 @@ export function SellerOnboardingForm({
             <button
               type="button"
               onClick={() => setMapExpanded((v) => !v)}
-              className="text-xs font-bold text-[#F97316] hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#FF6B00] hover:underline cursor-pointer"
             >
               {mapExpanded ? 'Hide Map' : 'Open Map'}
             </button>
@@ -536,14 +536,14 @@ export function SellerOnboardingForm({
             value={addressLine}
             onChange={(e) => setAddressLine(e.target.value)}
             placeholder="Building / Street Address *"
-            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+            className="rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm"
           />
           <input
             type="text"
             value={barangay}
             onChange={(e) => setBarangay(e.target.value)}
             placeholder="Barangay"
-            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+            className="rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm"
           />
           <input
             type="text"
@@ -551,7 +551,7 @@ export function SellerOnboardingForm({
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="City / Municipality *"
-            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+            className="rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm"
           />
           <input
             type="text"
@@ -559,7 +559,7 @@ export function SellerOnboardingForm({
             value={province}
             onChange={(e) => setProvince(e.target.value)}
             placeholder="Province *"
-            className="rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+            className="rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm"
           />
         </div>
 
@@ -568,7 +568,7 @@ export function SellerOnboardingForm({
           value={contactEmail}
           onChange={(e) => setContactEmail(e.target.value)}
           placeholder="Store Contact Email (Optional)"
-          className="w-full rounded-xl border border-zinc-300 px-3.5 py-2 text-sm"
+          className="w-full rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm"
         />
 
         {mapExpanded && (
@@ -594,7 +594,7 @@ export function SellerOnboardingForm({
 
       {/* Store Photos */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 p-4 text-center hover:border-[#F97316] transition cursor-pointer bg-zinc-50">
+        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E7E5E4] p-4 text-center hover:border-[#FF6B00] transition cursor-pointer bg-[#FCFBF9]">
           {logoPreview ? (
             <img
               src={logoPreview}
@@ -602,10 +602,10 @@ export function SellerOnboardingForm({
               className="h-20 w-20 rounded-2xl object-cover mb-2 border border-zinc-200"
             />
           ) : (
-            <ImagePlus className="h-7 w-7 text-zinc-400 mb-1.5" />
+            <ImagePlus className="h-7 w-7 text-[#6B7280] mb-1.5" />
           )}
-          <span className="text-xs font-bold text-zinc-800">Upload Business Logo</span>
-          <span className="text-[11px] text-zinc-500">JPG, PNG, WebP (max 5MB)</span>
+          <span className="text-xs font-bold text-[#1C1917]">Upload Business Logo</span>
+          <span className="text-[11px] text-[#6B7280]">JPG, PNG, WebP (max 5MB)</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -620,7 +620,7 @@ export function SellerOnboardingForm({
           />
         </label>
 
-        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 p-4 text-center hover:border-[#F97316] transition cursor-pointer bg-zinc-50">
+        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E7E5E4] p-4 text-center hover:border-[#FF6B00] transition cursor-pointer bg-[#FCFBF9]">
           {coverPreview ? (
             <img
               src={coverPreview}
@@ -628,10 +628,10 @@ export function SellerOnboardingForm({
               className="h-20 w-full rounded-xl object-cover mb-2 border border-zinc-200"
             />
           ) : (
-            <ImagePlus className="h-7 w-7 text-zinc-400 mb-1.5" />
+            <ImagePlus className="h-7 w-7 text-[#6B7280] mb-1.5" />
           )}
-          <span className="text-xs font-bold text-zinc-800">Upload Store Cover Photo</span>
-          <span className="text-[11px] text-zinc-500">Recommended landscape banner</span>
+          <span className="text-xs font-bold text-[#1C1917]">Upload Store Cover Photo</span>
+          <span className="text-[11px] text-[#6B7280]">Recommended landscape banner</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -651,7 +651,7 @@ export function SellerOnboardingForm({
         existingBusiness?.approval_status === 'suspended') && (
         <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 space-y-2">
           <div className="flex items-center gap-2 text-amber-900 font-extrabold text-xs uppercase tracking-wide">
-            <RefreshCw className="h-4 w-4 text-[#F97316]" />
+            <RefreshCw className="h-4 w-4 text-[#FF6B00]" />
             Store {existingBusiness.approval_status === 'suspended' ? 'Suspended' : 'Rejected'} — Request Re-Registration Again
           </div>
           {existingBusiness.rejection_reason && (
@@ -664,17 +664,17 @@ export function SellerOnboardingForm({
             value={appealNote}
             onChange={(e) => setAppealNote(e.target.value)}
             placeholder="Optional message to admin explaining updates made before re-review..."
-            className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs focus:border-[#F97316] focus:outline-none"
+            className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 min-h-[44px] text-xs focus:border-[#FF6B00] focus:outline-none"
           />
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-100">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E7E5E4]">
         {isEditing ? (
           <button
             type="button"
             onClick={() => setDeleteStoreOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 px-4 py-2.5 text-xs font-bold text-red-700 cursor-pointer transition"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 px-4 py-2.5 text-xs font-bold text-red-700 cursor-pointer transition"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete Store / Shop
@@ -685,7 +685,7 @@ export function SellerOnboardingForm({
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition cursor-pointer disabled:opacity-60"
+          className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:opacity-60"
         >
           {saving
             ? 'Saving Business...'

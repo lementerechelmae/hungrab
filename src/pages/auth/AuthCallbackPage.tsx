@@ -149,8 +149,8 @@ export function AuthCallbackPage() {
   }, [error, loading, navigate, profile, refreshProfile, signOut, user]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#18181B] p-4">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl text-center space-y-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#FCFBF9] p-4">
+      <div className="w-full max-w-md rounded-3xl bg-white border border-[#E7E5E4] p-8 hg-warm-shadow text-center space-y-4">
         <div className="flex justify-center">
           <HunGrabLogo variant="light-bg" size="lg" />
         </div>
@@ -160,21 +160,21 @@ export function AuthCallbackPage() {
             <h1 className="text-lg font-extrabold text-red-600">
               Google Sign-In Failed
             </h1>
-            <p className="text-xs text-zinc-600 leading-relaxed">{error}</p>
+            <p className="text-xs text-[#6B7280] leading-relaxed">{error}</p>
             <Link
               to={originPortal === 'admin' ? '/admin/login' : '/login'}
-              className="inline-block rounded-xl bg-[#F97316] px-5 py-2.5 text-xs font-bold text-white"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-5 py-2.5 text-xs font-bold text-white transition"
             >
               {originPortal === 'admin' ? 'Back to Admin Portal' : 'Back to Login'}
             </Link>
           </>
         ) : (
           <>
-            <div className="mx-auto h-10 w-10 rounded-full border-4 border-[#F97316] border-t-transparent animate-spin" />
-            <h1 className="text-base font-extrabold text-zinc-900">
+            <div className="mx-auto h-10 w-10 rounded-full border-4 border-[#FF6B00] border-t-transparent animate-spin" />
+            <h1 className="text-base font-extrabold text-[#1C1917]">
               Signing you in with Google...
             </h1>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[#6B7280]">
               Setting up your HunGrab account and redirecting you now.
             </p>
           </>

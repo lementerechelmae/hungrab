@@ -85,26 +85,26 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Notifications"
-        className={`relative rounded-xl p-2 transition cursor-pointer ${
+        className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl p-2 transition cursor-pointer ${
           darkHeader
-            ? 'text-zinc-300 hover:bg-white/10 hover:text-white'
-            : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+            ? 'text-stone-300 hover:bg-white/10 hover:text-white'
+            : 'text-[#6B7280] hover:bg-[#FFF4ED] hover:text-[#1C1917]'
         }`}
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F97316] px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF6B00] px-1 text-[10px] font-bold text-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white shadow-2xl border border-zinc-200 z-50 overflow-hidden text-zinc-900">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white hg-warm-shadow border border-[#E7E5E4] z-50 overflow-hidden text-[#1C1917]">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[#E7E5E4]">
             <div>
               <h3 className="text-sm font-bold">Notifications</h3>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#6B7280]">
                 {unreadCount} unread updates
               </p>
             </div>
@@ -112,7 +112,7 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
               <button
                 type="button"
                 onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#F97316] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF6B00] hover:underline cursor-pointer"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 Mark all read
@@ -120,9 +120,9 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-zinc-100">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#E7E5E4]/60">
             {notifications.length === 0 ? (
-              <div className="p-6 text-center text-sm text-zinc-500">
+              <div className="p-6 text-center text-sm text-[#6B7280]">
                 No notifications yet. Order updates and alerts appear here.
               </div>
             ) : (
@@ -131,22 +131,22 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
                   key={notif.id}
                   type="button"
                   onClick={() => void markAsRead(notif.id)}
-                  className={`w-full text-left px-4 py-3 hover:bg-zinc-50 transition cursor-pointer ${
-                    !notif.is_read ? 'bg-orange-50/50' : ''
+                  className={`w-full text-left px-4 py-3 hover:bg-[#FCFBF9] transition cursor-pointer ${
+                    !notif.is_read ? 'bg-[#FFF4ED]/70' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-bold text-zinc-900">
+                    <span className="text-xs font-bold text-[#1C1917]">
                       {notif.title}
                     </span>
                     {!notif.is_read && (
-                      <span className="h-2 w-2 rounded-full bg-[#F97316] shrink-0 mt-1" />
+                      <span className="h-2 w-2 rounded-full bg-[#FF6B00] shrink-0 mt-1" />
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-zinc-600 leading-snug">
+                  <p className="mt-0.5 text-xs text-[#6B7280] leading-snug">
                     {notif.message}
                   </p>
-                  <p className="mt-1 text-[10px] text-zinc-400">
+                  <p className="mt-1 text-[10px] text-[#6B7280]">
                     {new Date(notif.created_at).toLocaleString()}
                   </p>
                 </button>

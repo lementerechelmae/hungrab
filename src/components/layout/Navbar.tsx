@@ -76,7 +76,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
           </Link>
         </div>
       )}
-      <header className="sticky top-0 z-40 bg-[#141417]/90 backdrop-blur-md text-white border-b border-white/10 shadow-lg shadow-black/20">
+      <header className="sticky top-0 z-40 bg-[#1C1917]/95 backdrop-blur-md text-white border-b border-white/10 shadow-lg shadow-black/20 pt-safe">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-3">
             <div className="flex items-center gap-6">
@@ -86,8 +86,8 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                   to="/"
                   className={({ isActive }) =>
                     isActive
-                      ? 'text-[#F97316] font-semibold'
-                      : 'text-zinc-300 hover:text-white transition'
+                      ? 'text-[#FF6B00] font-semibold'
+                      : 'text-stone-300 hover:text-white transition'
                   }
                 >
                   Home
@@ -96,8 +96,8 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                   to="/browse"
                   className={({ isActive }) =>
                     isActive
-                      ? 'text-[#F97316] font-semibold'
-                      : 'text-zinc-300 hover:text-white transition'
+                      ? 'text-[#FF6B00] font-semibold'
+                      : 'text-stone-300 hover:text-white transition'
                   }
                 >
                   Browse Stores
@@ -106,8 +106,8 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                   to="/about"
                   className={({ isActive }) =>
                     isActive
-                      ? 'text-[#F97316] font-semibold'
-                      : 'text-zinc-300 hover:text-white transition'
+                      ? 'text-[#FF6B00] font-semibold'
+                      : 'text-stone-300 hover:text-white transition'
                   }
                 >
                   About
@@ -120,13 +120,13 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
               onSubmit={handleSearchSubmit}
               className="hidden lg:flex flex-1 max-w-sm items-center relative group"
             >
-              <Search className="absolute left-3.5 h-4 w-4 text-zinc-400 group-focus-within:text-[#F97316] transition-colors z-10" />
+              <Search className="absolute left-3.5 h-4 w-4 text-stone-400 group-focus-within:text-[#FF6B00] transition-colors z-10" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => onSearchChange?.(e.target.value)}
                 placeholder="Search cravings, boba, burgers..."
-                className="w-full rounded-full bg-white/10 border border-white/15 pl-10 pr-4 py-1.5 text-sm text-white placeholder:text-zinc-400 focus:border-[#F97316] focus:bg-white/15 focus:outline-none"
+                className="hg-dark-input w-full rounded-full bg-white/10 border border-white/15 pl-10 pr-4 py-2 min-h-[44px] text-sm text-white placeholder:text-stone-400 focus:border-[#FF6B00] focus:bg-white/15 focus:outline-none"
               />
             </form>
 
@@ -136,14 +136,14 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
               <button
                 type="button"
                 onClick={() => setLocationModalOpen(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition cursor-pointer max-w-[200px]"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 min-h-[44px] text-xs font-semibold text-stone-100 transition cursor-pointer max-w-[200px]"
                 title="Set delivery pin & km range"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#F97316] shrink-0" />
+                <MapPin className="h-3.5 w-3.5 text-[#FF6B00] shrink-0" />
                 <span className="truncate">
                   {location.isCustomPinned ? location.label : 'Set Location'}
                 </span>
-                <span className="rounded-full bg-[#F97316] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                <span className="rounded-full bg-[#FF6B00] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
                   {location.rangeKm === 0 ? 'All' : `${location.rangeKm}km`}
                 </span>
               </button>
@@ -152,12 +152,12 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
 
               <Link
                 to="/checkout"
-                className="relative inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs font-semibold transition"
+                className="relative inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 min-h-[44px] text-xs font-semibold transition"
               >
-                <ShoppingBag className="h-4 w-4 text-[#F97316]" />
+                <ShoppingBag className="h-4 w-4 text-[#FF6B00]" />
                 <span className="hidden sm:inline">Cart</span>
                 {totalItems > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F97316] px-1.5 text-[11px] font-bold text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6B00] px-1.5 text-[11px] font-bold text-white">
                     {totalItems}
                   </span>
                 )}
@@ -168,7 +168,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                   <button
                     type="button"
                     onClick={() => setUserMenuOpen((v) => !v)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 min-h-[44px] text-xs font-semibold transition cursor-pointer"
                   >
                     <UserAvatar
                       avatarUrl={profile.avatar_url}
@@ -178,21 +178,21 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                     <span className="hidden md:inline max-w-[100px] truncate">
                       {profile.full_name.split(' ')[0]}
                     </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                    <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
                   </button>
 
                   {userMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white text-zinc-900 shadow-2xl border border-zinc-200 py-1.5 z-50">
-                      <div className="px-4 py-2 border-b border-zinc-100">
+                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white text-[#1C1917] hg-warm-shadow border border-[#E7E5E4] py-1.5 z-50">
+                      <div className="px-4 py-2 border-b border-[#E7E5E4]/60">
                         <p className="text-xs font-bold truncate">{profile.full_name}</p>
-                        <p className="text-[11px] text-zinc-500 capitalize">
+                        <p className="text-[11px] text-[#6B7280] capitalize">
                           Role: {profile.role}
                         </p>
                       </div>
                       <Link
                         to={dashboardPath}
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-orange-50 hover:text-[#F97316]"
+                        className="flex items-center gap-2 px-4 py-2 min-h-[44px] text-sm hover:bg-[#FFF4ED] hover:text-[#FF6B00] transition"
                       >
                         <LayoutDashboard className="h-4 w-4" />
                         Dashboard
@@ -205,7 +205,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                           await signOut();
                           navigate(wasAdmin ? '/admin/login' : '/login');
                         }}
-                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
+                        className="w-full flex items-center gap-2 px-4 py-2 min-h-[44px] text-sm text-red-600 hover:bg-red-50 cursor-pointer"
                       >
                         <LogOut className="h-4 w-4" />
                         Logout
@@ -217,13 +217,13 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                 <div className="hidden sm:flex items-center gap-2">
                   <Link
                     to="/login"
-                    className="rounded-xl px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition"
+                    className="inline-flex items-center min-h-[44px] rounded-xl px-3.5 py-1.5 text-xs font-semibold text-stone-200 hover:text-white hover:bg-white/10 transition"
                   >
                     Login
                   </Link>
                   <Link
                     to="/register"
-                    className="rounded-xl bg-[#F97316] hover:bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white transition"
+                    className="inline-flex items-center min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3.5 py-1.5 text-xs font-bold text-white transition"
                   >
                     Register
                   </Link>
@@ -233,7 +233,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="md:hidden rounded-xl p-2 text-zinc-300 hover:bg-white/10"
+                className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl p-2 text-stone-300 hover:bg-white/10"
                 aria-label="Toggle Menu"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -243,20 +243,20 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
 
           {/* Mobile Drawer */}
           {mobileMenuOpen && (
-            <div className="md:hidden pb-4 pt-2 border-t border-white/10 space-y-2">
+            <div className="md:hidden pb-4 pt-2 border-t border-white/10 space-y-2 pb-safe">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   setLocationModalOpen(true);
                 }}
-                className="w-full flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold"
+                className="w-full flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 min-h-[44px] text-xs font-semibold"
               >
                 <span className="flex items-center gap-1.5 truncate">
-                  <MapPin className="h-4 w-4 text-[#F97316]" />
+                  <MapPin className="h-4 w-4 text-[#FF6B00]" />
                   {location.label}
                 </span>
-                <span className="rounded-full bg-[#F97316] px-2 py-0.5 text-[10px]">
+                <span className="rounded-full bg-[#FF6B00] px-2 py-0.5 text-[10px]">
                   {location.rangeKm === 0 ? 'All' : `${location.rangeKm} km`}
                 </span>
               </button>
@@ -264,14 +264,14 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
               <Link
                 to="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-xl px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
+                className="flex items-center min-h-[44px] rounded-xl px-3 py-2 text-sm text-stone-200 hover:bg-white/10"
               >
                 Home
               </Link>
               <Link
                 to="/browse"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-xl px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
+                className="flex items-center min-h-[44px] rounded-xl px-3 py-2 text-sm text-stone-200 hover:bg-white/10"
               >
                 Browse Stores
               </Link>
@@ -280,7 +280,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                   <Link
                     to={dashboardPath}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-xl bg-[#F97316] px-3 py-2 text-sm font-bold text-white"
+                    className="flex items-center gap-2 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3 py-2 min-h-[44px] text-sm font-bold text-white transition"
                   >
                     <User className="h-4 w-4" />
                     My Dashboard
@@ -293,7 +293,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                       await signOut();
                       navigate(wasAdmin ? '/admin/login' : '/login');
                     }}
-                    className="w-full flex items-center gap-2 rounded-xl border border-red-400/40 px-3 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/15 cursor-pointer"
+                    className="w-full flex items-center gap-2 rounded-xl border border-red-400/40 px-3 py-2 min-h-[44px] text-sm font-semibold text-red-300 hover:bg-red-500/15 cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
                     Logout
@@ -304,14 +304,14 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 text-center rounded-xl border border-white/20 py-2 text-sm font-semibold"
+                    className="flex-1 flex items-center justify-center min-h-[44px] text-center rounded-xl border border-white/20 py-2 text-sm font-semibold"
                   >
                     Login
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 text-center rounded-xl bg-[#F97316] py-2 text-sm font-bold"
+                    className="flex-1 flex items-center justify-center min-h-[44px] text-center rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-2 text-sm font-bold transition"
                   >
                     Register
                   </Link>
