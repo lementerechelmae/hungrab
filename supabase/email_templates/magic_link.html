@@ -3,71 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In to HunGrab</title>
+  <title>Sign in to HunGrab</title>
 </head>
-<body style="margin:0;padding:0;background-color:#FCFBF9;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1C1917;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FCFBF9;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#F9FAFB;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1917;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F9FAFB;padding:44px 20px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E7E5E4;border-radius:24px;overflow:hidden;box-shadow:0 24px 48px -12px rgba(28,25,23,0.08);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:500px;">
+          <!-- Centered Brand Header -->
           <tr>
-            <td style="background-color:#1C1917;padding:24px 32px;">
-              <table role="presentation" cellspacing="0" cellpadding="0">
+            <td align="center" style="padding-bottom:32px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" align="center">
                 <tr>
-                  <td style="vertical-align:middle;padding-right:12px;">
+                  <td style="vertical-align:middle;padding-right:10px;">
                     <img
-                      src="https://raw.githubusercontent.com/lementerechelmae/hungrab/main/public/hungrab-logo.png"
-                      alt="HunGrab Logo"
-                      width="44"
-                      height="44"
-                      style="display:block;border-radius:12px;background-color:#FF6B00;"
+                      src="https://raw.githubusercontent.com/lementerechelmae/hungrab/main/public/hungrab-cloche.png"
+                      alt="HunGrab"
+                      width="36"
+                      height="36"
+                      style="display:block;border:0;"
                     />
                   </td>
                   <td style="vertical-align:middle;">
-                    <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;">
-                      Hun<span style="color:#FF6B00;">Grab</span>
+                    <span style="font-family:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:26px;font-weight:800;letter-spacing:-0.02em;color:#1C1917;">
+                      <span style="color:#FF6B00;">Hun</span>Grab
                     </span>
-                    <div style="font-size:11px;font-weight:600;color:#FF8C3A;margin-top:2px;">
-                      Local Food, Drinks &amp; Reservations
-                    </div>
                   </td>
                 </tr>
               </table>
+              <div style="margin-top:8px;">
+                <span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">
+                  Crave. Pin. Feast.
+                </span>
+              </div>
             </td>
           </tr>
 
+          <!-- Email Body -->
           <tr>
-            <td style="padding:32px;">
-              <span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;padding:5px 12px;border-radius:999px;">
-                One-Click Login
-              </span>
-              <h1 style="margin:16px 0 10px;font-size:24px;font-weight:800;letter-spacing:-0.02em;color:#1C1917;">
-                Your HunGrab sign-in link
+            <td align="left" style="text-align:left;">
+              <h1 style="margin:0 0 12px;font-family:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:#1C1917;">
+                Sign in to HunGrab
               </h1>
-              <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#6B7280;">
-                Click the button below to log directly into <strong style="color:#1C1917;">HunGrab</strong>.
+              <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#374151;">
+                We received a request to sign in to your HunGrab account. Click the button below to continue:
               </p>
 
               <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;">
                 <tr>
-                  <td style="border-radius:12px;background-color:#FF6B00;">
+                  <td style="border-radius:10px;background-color:#FF6B00;">
                     <a
                       href="{{ .ConfirmationURL }}"
-                      style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;"
+                      style="display:inline-block;padding:12px 26px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:10px;"
                     >
-                      Open HunGrab
+                      Sign In to HunGrab
                     </a>
                   </td>
                 </tr>
               </table>
-            </td>
-          </tr>
 
-          <tr>
-            <td style="background-color:#FCFBF9;padding:16px 32px;border-top:1px solid #E7E5E4;text-align:center;">
-              <p style="margin:0;font-size:11px;color:#6B7280;">
-                <strong style="color:#1C1917;">HunGrab</strong> • Crave. Pin. Feast.
+              <p style="margin:0 0 28px;font-size:14px;line-height:1.6;color:#374151;">
+                If you didn&apos;t request this sign-in link, you can safely ignore this email. This link will expire in 60 minutes.
               </p>
+
+              <!-- Minimalist Footer -->
+              <div style="border-top:1px solid #E5E7EB;padding-top:16px;">
+                <p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#6B7280;">
+                  HunGrab &mdash; Hungry Grab Multi-Vendor Food &amp; Beverage Marketplace
+                </p>
+                <p style="margin:0;font-size:12px;line-height:1.5;">
+                  <a href="https://hungrab.vercel.app" style="color:#6B7280;text-decoration:underline;">https://hungrab.vercel.app</a>
+                </p>
+              </div>
             </td>
           </tr>
         </table>

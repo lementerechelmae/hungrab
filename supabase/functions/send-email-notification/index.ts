@@ -1,6 +1,6 @@
 // Supabase Edge Function: Branded HunGrab Email Notification Sender
 // Deploy with: supabase functions deploy send-email-notification
-// Set secret:  supabase secrets set RESEND_API_KEY=re_xxx FROM_EMAIL="HunGrab <notifications@yourdomain.com>"
+// Set secret:  supabase secrets set RESEND_API_KEY=re_xxx FROM_EMAIL="HunGrab Auth <noreply@yourdomain.com>"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -8,7 +8,8 @@ const corsHeaders = {
 };
 
 const LOGO_URL =
-  'https://raw.githubusercontent.com/lementerechelmae/hungrab/main/public/hungrab-logo.png';
+  'https://raw.githubusercontent.com/lementerechelmae/hungrab/main/public/hungrab-cloche.png';
+const APP_URL = 'https://hungrab.vercel.app';
 
 interface EmailPayload {
   to: string;
@@ -23,10 +24,10 @@ interface EmailPayload {
 function buildHunGrabHtml(payload: EmailPayload): string {
   const ctaHtml =
     payload.ctaUrl && payload.ctaLabel
-      ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0 8px;">
+      ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;">
           <tr>
-            <td style="border-radius:12px;background-color:#FF6B00;">
-              <a href="${payload.ctaUrl}" style="display:inline-block;padding:13px 26px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;">
+            <td style="border-radius:10px;background-color:#FF6B00;">
+              <a href="${payload.ctaUrl}" style="display:inline-block;padding:12px 26px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:10px;">
                 ${payload.ctaLabel}
               </a>
             </td>
@@ -35,38 +36,55 @@ function buildHunGrabHtml(payload: EmailPayload): string {
       : '';
 
   return `<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:0;background-color:#FCFBF9;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1C1917;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FCFBF9;padding:32px 16px;">
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${payload.subject} — HunGrab</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F9FAFB;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1917;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F9FAFB;padding:44px 20px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E7E5E4;border-radius:24px;overflow:hidden;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:500px;">
           <tr>
-            <td style="background-color:#1C1917;padding:22px 28px;">
-              <table role="presentation" cellspacing="0" cellpadding="0">
+            <td align="center" style="padding-bottom:32px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" align="center">
                 <tr>
-                  <td style="vertical-align:middle;padding-right:12px;">
-                    <img src="${LOGO_URL}" alt="HunGrab Logo" width="42" height="42" style="display:block;border-radius:12px;background-color:#FF6B00;" />
+                  <td style="vertical-align:middle;padding-right:10px;">
+                    <img src="${LOGO_URL}" alt="HunGrab" width="36" height="36" style="display:block;border:0;" />
                   </td>
                   <td style="vertical-align:middle;">
-                    <span style="font-size:21px;font-weight:800;color:#FFFFFF;">Hun<span style="color:#FF6B00;">Grab</span></span>
-                    <div style="font-size:11px;font-weight:600;color:#FF8C3A;margin-top:2px;">Crave. Pin. Feast.</div>
+                    <span style="font-family:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:26px;font-weight:800;letter-spacing:-0.02em;color:#1C1917;">
+                      <span style="color:#FF6B00;">Hun</span>Grab
+                    </span>
                   </td>
                 </tr>
               </table>
+              <div style="margin-top:8px;">
+                <span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">
+                  ${payload.badge || 'Crave. Pin. Feast.'}
+                </span>
+              </div>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px;">
-              ${payload.badge ? `<span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:11px;font-weight:800;text-transform:uppercase;padding:5px 12px;border-radius:999px;">${payload.badge}</span>` : ''}
-              <h1 style="margin:14px 0 10px;font-size:22px;font-weight:800;color:#1C1917;">${payload.headline}</h1>
-              <p style="margin:0;font-size:14px;line-height:1.6;color:#6B7280;">${payload.body}</p>
+            <td align="left" style="text-align:left;">
+              <h1 style="margin:0 0 12px;font-family:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:#1C1917;">
+                ${payload.headline}
+              </h1>
+              <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#374151;">
+                ${payload.body}
+              </p>
               ${ctaHtml}
-            </td>
-          </tr>
-          <tr>
-            <td style="background-color:#FCFBF9;padding:14px 28px;border-top:1px solid #E7E5E4;text-align:center;">
-              <p style="margin:0;font-size:11px;color:#6B7280;"><strong style="color:#1C1917;">HunGrab</strong> Marketplace Notification</p>
+              <div style="border-top:1px solid #E5E7EB;padding-top:16px;margin-top:4px;">
+                <p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#6B7280;">
+                  HunGrab &mdash; Hungry Grab Multi-Vendor Food &amp; Beverage Marketplace
+                </p>
+                <p style="margin:0;font-size:12px;line-height:1.5;">
+                  <a href="${APP_URL}" style="color:#6B7280;text-decoration:underline;">${APP_URL}</a>
+                </p>
+              </div>
             </td>
           </tr>
         </table>
@@ -92,7 +110,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const resendKey = Deno.env.get('RESEND_API_KEY');
-    const fromEmail = Deno.env.get('FROM_EMAIL') || 'HunGrab <onboarding@resend.dev>';
+    const fromEmail = Deno.env.get('FROM_EMAIL') || 'HunGrab Auth <onboarding@resend.dev>';
 
     if (!resendKey) {
       return new Response(
@@ -110,7 +128,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         from: fromEmail,
         to: [payload.to],
-        subject: `[HunGrab] ${payload.subject}`,
+        subject: payload.subject,
         html: buildHunGrabHtml(payload),
       }),
     });
