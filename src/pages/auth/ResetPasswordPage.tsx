@@ -19,7 +19,7 @@ export function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<AuthFieldKey, string>>>({});
   const [done, setDone] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const busyRef = { current: false };
 
   const handlePasswordKeyState = (e: React.KeyboardEvent<HTMLInputElement>) => {
     setCapsLockOn(e.getModifierState('CapsLock'));
@@ -47,7 +47,8 @@ export function ResetPasswordPage() {
       return;
     }
 
-    setSaving(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
     try {
       const { error: err } = await supabase.auth.updateUser({ password });
       if (err) {
@@ -59,7 +60,7 @@ export function ResetPasswordPage() {
         setTimeout(() => navigate('/login'), 1500);
       }
     } finally {
-      setSaving(false);
+      busyRef.current = false;
     }
   };
 
@@ -182,10 +183,9 @@ export function ResetPasswordPage() {
 
           <button
             type="submit"
-            disabled={saving}
-            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:opacity-60"
+            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer"
           >
-            {saving ? 'Updating...' : 'Update Password'}
+            Update Password
           </button>
         </form>
       </div>

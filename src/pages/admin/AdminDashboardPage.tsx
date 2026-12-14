@@ -28,6 +28,8 @@ import {
   type SidebarNavItem,
 } from '../../components/layout/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { downloadCsvReport } from '../../lib/csv';
 import { formatCurrency, slugify } from '../../lib/geo';
 import { supabase } from '../../lib/supabase';
@@ -45,7 +47,8 @@ import type {
 
 export function AdminDashboardPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const { openImageViewer, openUserProfile } = useMediaViewer();
+  const [activeTab, setActiveTab] = useSessionDraft('admin_active_tab', 'dashboard');
   const [loading, setLoading] = useState(true);
 
   const [summary, setSummary] = useState<AdminDashboardSummary | null>(null);
@@ -60,9 +63,9 @@ export function AdminDashboardPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
-  const [sellerTab, setSellerTab] = useState<
+  const [sellerTab, setSellerTab] = useSessionDraft<
     'pending' | 'no_store' | 'appeals' | 'approved' | 'rejected' | 'suspended'
-  >('pending');
+  >('admin_seller_tab', 'pending');
   const [bizModerationTarget, setBizModerationTarget] = useState<{
     biz: Business;
     action: 'rejected' | 'suspended';
@@ -77,13 +80,19 @@ export function AdminDashboardPage() {
   const [txSearch, setTxSearch] = useState('');
 
   // Category CRUD form
-  const [catName, setCatName] = useState('');
-  const [catScope, setCatScope] = useState<'both' | 'business' | 'product'>('both');
+  const [catName, setCatName] = useSessionDraft('admin_cat_name', '');
+  const [catScope, setCatScope] = useSessionDraft<'both' | 'business' | 'product'>(
+    'admin_cat_scope',
+    'both'
+  );
 
   // Announcement form
-  const [annTitle, setAnnTitle] = useState('');
-  const [annContent, setAnnContent] = useState('');
-  const [annTarget, setAnnTarget] = useState<'all' | 'customers' | 'sellers'>('all');
+  const [annTitle, setAnnTitle] = useSessionDraft('admin_ann_title', '');
+  const [annContent, setAnnContent] = useSessionDraft('admin_ann_content', '');
+  const [annTarget, setAnnTarget] = useSessionDraft<'all' | 'customers' | 'sellers'>(
+    'admin_ann_target',
+    'all'
+  );
 
   const loadAdminData = useCallback(async () => {
     setLoading(true);
@@ -617,7 +626,17 @@ export function AdminDashboardPage() {
                         key={seller.id}
                         className="rounded-3xl bg-white border border-[#E7E5E4] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
                       >
-                        <div className="flex items-center gap-4">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openUserProfile(seller.id, {
+                              fallbackName: seller.full_name,
+                              fallbackAvatar: seller.avatar_url,
+                              fallbackRole: seller.role,
+                            })
+                          }
+                          className="flex items-center gap-4 text-left group cursor-pointer"
+                        >
                           <UserAvatar
                             avatarUrl={seller.avatar_url}
                             fullName={seller.full_name}
@@ -625,7 +644,7 @@ export function AdminDashboardPage() {
                           />
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-base font-extrabold text-[#1C1917]">
+                              <h3 className="text-base font-extrabold text-[#1C1917] group-hover:text-[#FF6B00] transition">
                                 {seller.full_name}
                               </h3>
                               <OrderStatusBadge status={seller.status} />
@@ -640,7 +659,7 @@ export function AdminDashboardPage() {
                               Registered: {new Date(seller.created_at).toLocaleString()}
                             </p>
                           </div>
-                        </div>
+                        </button>
 
                         <button
                           type="button"
@@ -687,7 +706,19 @@ export function AdminDashboardPage() {
                           key={seller.id}
                           className="rounded-3xl bg-white border border-[#E7E5E4] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs hg-card-hover"
                         >
-                          <div className="flex items-start gap-4 max-w-2xl">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openUserProfile(seller.id, {
+                                businessId: sellerBiz?.id,
+                                storeSlug: sellerBiz?.slug,
+                                fallbackName: seller.full_name,
+                                fallbackAvatar: seller.avatar_url,
+                                fallbackRole: seller.role,
+                              })
+                            }
+                            className="flex items-start gap-4 max-w-2xl text-left group cursor-pointer"
+                          >
                             <UserAvatar
                               avatarUrl={seller.avatar_url}
                               fullName={seller.full_name}
@@ -695,7 +726,7 @@ export function AdminDashboardPage() {
                             />
                             <div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-base font-extrabold text-[#1C1917]">
+                                <h3 className="text-base font-extrabold text-[#1C1917] group-hover:text-[#FF6B00] transition">
                                   {seller.full_name}
                                 </h3>
                                 <OrderStatusBadge status={seller.status} />
@@ -720,7 +751,7 @@ export function AdminDashboardPage() {
                                 </div>
                               )}
                             </div>
-                          </div>
+                          </button>
 
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -768,7 +799,22 @@ export function AdminDashboardPage() {
                           <img
                             src={biz.logo_url || 'https://placehold.co/96x96?text=Store'}
                             alt={biz.name}
-                            className="h-16 w-16 rounded-2xl object-cover border border-[#E7E5E4] shrink-0"
+                            onClick={() => {
+                              if (biz.logo_url || biz.cover_url) {
+                                openImageViewer(
+                                  [
+                                    ...(biz.logo_url
+                                      ? [{ url: biz.logo_url, caption: `${biz.name} Logo` }]
+                                      : []),
+                                    ...(biz.cover_url
+                                      ? [{ url: biz.cover_url, caption: `${biz.name} Cover` }]
+                                      : []),
+                                  ],
+                                  0
+                                );
+                              }
+                            }}
+                            className="h-16 w-16 rounded-2xl object-cover border border-[#E7E5E4] shrink-0 cursor-pointer hover:scale-105 transition"
                           />
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -783,9 +829,21 @@ export function AdminDashboardPage() {
                               )}
                             </div>
                             {owner && (
-                              <p className="text-xs font-semibold text-[#FF6B00] mt-0.5">
-                                Owner: {owner.full_name} ({owner.email})
-                              </p>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openUserProfile(owner.id, {
+                                    businessId: biz.id,
+                                    storeSlug: biz.slug,
+                                    fallbackName: owner.full_name,
+                                    fallbackAvatar: owner.avatar_url,
+                                    fallbackRole: owner.role,
+                                  })
+                                }
+                                className="text-xs font-semibold text-[#FF6B00] hover:underline mt-0.5 cursor-pointer text-left"
+                              >
+                                Owner: {owner.full_name} ({owner.email}) • View Profile
+                              </button>
                             )}
                             <p className="text-xs text-[#6B7280] mt-0.5">
                               {biz.description}
@@ -906,14 +964,26 @@ export function AdminDashboardPage() {
                     {onlyCustomers.map((u) => (
                       <tr key={u.id} className="hover:bg-[#FCFBF9]/80 transition">
                         <td className="py-3 pr-4">
-                          <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openUserProfile(u.id, {
+                                fallbackName: u.full_name,
+                                fallbackAvatar: u.avatar_url,
+                                fallbackRole: u.role,
+                              })
+                            }
+                            className="flex items-center gap-2.5 text-left group cursor-pointer"
+                          >
                             <UserAvatar
                               avatarUrl={u.avatar_url}
                               fullName={u.full_name}
                               size="sm"
                             />
-                            <span className="font-bold text-[#1C1917]">{u.full_name}</span>
-                          </div>
+                            <span className="font-bold text-[#1C1917] group-hover:text-[#FF6B00] group-hover:underline">
+                              {u.full_name}
+                            </span>
+                          </button>
                         </td>
                         <td className="py-3 pr-4">{u.email}</td>
                         <td className="py-3 pr-4">{u.mobile_number || '—'}</td>
@@ -1068,7 +1138,26 @@ export function AdminDashboardPage() {
                           'https://placehold.co/300x200?text=No+Image'
                         }
                         alt={p.name}
-                        className="h-32 w-full rounded-xl object-cover bg-[#FCFBF9]"
+                        onClick={() => {
+                          const imgs = (p.product_images ?? []).map((img) => ({
+                            url: img.image_url,
+                            caption: p.name,
+                          }));
+                          openImageViewer(
+                            imgs.length > 0
+                              ? imgs
+                              : [
+                                  {
+                                    url:
+                                      p.product_images?.[0]?.image_url ||
+                                      'https://placehold.co/300x200?text=No+Image',
+                                    caption: p.name,
+                                  },
+                                ],
+                            0
+                          );
+                        }}
+                        className="h-32 w-full rounded-xl object-cover bg-[#FCFBF9] cursor-pointer hover:opacity-90 transition"
                       />
                       <h3 className="mt-2.5 text-sm font-extrabold text-[#1C1917] truncate">
                         {p.name}

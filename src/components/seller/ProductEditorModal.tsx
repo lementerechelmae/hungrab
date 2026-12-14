@@ -1,6 +1,8 @@
 import { ImagePlus, Plus, Star, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { validateImageFile } from '../../lib/geo';
 import { removeImageFromStorage, uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
@@ -45,23 +47,46 @@ export function ProductEditorModal({
   onSaved,
 }: ProductEditorModalProps) {
   const { user } = useAuth();
+  const { openImageViewer } = useMediaViewer();
   const isEditing = Boolean(product);
 
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [basePrice, setBasePrice] = useState('');
-  const [stockQty, setStockQty] = useState('25');
-  const [lowStockThreshold, setLowStockThreshold] = useState('5');
-  const [prepTime, setPrepTime] = useState('15');
-  const [availability, setAvailability] = useState<ProductAvailability>('AVAILABLE');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [newDraft, setNewDraft, clearNewDraft] = useSessionDraft<{
+    name: string;
+    description: string;
+    basePrice: string;
+    stockQty: string;
+    lowStockThreshold: string;
+    prepTime: string;
+    availability: ProductAvailability;
+    selectedCategories: string[];
+    variations: VariationDraft[];
+  }>(`product_editor_new_${businessId}`, {
+    name: '',
+    description: '',
+    basePrice: '',
+    stockQty: '25',
+    lowStockThreshold: '5',
+    prepTime: '15',
+    availability: 'AVAILABLE',
+    selectedCategories: [],
+    variations: [],
+  });
+
+  const [name, setName] = useState(newDraft.name);
+  const [description, setDescription] = useState(newDraft.description);
+  const [basePrice, setBasePrice] = useState(newDraft.basePrice);
+  const [stockQty, setStockQty] = useState(newDraft.stockQty);
+  const [lowStockThreshold, setLowStockThreshold] = useState(newDraft.lowStockThreshold);
+  const [prepTime, setPrepTime] = useState(newDraft.prepTime);
+  const [availability, setAvailability] = useState<ProductAvailability>(newDraft.availability);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(newDraft.selectedCategories);
 
   const [existingImages, setExistingImages] = useState<ExistingImageDraft[]>([]);
   const [removedImageIds, setRemovedImageIds] = useState<ExistingImageDraft[]>([]);
   const [newImages, setNewImages] = useState<NewImageDraft[]>([]);
-  const [variations, setVariations] = useState<VariationDraft[]>([]);
+  const [variations, setVariations] = useState<VariationDraft[]>(newDraft.variations);
 
-  const [saving, setSaving] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,18 +125,48 @@ export function ProductEditorModal({
         }))
       );
     } else {
-      setName('');
-      setDescription('');
-      setBasePrice('');
-      setStockQty('25');
-      setLowStockThreshold('5');
-      setPrepTime('15');
-      setAvailability('AVAILABLE');
+      setName(newDraft.name);
+      setDescription(newDraft.description);
+      setBasePrice(newDraft.basePrice);
+      setStockQty(newDraft.stockQty);
+      setLowStockThreshold(newDraft.lowStockThreshold);
+      setPrepTime(newDraft.prepTime);
+      setAvailability(newDraft.availability);
       setExistingImages([]);
-      setSelectedCategories([]);
-      setVariations([]);
+      setSelectedCategories(newDraft.selectedCategories);
+      setVariations(newDraft.variations);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, product]);
+
+  // Keep draft persisted when adding a new product so tab switching never loses inputs
+  useEffect(() => {
+    if (!open || isEditing) return;
+    setNewDraft({
+      name,
+      description,
+      basePrice,
+      stockQty,
+      lowStockThreshold,
+      prepTime,
+      availability,
+      selectedCategories,
+      variations,
+    });
+  }, [
+    availability,
+    basePrice,
+    description,
+    isEditing,
+    lowStockThreshold,
+    name,
+    open,
+    prepTime,
+    selectedCategories,
+    setNewDraft,
+    stockQty,
+    variations,
+  ]);
 
   if (!open) return null;
 
@@ -190,7 +245,9 @@ export function ProductEditorModal({
       return;
     }
 
-    setSaving(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    let newlyCreatedId: string | null = null;
     try {
       const targetStatus: ProductAvailability =
         product?.availability_status === 'ADMIN_SUSPENDED'
@@ -199,7 +256,7 @@ export function ProductEditorModal({
 
       let productId = product?.id;
 
-      // Insert as UNAVAILABLE first when creating, upload images, then set AVAILABLE
+      // Insert as UNAVAILABLE first when creating, upload images, then set target status
       // so the database trigger trg_enforce_product_image sees existing images.
       if (!isEditing) {
         const { data: created, error: createErr } = await supabase
@@ -219,13 +276,15 @@ export function ProductEditorModal({
 
         if (createErr) throw new Error(createErr.message);
         productId = created.id;
+        newlyCreatedId = created.id;
       }
 
       if (!productId) throw new Error('Product ID missing');
 
       // Delete removed images from DB & Storage
       for (const rem of removedImageIds) {
-        await supabase.from('product_images').delete().eq('id', rem.id);
+        const { error: remDbErr } = await supabase.from('product_images').delete().eq('id', rem.id);
+        if (remDbErr) throw new Error(remDbErr.message);
         await removeImageFromStorage('product-images', rem.storage_path).catch(() => {});
       }
 
@@ -263,10 +322,11 @@ export function ProductEditorModal({
 
       // Ensure primary flag exists if existing primary was removed
       if (existingImages.length > 0 && !existingImages.some((i) => i.is_primary)) {
-        await supabase
+        const { error: primErr } = await supabase
           .from('product_images')
           .update({ is_primary: true })
           .eq('id', existingImages[0].id);
+        if (primErr) throw new Error(primErr.message);
       }
 
       // Update final product fields & target availability status
@@ -286,15 +346,26 @@ export function ProductEditorModal({
       if (updErr) throw new Error(updErr.message);
 
       // Sync M:N product categories
-      await supabase.from('product_categories').delete().eq('product_id', productId);
+      const { error: delCatErr } = await supabase
+        .from('product_categories')
+        .delete()
+        .eq('product_id', productId);
+      if (delCatErr) throw new Error(delCatErr.message);
+
       const catInsert = selectedCategories.map((catId) => ({
         product_id: productId,
         category_id: catId,
       }));
-      await supabase.from('product_categories').insert(catInsert);
+      const { error: insCatErr } = await supabase.from('product_categories').insert(catInsert);
+      if (insCatErr) throw new Error(insCatErr.message);
 
       // Sync variations & add-ons
-      await supabase.from('product_variations').delete().eq('product_id', productId);
+      const { error: delVarErr } = await supabase
+        .from('product_variations')
+        .delete()
+        .eq('product_id', productId);
+      if (delVarErr) throw new Error(delVarErr.message);
+
       const validVars = variations
         .filter((v) => v.group_name.trim() && v.option_name.trim())
         .map((v) => ({
@@ -307,15 +378,24 @@ export function ProductEditorModal({
           is_available: true,
         }));
       if (validVars.length > 0) {
-        await supabase.from('product_variations').insert(validVars);
+        const { error: insVarErr } = await supabase
+          .from('product_variations')
+          .insert(validVars);
+        if (insVarErr) throw new Error(insVarErr.message);
       }
 
+      if (!isEditing) {
+        clearNewDraft();
+      }
       await onSaved();
       onClose();
     } catch (err) {
+      if (newlyCreatedId) {
+        await supabase.from('products').delete().eq('id', newlyCreatedId);
+      }
       setError(err instanceof Error ? err.message : 'Failed to save product.');
     } finally {
-      setSaving(false);
+      busyRef.current = false;
     }
   };
 
@@ -367,7 +447,16 @@ export function ProductEditorModal({
                   <img
                     src={img.image_url}
                     alt="Product"
-                    className="h-full w-full object-cover"
+                    onClick={() =>
+                      openImageViewer(
+                        [
+                          ...existingImages.map((item) => ({ url: item.image_url, caption: name || 'Product photo' })),
+                          ...newImages.map((item) => ({ url: item.previewUrl, caption: name || 'New product photo' })),
+                        ],
+                        idx
+                      )
+                    }
+                    className="h-full w-full object-cover cursor-pointer hover:scale-105 transition"
                   />
                   {idx === 0 && (
                     <span className="absolute top-1 left-1 rounded-md bg-[#FF6B00] px-1.5 py-0.5 text-[9px] font-bold text-white flex items-center gap-0.5">
@@ -393,7 +482,16 @@ export function ProductEditorModal({
                   <img
                     src={img.previewUrl}
                     alt="Preview"
-                    className="h-full w-full object-cover"
+                    onClick={() =>
+                      openImageViewer(
+                        [
+                          ...existingImages.map((item) => ({ url: item.image_url, caption: name || 'Product photo' })),
+                          ...newImages.map((item) => ({ url: item.previewUrl, caption: name || 'New product photo' })),
+                        ],
+                        existingImages.length + idx
+                      )
+                    }
+                    className="h-full w-full object-cover cursor-pointer hover:scale-105 transition"
                   />
                   <span className="absolute bottom-1 left-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[9px] text-white font-semibold">
                     New
@@ -418,7 +516,7 @@ export function ProductEditorModal({
                   <input
                     type="file"
                     multiple
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                     className="hidden"
                     onChange={(e) => handleSelectFiles(e.target.files)}
                   />
@@ -675,10 +773,9 @@ export function ProductEditorModal({
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-6 py-2 text-sm font-bold text-white shadow-md shadow-[#FF6B00]/20 cursor-pointer disabled:opacity-60"
+              className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-6 py-2 text-sm font-bold text-white shadow-md shadow-[#FF6B00]/20 cursor-pointer"
             >
-              {saving ? 'Saving...' : isEditing ? 'Update Product' : 'Publish Product'}
+              {isEditing ? 'Update Product' : 'Publish Product'}
             </button>
           </div>
         </form>

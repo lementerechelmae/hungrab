@@ -1,10 +1,11 @@
 import { AlertCircle, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { useAuth } from '../../context/AuthContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import {
   classifyAuthError,
@@ -18,7 +19,7 @@ export function LoginPage() {
   const { signIn, signInWithGoogle, sendPasswordReset, profile, user } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useSessionDraft('login_email', '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
@@ -26,8 +27,8 @@ export function LoginPage() {
   const [diagnosticHints, setDiagnosticHints] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<AuthFieldKey, string>>>({});
   const [info, setInfo] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [resetMode, setResetMode] = useState(false);
+  const busyRef = useRef(false);
+  const [resetMode, setResetMode] = useSessionDraft('login_reset_mode', false);
 
   const emailTypo = detectEmailTypoSuggestion(email);
 
@@ -70,7 +71,8 @@ export function LoginPage() {
       return;
     }
 
-    setSubmitting(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
     try {
       if (resetMode) {
         const res = await sendPasswordReset(email);
@@ -107,7 +109,7 @@ export function LoginPage() {
         }
       }
     } finally {
-      setSubmitting(false);
+      busyRef.current = false;
     }
   };
 
@@ -283,14 +285,9 @@ export function LoginPage() {
 
           <button
             type="submit"
-            disabled={submitting}
-            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:opacity-60"
+            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer"
           >
-            {submitting
-              ? 'Please wait...'
-              : resetMode
-                ? 'Send Reset Link'
-                : 'Login'}
+            {resetMode ? 'Send Reset Link' : 'Login'}
           </button>
 
           {resetMode && (
@@ -315,16 +312,16 @@ export function LoginPage() {
             </div>
 
             <GoogleSignInButton
-              disabled={submitting}
               onClick={async () => {
+                if (busyRef.current) return;
                 setError(null);
                 setDiagnosticHints([]);
                 setFieldErrors({});
-                setSubmitting(true);
+                busyRef.current = true;
                 const res = await signInWithGoogle('customer', 'public');
                 if (res.error) {
                   setError(res.error);
-                  setSubmitting(false);
+                  busyRef.current = false;
                 }
               }}
             />

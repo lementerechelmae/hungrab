@@ -1,8 +1,11 @@
 import { AlertOctagon, ImagePlus, RefreshCw, Trash2, Upload } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLocationPreference } from '../../context/LocationContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
+import { deleteOwnAccountSafe } from '../../lib/account';
 import { validateImageFile } from '../../lib/geo';
 import { uploadImageToStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
@@ -21,13 +24,32 @@ export function ProfileSettingsPanel({
 }: ProfileSettingsPanelProps) {
   const { user, profile, refreshProfile, signOut } = useAuth();
   const { location, setRangeKm } = useLocationPreference();
+  const { openSingleImage } = useMediaViewer();
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState(profile?.full_name ?? '');
-  const [mobileNumber, setMobileNumber] = useState(profile?.mobile_number ?? '');
-  const [rangeKmInput, setRangeKmInput] = useState(String(location.rangeKm || 10));
+  const [draftProfile, setDraftProfile, clearProfileDraft] = useSessionDraft<{
+    dirty: boolean;
+    fullName: string;
+    mobileNumber: string;
+    rangeKm: string;
+  }>(`profile_settings_${user?.id ?? 'anon'}`, {
+    dirty: false,
+    fullName: profile?.full_name ?? '',
+    mobileNumber: profile?.mobile_number ?? '',
+    rangeKm: String(location.rangeKm || 10),
+  });
 
-  const [saving, setSaving] = useState(false);
+  const fullName = draftProfile.fullName;
+  const mobileNumber = draftProfile.mobileNumber;
+  const rangeKmInput = draftProfile.rangeKm;
+  const setFullName = (val: string) =>
+    setDraftProfile((prev) => ({ ...prev, dirty: true, fullName: val }));
+  const setMobileNumber = (val: string) =>
+    setDraftProfile((prev) => ({ ...prev, dirty: true, mobileNumber: val }));
+  const setRangeKmInput = (val: string) =>
+    setDraftProfile((prev) => ({ ...prev, dirty: true, rangeKm: val }));
+
+  const busyRef = useRef(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,11 +59,15 @@ export function ProfileSettingsPanel({
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
-    if (profile) {
-      setFullName(profile.full_name);
-      setMobileNumber(profile.mobile_number ?? '');
+    if (profile && !draftProfile.dirty) {
+      setDraftProfile({
+        dirty: false,
+        fullName: profile.full_name,
+        mobileNumber: profile.mobile_number ?? '',
+        rangeKm: String(location.rangeKm || 10),
+      });
     }
-  }, [profile]);
+  }, [draftProfile.dirty, location.rangeKm, profile, setDraftProfile]);
 
   const googleAvatarUrl =
     (user?.user_metadata?.avatar_url as string | undefined) ||
@@ -152,7 +178,8 @@ export function ProfileSettingsPanel({
       return;
     }
 
-    setSaving(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
     try {
       const { error: updErr } = await supabase
         .from('profiles')
@@ -166,12 +193,13 @@ export function ProfileSettingsPanel({
       if (showRangeSetting) {
         await setRangeKm(Number(rangeKmInput || 10), true);
       }
+      clearProfileDraft();
       await refreshProfile();
       notify('Profile details updated!');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update profile.');
     } finally {
-      setSaving(false);
+      busyRef.current = false;
     }
   };
 
@@ -199,11 +227,22 @@ export function ProfileSettingsPanel({
 
       {/* Avatar Source Section */}
       <div className="rounded-2xl bg-[#FCFBF9] border border-[#E7E5E4] p-4 flex flex-wrap items-center gap-5">
-        <UserAvatar
-          avatarUrl={profile?.avatar_url}
-          fullName={profile?.full_name}
-          size="xl"
-        />
+        <button
+          type="button"
+          onClick={() => {
+            if (profile?.avatar_url) {
+              openSingleImage(profile.avatar_url, profile.full_name);
+            }
+          }}
+          className={profile?.avatar_url ? 'cursor-pointer hover:scale-105 transition rounded-full' : ''}
+          title={profile?.avatar_url ? 'Click to view full photo' : undefined}
+        >
+          <UserAvatar
+            avatarUrl={profile?.avatar_url}
+            fullName={profile?.full_name}
+            size="xl"
+          />
+        </button>
 
         <div className="flex-1 min-w-[220px] space-y-2.5">
           <div>
@@ -216,10 +255,10 @@ export function ProfileSettingsPanel({
           <div className="flex flex-wrap gap-2">
             <label className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3.5 py-2 text-xs font-bold text-white cursor-pointer transition">
               <Upload className="h-3.5 w-3.5" />
-              {uploadingPhoto ? 'Uploading...' : 'Upload from Device'}
+              Upload from Device
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 disabled={uploadingPhoto}
                 className="hidden"
                 onChange={(e) => void handleUploadFromDevice(e.target.files?.[0])}
@@ -337,10 +376,9 @@ export function ProfileSettingsPanel({
 
         <button
           type="submit"
-          disabled={saving}
-          className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-5 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer disabled:opacity-60"
+          className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-5 py-2.5 text-sm font-bold text-white shadow-sm cursor-pointer"
         >
-          {saving ? 'Saving...' : 'Save Profile Changes'}
+          Save Profile Changes
         </button>
       </form>
 
@@ -381,9 +419,9 @@ export function ProfileSettingsPanel({
         onCancel={() => setDeleteDialogOpen(false)}
         onConfirm={async () => {
           setError(null);
-          const { error: delErr } = await supabase.rpc('delete_own_account');
+          const { error: delErr } = await deleteOwnAccountSafe(profile?.role);
           if (delErr) {
-            setError(delErr.message);
+            setError(delErr);
             setDeleteDialogOpen(false);
             return;
           }

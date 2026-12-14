@@ -14,13 +14,15 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { Navbar } from '../../components/layout/Navbar';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useLocationPreference } from '../../context/LocationContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
 import {
   calculateDistanceKm,
   evaluateStoreOpenStatus,
@@ -38,6 +40,7 @@ export function CheckoutPage() {
   const { user, profile } = useAuth();
   const { items, activeBusiness, subtotal, clearCart } = useCart();
   const { location } = useLocationPreference();
+  const { openSingleImage } = useMediaViewer();
   const routerLocation = useLocation();
   const navigate = useNavigate();
 
@@ -59,26 +62,35 @@ export function CheckoutPage() {
 
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('');
-  const [deliveryAddressText, setDeliveryAddressText] = useState('');
+  const [deliveryAddressText, setDeliveryAddressText, clearDeliveryDraft] = useSessionDraft(
+    'checkout_delivery_addr',
+    ''
+  );
   const [deliveryCoords, setDeliveryCoords] = useState<LatLng>(location.coords);
   const [saveNewAddress, setSaveNewAddress] = useState(false);
 
-  const [contactNumber, setContactNumber] = useState(profile?.mobile_number ?? '');
-  const [guestCount, setGuestCount] = useState('2');
-  const [instructions, setInstructions] = useState('');
+  const [contactNumber, setContactNumber, clearContactDraft] = useSessionDraft(
+    'checkout_contact',
+    profile?.mobile_number ?? ''
+  );
+  const [guestCount, setGuestCount] = useSessionDraft('checkout_guests', '2');
+  const [instructions, setInstructions, clearInstrDraft] = useSessionDraft(
+    'checkout_instructions',
+    ''
+  );
 
   // Optional customer uploaded reference/landmark picture
   const [refPhotoFile, setRefPhotoFile] = useState<File | null>(null);
   const [refPhotoPreview, setRefPhotoPreview] = useState<string | null>(null);
 
   // Promo code
-  const [promoInput, setPromoInput] = useState('');
+  const [promoInput, setPromoInput, clearPromoDraft] = useSessionDraft('checkout_promo', '');
   const [appliedPromo, setAppliedPromo] = useState<Promotion | null>(null);
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
 
   const [showMap, setShowMap] = useState(true);
-  const [locatingGps, setLocatingGps] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [, setLocatingGps] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<'contactNumber' | 'deliveryAddress', string>>
@@ -238,7 +250,8 @@ export function CheckoutPage() {
       return;
     }
 
-    setSubmitting(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
     try {
       let resolvedAddressId: string | null = selectedAddressId || null;
 
@@ -307,6 +320,10 @@ export function CheckoutPage() {
       if (rpcErr) throw new Error(rpcErr.message);
 
       if (items.length > 0) clearCart();
+      clearDeliveryDraft();
+      clearContactDraft();
+      clearInstrDraft();
+      clearPromoDraft();
       navigate('/customer', {
         state: {
           justOrderedNumber: (result as { order_number?: string } | null)?.order_number,
@@ -315,7 +332,7 @@ export function CheckoutPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Checkout failed. Please try again.');
     } finally {
-      setSubmitting(false);
+      busyRef.current = false;
     }
   };
 
@@ -519,7 +536,6 @@ export function CheckoutPage() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={locatingGps}
                       onClick={async () => {
                         setError(null);
                         setLocatingGps(true);
@@ -538,10 +554,10 @@ export function CheckoutPage() {
                           setLocatingGps(false);
                         }
                       }}
-                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-bold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer disabled:opacity-60"
+                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-bold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer"
                     >
-                      <LocateFixed className={`h-3.5 w-3.5 ${locatingGps ? 'animate-spin' : ''}`} />
-                      {locatingGps ? 'GPS...' : 'Turn On GPS'}
+                      <LocateFixed className="h-3.5 w-3.5" />
+                      Turn On GPS
                     </button>
                     <button
                       type="button"
@@ -737,7 +753,9 @@ export function CheckoutPage() {
                     <img
                       src={refPhotoPreview}
                       alt="Reference preview"
-                      className="h-14 w-14 rounded-xl object-cover border border-[#E7E5E4]"
+                      onClick={() => openSingleImage(refPhotoPreview, 'Reference Photo')}
+                      className="h-14 w-14 rounded-xl object-cover border border-[#E7E5E4] cursor-pointer hover:scale-105 transition"
+                      title="Click to view full photo"
                     />
                   ) : (
                     <div className="h-12 w-12 rounded-xl bg-[#FFF4ED] text-[#FF6B00] flex items-center justify-center">
@@ -757,7 +775,7 @@ export function CheckoutPage() {
                   {refPhotoPreview ? 'Change Photo' : 'Upload Photo'}
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
@@ -815,7 +833,9 @@ export function CheckoutPage() {
                         <img
                           src={imgUrl}
                           alt={item.product.name}
-                          className="h-14 w-14 rounded-xl object-cover shrink-0 border border-[#E7E5E4]"
+                          onClick={() => openSingleImage(imgUrl, item.product.name)}
+                          className="h-14 w-14 rounded-xl object-cover shrink-0 border border-[#E7E5E4] cursor-pointer hover:scale-105 transition"
+                          title="Click to view photo"
                         />
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-extrabold text-[#1C1917] truncate">
@@ -885,15 +905,10 @@ export function CheckoutPage() {
 
               <button
                 type="submit"
-                disabled={submitting}
-                className="hg-shine min-h-[48px] w-full rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#FF6B00]/25 transition cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                className="hg-shine min-h-[48px] w-full rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#FF6B00]/25 transition cursor-pointer inline-flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                {submitting
-                  ? 'Submitting Order...'
-                  : orderType === 'reservation'
-                    ? 'Confirm Reservation'
-                    : 'Place Order'}
+                {orderType === 'reservation' ? 'Confirm Reservation' : 'Place Order'}
               </button>
 
               <p className="text-center text-[11px] text-[#6B7280] flex items-center justify-center gap-1">

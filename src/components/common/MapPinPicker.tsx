@@ -59,8 +59,6 @@ export function MapPinPicker({
   const lineRef = useRef<L.Polyline | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [locating, setLocating] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const activeCoords = value ?? DEFAULT_MAP_CENTER;
@@ -181,7 +179,6 @@ export function MapPinPicker({
 
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
-    setSearching(true);
     setSearchError(null);
     try {
       const res = await fetch(
@@ -205,8 +202,6 @@ export function MapPinPicker({
       }
     } catch {
       setSearchError('Could not search location right now.');
-    } finally {
-      setSearching(false);
     }
   };
 
@@ -215,7 +210,6 @@ export function MapPinPicker({
       setSearchError('Geolocation is not supported in this browser.');
       return;
     }
-    setLocating(true);
     setSearchError(null);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
@@ -226,11 +220,9 @@ export function MapPinPicker({
         mapRef.current?.setView([coords.lat, coords.lng], 15);
         const parts = await reverseGeocode(coords);
         onChange?.(coords, parts?.completeAddress || 'Current GPS Location', parts);
-        setLocating(false);
       },
       (err) => {
         setSearchError(err.message || 'Location permission denied.');
-        setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -259,19 +251,17 @@ export function MapPinPicker({
           <button
             type="button"
             onClick={handleSearch}
-            disabled={searching}
-            className="min-h-[44px] rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1C1917]/90 transition cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1C1917]/90 transition cursor-pointer"
           >
-            {searching ? 'Searching...' : 'Find'}
+            Find
           </button>
           <button
             type="button"
             onClick={handleUseGps}
-            disabled={locating}
-            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3.5 py-2 text-xs font-semibold text-[#FF6B00] hover:bg-[#FF6B00]/15 transition cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3.5 py-2 text-xs font-semibold text-[#FF6B00] hover:bg-[#FF6B00]/15 transition cursor-pointer"
           >
             <LocateFixed className="h-3.5 w-3.5" />
-            {locating ? 'Locating...' : 'Pin My GPS'}
+            Pin My GPS
           </button>
         </div>
       )}

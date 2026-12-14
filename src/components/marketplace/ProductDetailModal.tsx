@@ -2,6 +2,7 @@ import { AlertCircle, Check, Clock, MapPin, Minus, Plus, ShoppingBag, Star, Stor
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
 import {
   evaluateStoreOpenStatus,
   formatCurrency,
@@ -22,6 +23,7 @@ export function ProductDetailModal({
   onClose,
 }: ProductDetailModalProps) {
   const { addToCart } = useCart();
+  const { openImageViewer, openUserProfile } = useMediaViewer();
 
   const images = useMemo(() => {
     if (!product?.product_images?.length) {
@@ -106,7 +108,14 @@ export function ProductDetailModal({
             <img
               src={images[activeImageIdx] || images[0]}
               alt={product.name}
-              className="h-full w-full object-cover"
+              onClick={() =>
+                openImageViewer(
+                  images.map((url) => ({ url, caption: product.name })),
+                  activeImageIdx
+                )
+              }
+              title="Click to view full photo"
+              className="h-full w-full object-cover cursor-pointer hover:scale-105 transition"
             />
             <div className="absolute top-3 left-3">
               <ProductStatusBadge status={product.availability_status} />
@@ -135,14 +144,30 @@ export function ProductDetailModal({
         <div className="md:w-1/2 p-5 sm:p-6 flex flex-col overflow-y-auto">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <Link
-                to={`/store/${business.slug}`}
-                onClick={onClose}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF6B00] hover:underline"
-              >
-                <Store className="h-3.5 w-3.5" />
-                {business.name}
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/store/${business.slug}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF6B00] hover:underline"
+                >
+                  <Store className="h-3.5 w-3.5" />
+                  {business.name}
+                </Link>
+                {business.owner_id && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openUserProfile(business.owner_id, {
+                        businessId: business.id,
+                        storeSlug: business.slug,
+                      })
+                    }
+                    className="rounded-full bg-[#FFF4ED] border border-[#FF6B00]/25 px-2 py-0.5 text-[10px] font-bold text-[#FF6B00] hover:bg-[#FF6B00] hover:text-white transition cursor-pointer"
+                  >
+                    Seller Profile
+                  </button>
+                )}
+              </div>
               <h2 className="mt-1 text-xl font-display font-extrabold text-[#1C1917]">
                 {product.name}
               </h2>

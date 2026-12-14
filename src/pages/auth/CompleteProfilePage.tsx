@@ -39,9 +39,6 @@ export function CompleteProfilePage() {
   const [province, setProvince] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [saveAsAddress, setSaveAsAddress] = useState(true);
-
-  const [locating, setLocating] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<'fullName' | 'mobileNumber' | 'location', string>>
@@ -80,7 +77,6 @@ export function CompleteProfilePage() {
 
   const handleTurnOnLocation = async () => {
     setError(null);
-    setLocating(true);
     try {
       const res = await getCurrentGpsWithAddress();
       setCoords(res.coords);
@@ -90,8 +86,6 @@ export function CompleteProfilePage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to detect your location.');
-    } finally {
-      setLocating(false);
     }
   };
 
@@ -122,7 +116,6 @@ export function CompleteProfilePage() {
       return;
     }
 
-    setSaving(true);
     try {
       const { error: updErr } = await supabase
         .from('profiles')
@@ -163,8 +156,6 @@ export function CompleteProfilePage() {
       else navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save profile details.');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -299,11 +290,10 @@ export function CompleteProfilePage() {
             <button
               type="button"
               onClick={handleTurnOnLocation}
-              disabled={locating}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-4 py-2 text-xs font-bold text-white shadow-sm cursor-pointer"
             >
-              <LocateFixed className={`h-3.5 w-3.5 ${locating ? 'animate-spin' : ''}`} />
-              {locating ? 'Locating GPS...' : 'Turn On Location (Auto-Fill)'}
+              <LocateFixed className="h-3.5 w-3.5" />
+              Turn On Location (Auto-Fill)
             </button>
           </div>
 
@@ -384,14 +374,11 @@ export function CompleteProfilePage() {
 
           <button
             type="submit"
-            disabled={saving}
-            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 cursor-pointer disabled:opacity-60"
+            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 cursor-pointer"
           >
-            {saving
-              ? 'Saving Profile...'
-              : profile.role === 'seller'
-                ? 'Save & Continue to Business Registration →'
-                : 'Save & Start Ordering →'}
+            {profile.role === 'seller'
+              ? 'Save & Continue to Business Registration →'
+              : 'Save & Start Ordering →'}
           </button>
         </form>
       </div>

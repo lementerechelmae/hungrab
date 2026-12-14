@@ -231,7 +231,7 @@ export interface Reservation {
   created_at: string;
   updated_at: string;
   business?: Business;
-  customer?: Pick<Profile, 'id' | 'full_name' | 'mobile_number' | 'email'>;
+  customer?: Pick<Profile, 'id' | 'full_name' | 'mobile_number' | 'email' | 'avatar_url'>;
 }
 
 export interface OrderStatusHistory {
@@ -270,7 +270,7 @@ export interface Order {
   created_at: string;
   updated_at: string;
   business?: Business;
-  customer?: Pick<Profile, 'id' | 'full_name' | 'mobile_number' | 'email'>;
+  customer?: Pick<Profile, 'id' | 'full_name' | 'mobile_number' | 'email' | 'avatar_url'>;
   order_items?: OrderItem[];
   transaction?: Transaction | Transaction[];
   reservation?: Reservation | Reservation[];

@@ -199,10 +199,29 @@ export function formatCurrency(amount: number | string | null | undefined): stri
 }
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+export function normalizeImageMimeType(file: File): string {
+  const rawType = file.type.toLowerCase().trim();
+  if (rawType === 'image/jpg') return 'image/jpeg';
+  if (rawType === 'image/jpeg' || rawType === 'image/png' || rawType === 'image/webp') {
+    return rawType;
+  }
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  return rawType;
+}
+
 export function validateImageFile(file: File): string | null {
-  if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
+  const rawType = file.type.toLowerCase().trim();
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  const validMime = rawType ? ALLOWED_MIME_TYPES.includes(rawType) : false;
+  const validExt = ALLOWED_EXTENSIONS.includes(ext);
+
+  if (!validMime && !validExt) {
     return `"${file.name}" has an unsupported format. Please upload JPG, JPEG, PNG, or WebP.`;
   }
   if (file.size > MAX_IMAGE_SIZE_BYTES) {

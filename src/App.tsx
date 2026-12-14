@@ -3,6 +3,7 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { LocationProvider } from './context/LocationContext';
+import { MediaViewerProvider } from './context/MediaViewerContext';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { AuthCallbackPage } from './pages/auth/AuthCallbackPage';
@@ -24,7 +25,8 @@ export default function App() {
       <LocationProvider>
         <CartProvider>
           <BrowserRouter>
-            <Routes>
+            <MediaViewerProvider>
+              <Routes>
               {/* Public Marketplace */}
               <Route path="/" element={<HomePage />} />
               <Route path="/browse" element={<BrowseStoresPage />} />
@@ -68,7 +70,8 @@ export default function App() {
 
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+              </Routes>
+            </MediaViewerProvider>
           </BrowserRouter>
         </CartProvider>
       </LocationProvider>

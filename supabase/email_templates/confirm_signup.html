@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Confirm Your HunGrab Account</title>
+</head>
+<body style="margin:0;padding:0;background-color:#FCFBF9;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1C1917;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FCFBF9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E7E5E4;border-radius:24px;overflow:hidden;box-shadow:0 24px 48px -12px rgba(28,25,23,0.08);">
+          <!-- Header Banner with HunGrab Logo + Name -->
+          <tr>
+            <td style="background-color:#1C1917;padding:24px 32px;">
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:12px;">
+                    <img
+                      src="https://raw.githubusercontent.com/lementerechelmae/hungrab/main/public/hungrab-logo.png"
+                      alt="HunGrab Logo"
+                      width="44"
+                      height="44"
+                      style="display:block;border-radius:12px;background-color:#FF6B00;"
+                    />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#FFFFFF;">
+                      Hun<span style="color:#FF6B00;">Grab</span>
+                    </span>
+                    <div style="font-size:11px;font-weight:600;color:#FF8C3A;margin-top:2px;">
+                      Local Food, Drinks &amp; Reservations
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Email Body -->
+          <tr>
+            <td style="padding:32px;">
+              <span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;padding:5px 12px;border-radius:999px;">
+                Account Verification
+              </span>
+              <h1 style="margin:16px 0 10px;font-size:24px;font-weight:800;letter-spacing:-0.02em;color:#1C1917;">
+                Confirm your HunGrab email
+              </h1>
+              <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#6B7280;">
+                Welcome to <strong style="color:#1C1917;">HunGrab</strong>! Click the button below to verify your email address and finish activating your account.
+              </p>
+
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="border-radius:12px;background-color:#FF6B00;">
+                    <a
+                      href="{{ .ConfirmationURL }}"
+                      style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;"
+                    >
+                      Verify Email &amp; Continue to HunGrab
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#6B7280;border-top:1px solid #E7E5E4;padding-top:16px;">
+                If the button doesn&apos;t work in Gmail, copy and paste this link:<br />
+                <a href="{{ .ConfirmationURL }}" style="color:#FF6B00;word-break:break-all;">{{ .ConfirmationURL }}</a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#FCFBF9;padding:16px 32px;border-top:1px solid #E7E5E4;text-align:center;">
+              <p style="margin:0;font-size:11px;color:#6B7280;">
+                Sent by <strong style="color:#1C1917;">HunGrab</strong> • Crave. Pin. Feast.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

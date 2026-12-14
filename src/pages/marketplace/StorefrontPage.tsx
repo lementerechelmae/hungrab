@@ -13,12 +13,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { ProductStatusBadge, StoreStatusBadge } from '../../components/common/StatusBadge';
 import { Tilt4DCard } from '../../components/common/Tilt4DCard';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import { Navbar } from '../../components/layout/Navbar';
 import { CartSidebar } from '../../components/marketplace/CartSidebar';
 import { ProductDetailModal } from '../../components/marketplace/ProductDetailModal';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useLocationPreference } from '../../context/LocationContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
 import {
   calculateDistanceKm,
   evaluateStoreOpenStatus,
@@ -34,9 +36,20 @@ export function StorefrontPage() {
   const { user } = useAuth();
   const { addToCart } = useCart();
   const { location } = useLocationPreference();
+  const { openImageViewer, openUserProfile } = useMediaViewer();
   const navigate = useNavigate();
 
-  const [business, setBusiness] = useState<Business | null>(null);
+  const [business, setBusiness] = useState<
+    (Business & {
+      owner?: {
+        id: string;
+        full_name: string;
+        avatar_url: string | null;
+        mobile_number: string | null;
+        email?: string;
+      } | null;
+    }) | null
+  >(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isFavoriteBiz, setIsFavoriteBiz] = useState(false);
@@ -65,10 +78,18 @@ export function StorefrontPage() {
         return;
       }
 
-      const b = biz as Business;
+      const b = biz as Business & {
+        owner?: {
+          id: string;
+          full_name: string;
+          avatar_url: string | null;
+          mobile_number: string | null;
+          email?: string;
+        } | null;
+      };
       setBusiness(b);
 
-      const [{ data: prods }, { data: revs }] = await Promise.all([
+      const [{ data: prods }, { data: revs }, { data: ownerProf }] = await Promise.all([
         supabase
           .from('products')
           .select(
@@ -84,8 +105,23 @@ export function StorefrontPage() {
           .eq('is_hidden_by_admin', false)
           .order('created_at', { ascending: false })
           .limit(20),
+        supabase
+          .from('profiles')
+          .select('id, full_name, avatar_url, mobile_number, email')
+          .eq('id', b.owner_id)
+          .maybeSingle(),
       ]);
 
+      if (ownerProf) {
+        setBusiness((prev) =>
+          prev
+            ? {
+                ...prev,
+                owner: ownerProf as NonNullable<typeof b.owner>,
+              }
+            : prev
+        );
+      }
       if (prods) setProducts(prods as Product[]);
       if (revs) setReviews(revs as Review[]);
 
@@ -174,10 +210,25 @@ export function StorefrontPage() {
             'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80'
           }
           alt={business.name}
-          className="h-full w-full object-cover opacity-80"
+          onClick={() => {
+            const cover =
+              business.cover_url ||
+              'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80';
+            openImageViewer(
+              [
+                { url: cover, caption: `${business.name} Cover` },
+                ...(business.logo_url
+                  ? [{ url: business.logo_url, caption: `${business.name} Logo` }]
+                  : []),
+              ],
+              0
+            );
+          }}
+          className="h-full w-full object-cover opacity-80 cursor-pointer hover:opacity-95 transition"
+          title="Click to view cover photo"
         />
         <div className="pointer-events-none absolute -top-12 right-12 h-44 w-44 rounded-full bg-[#FF6B00]/30 blur-3xl animate-hg-aurora" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-16 relative z-10 pb-12">
@@ -189,7 +240,13 @@ export function StorefrontPage() {
               <img
                 src={business.logo_url || 'https://placehold.co/120x120?text=Logo'}
                 alt={business.name}
-                className="h-20 w-20 rounded-2xl object-cover border-2 border-white shadow-md bg-[#FCFBF9] shrink-0"
+                onClick={() => {
+                  if (business.logo_url) {
+                    openImageViewer([{ url: business.logo_url, caption: `${business.name} Logo` }]);
+                  }
+                }}
+                className="h-20 w-20 rounded-2xl object-cover border-2 border-white shadow-md bg-[#FCFBF9] shrink-0 cursor-pointer hover:scale-105 transition"
+                title="Click to view store logo"
               />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -227,6 +284,34 @@ export function StorefrontPage() {
                     </span>
                   )}
                 </div>
+
+                {/* Clickable Seller Information Pill */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    openUserProfile(business.owner_id, {
+                      businessId: business.id,
+                      storeSlug: business.slug,
+                      fallbackName: business.owner?.full_name || `${business.name} Owner`,
+                      fallbackAvatar: business.owner?.avatar_url ?? business.logo_url,
+                      deliveryContact: business.owner?.mobile_number ?? business.contact_phone,
+                    })
+                  }
+                  className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-bold text-[#1C1917] hover:border-[#FF6B00] transition cursor-pointer"
+                >
+                  <UserAvatar
+                    avatarUrl={business.owner?.avatar_url ?? business.logo_url}
+                    fullName={business.owner?.full_name || business.name}
+                    size="sm"
+                  />
+                  <span>
+                    Seller:{' '}
+                    <strong className="text-[#FF6B00]">
+                      {business.owner?.full_name || 'View Store Owner'}
+                    </strong>
+                  </span>
+                  <span className="text-[11px] text-[#6B7280]">• View Seller Profile</span>
+                </button>
               </div>
             </div>
 

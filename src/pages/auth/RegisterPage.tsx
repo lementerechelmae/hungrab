@@ -20,6 +20,7 @@ import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
 import { useAuth } from '../../context/AuthContext';
+import { clearAllSessionDrafts, useSessionDraft } from '../../hooks/useSessionDraft';
 import {
   DEFAULT_MAP_CENTER,
   getCurrentGpsWithAddress,
@@ -40,17 +41,16 @@ export function RegisterPage() {
   const navigate = useNavigate();
 
   // Strictly Customer or Seller only (Admin cannot self-register per RBAC security)
-  const [role, setRole] = useState<'customer' | 'seller'>('customer');
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [mobileNumber, setMobileNumber] = useState('');
+  const [role, setRole] = useSessionDraft<'customer' | 'seller'>('register_role', 'customer');
+  const [fullName, setFullName] = useSessionDraft('register_full_name', '');
+  const [email, setEmail] = useSessionDraft('register_email', '');
+  const [mobileNumber, setMobileNumber] = useSessionDraft('register_mobile', '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const [pinnedCoords, setPinnedCoords] = useState<LatLng | null>(null);
-  const [locationLabel, setLocationLabel] = useState('');
-  const [locatingGps, setLocatingGps] = useState(false);
+  const [pinnedCoords, setPinnedCoords] = useSessionDraft<LatLng | null>('register_coords', null);
+  const [locationLabel, setLocationLabel] = useSessionDraft('register_location_label', '');
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -127,6 +127,7 @@ export function RegisterPage() {
         return;
       }
 
+      clearAllSessionDrafts();
       setSuccessMessage(
         role === 'seller'
           ? 'Seller account created! If email verification is enabled, please verify your inbox, or proceed directly to your Seller Dashboard to submit your business application.'
@@ -150,7 +151,6 @@ export function RegisterPage() {
 
   const handleUseGps = async () => {
     setError(null);
-    setLocatingGps(true);
     try {
       const res = await getCurrentGpsWithAddress();
       setPinnedCoords(res.coords);
@@ -163,8 +163,6 @@ export function RegisterPage() {
       setError(
         err instanceof Error ? err.message : 'Unable to detect your GPS coordinates.'
       );
-    } finally {
-      setLocatingGps(false);
     }
   };
 
@@ -536,11 +534,10 @@ export function RegisterPage() {
               <button
                 type="button"
                 onClick={handleUseGps}
-                disabled={locatingGps}
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FFF4ED] hover:bg-[#FFE6D5] px-3 py-1.5 text-xs font-bold text-[#FF6B00] transition cursor-pointer disabled:opacity-60"
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FFF4ED] hover:bg-[#FFE6D5] px-3 py-1.5 text-xs font-bold text-[#FF6B00] transition cursor-pointer"
               >
                 <Navigation className="h-3.5 w-3.5" />
-                {locatingGps ? 'Locating...' : 'GPS Pin'}
+                GPS Pin
               </button>
               <button
                 type="button"

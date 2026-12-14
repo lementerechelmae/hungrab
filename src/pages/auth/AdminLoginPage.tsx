@@ -6,12 +6,13 @@ import {
   Mail,
   ShieldAlert,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { HunGrabLogo } from '../../components/common/HunGrabLogo';
 import { useAuth } from '../../context/AuthContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
 import {
   classifyAuthError,
   detectEmailTypoSuggestion,
@@ -24,14 +25,14 @@ export function AdminLoginPage() {
   const { signIn, signInWithGoogle, signOut, user, profile } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useSessionDraft('admin_login_email', '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [diagnosticHints, setDiagnosticHints] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<AuthFieldKey, string>>>({});
-  const [submitting, setSubmitting] = useState(false);
+  const busyRef = useRef(false);
 
   const emailTypo = detectEmailTypoSuggestion(email);
 
@@ -75,7 +76,8 @@ export function AdminLoginPage() {
       return;
     }
 
-    setSubmitting(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
     try {
       const res = await signIn(email, password, 'admin');
       if (res.error) {
@@ -92,20 +94,21 @@ export function AdminLoginPage() {
         setFieldErrors(mapped);
       }
     } finally {
-      setSubmitting(false);
+      busyRef.current = false;
     }
   };
 
   const handleGoogleAdmin = async () => {
+    if (busyRef.current) return;
     setError(null);
     setDiagnosticHints([]);
     setFieldErrors({});
-    setSubmitting(true);
+    busyRef.current = true;
     try {
       const res = await signInWithGoogle('customer', 'admin');
       if (res.error) setError(res.error);
     } finally {
-      setSubmitting(false);
+      busyRef.current = false;
     }
   };
 
@@ -254,10 +257,9 @@ export function AdminLoginPage() {
 
           <button
             type="submit"
-            disabled={submitting}
-            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:opacity-60"
+            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer"
           >
-            {submitting ? 'Authenticating...' : 'Access Admin Dashboard'}
+            Access Admin Dashboard
           </button>
         </form>
 
@@ -272,7 +274,6 @@ export function AdminLoginPage() {
 
           <GoogleSignInButton
             onClick={handleGoogleAdmin}
-            disabled={submitting}
             label="Continue with Google (Existing Admins)"
           />
         </div>

@@ -442,11 +442,62 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
+CREATE OR REPLACE FUNCTION public.is_public_business_owner(p_owner_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.businesses
+    WHERE owner_id = p_owner_id
+      AND (
+        (approval_status = 'approved' AND store_status IN ('open', 'closed'))
+        OR EXISTS (
+          SELECT 1 FROM public.orders o
+          WHERE o.business_id = businesses.id AND o.customer_id = auth.uid()
+        )
+        OR EXISTS (
+          SELECT 1 FROM public.reservations r
+          WHERE r.business_id = businesses.id AND r.customer_id = auth.uid()
+        )
+      )
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_seller_delivery_address(p_address_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
 AS $$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.orders o
     JOIN public.businesses b ON b.id = o.business_id
-    WHERE o.customer_id = p_customer_id AND b.owner_id = auth.uid()
+    WHERE o.address_id = p_address_id AND b.owner_id = auth.uid()
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_seller_of_customer(p_customer_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT auth.uid() IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM public.orders o
+      JOIN public.businesses b ON b.id = o.business_id
+      WHERE o.customer_id = p_customer_id AND b.owner_id = auth.uid()
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.reservations r
+      JOIN public.businesses b ON b.id = r.business_id
+      WHERE r.customer_id = p_customer_id AND b.owner_id = auth.uid()
+    )
   );
 $$;
 
@@ -1559,6 +1610,7 @@ USING (
   auth.uid() = id
   OR public.is_admin()
   OR public.is_seller_of_customer(id)
+  OR public.is_public_business_owner(id)
 );
 
 CREATE POLICY "Users can update own active profile or admin"
@@ -1571,6 +1623,10 @@ CREATE POLICY "Users manage own addresses or admin"
 ON public.addresses FOR ALL
 USING (auth.uid() = user_id OR public.is_admin())
 WITH CHECK (auth.uid() = user_id OR public.is_admin());
+
+CREATE POLICY "Sellers read customer delivery addresses for store orders"
+ON public.addresses FOR SELECT
+USING (public.is_seller_delivery_address(id));
 
 -- 6.3 Categories
 CREATE POLICY "Public reads active categories"
@@ -1605,9 +1661,9 @@ ON public.businesses FOR UPDATE
 USING ((owner_id = auth.uid() AND public.is_active_user()) OR public.is_admin())
 WITH CHECK ((owner_id = auth.uid() AND public.is_active_user()) OR public.is_admin());
 
-CREATE POLICY "Admin deletes business"
+CREATE POLICY "Owner or admin deletes business"
 ON public.businesses FOR DELETE
-USING (public.is_admin());
+USING (owner_id = auth.uid() OR public.is_admin());
 
 -- 6.5 Business Categories (M:N)
 CREATE POLICY "Public reads business categories"
@@ -1779,10 +1835,10 @@ WITH CHECK (public.is_admin());
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES
-  ('product-images', 'product-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp']),
-  ('business-images', 'business-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp']),
-  ('customer-order-photos', 'customer-order-photos', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp']),
-  ('avatars', 'avatars', true, 3145728, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+  ('product-images', 'product-images', true, 5242880, ARRAY['image/jpeg', 'image/jpg', 'image/png', 'image/webp']),
+  ('business-images', 'business-images', true, 5242880, ARRAY['image/jpeg', 'image/jpg', 'image/png', 'image/webp']),
+  ('customer-order-photos', 'customer-order-photos', true, 5242880, ARRAY['image/jpeg', 'image/jpg', 'image/png', 'image/webp']),
+  ('avatars', 'avatars', true, 3145728, ARRAY['image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
 ON CONFLICT (id) DO NOTHING;
 
 -- Storage RLS Policies (Folder path scoped to auth.uid())
@@ -1928,8 +1984,10 @@ GRANT EXECUTE ON FUNCTION
   public.is_business_owner(UUID),
   public.is_approved_business_owner(UUID),
   public.is_public_business(UUID),
+  public.is_public_business_owner(UUID),
   public.has_ordered_from_business(UUID),
   public.is_seller_of_customer(UUID),
+  public.is_seller_delivery_address(UUID),
   public.is_product_owner(UUID),
   public.can_access_order(UUID)
 TO anon, authenticated;
@@ -1947,3 +2005,5 @@ GRANT EXECUTE ON FUNCTION
   public.delete_own_account(),
   public.delete_own_customer_account()
 TO authenticated;
+
+NOTIFY pgrst, 'reload schema';

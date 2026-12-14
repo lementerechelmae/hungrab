@@ -18,9 +18,7 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
   const [draftCoords, setDraftCoords] = useState<LatLng>(location.coords);
   const [draftLabel, setDraftLabel] = useState<string>(location.label);
   const [draftRange, setDraftRange] = useState<number>(location.rangeKm);
-  const [locatingNow, setLocatingNow] = useState(false);
   const [localGpsError, setLocalGpsError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -34,14 +32,9 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
   if (!open) return null;
 
   const handleSave = async () => {
-    setSaving(true);
-    try {
-      await setPinnedLocation(draftCoords, draftLabel || 'Pinned Location', true);
-      await setRangeKm(draftRange, true);
-      onClose();
-    } finally {
-      setSaving(false);
-    }
+    await setPinnedLocation(draftCoords, draftLabel || 'Pinned Location', true);
+    await setRangeKm(draftRange, true);
+    onClose();
   };
 
   return (
@@ -122,7 +115,6 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
                 type="button"
                 onClick={async () => {
                   setLocalGpsError(null);
-                  setLocatingNow(true);
                   try {
                     const res = await getCurrentGpsWithAddress();
                     setDraftCoords(res.coords);
@@ -137,15 +129,12 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
                         ? err.message
                         : 'Unable to detect your GPS location.'
                     );
-                  } finally {
-                    setLocatingNow(false);
                   }
                 }}
-                disabled={locatingNow}
-                className="inline-flex items-center gap-1.5 min-h-[44px] rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1C1917]/90 cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 min-h-[44px] rounded-xl bg-[#1C1917] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1C1917]/90 cursor-pointer"
               >
                 <Navigation className="h-3.5 w-3.5" />
-                {locatingNow ? 'Detecting...' : 'GPS'}
+                GPS
               </button>
             </div>
             {(localGpsError || gpsError) && (
@@ -176,10 +165,9 @@ export function LocationRangeModal({ open, onClose }: LocationRangeModalProps) {
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving}
             className="min-h-[44px] rounded-xl bg-[#FF6B00] px-5 py-2 text-sm font-bold text-white hover:bg-[#E55D00] transition cursor-pointer shadow-lg shadow-[#FF6B00]/20"
           >
-            {saving ? 'Applying...' : 'Apply Location & Range'}
+            Apply Location & Range
           </button>
         </div>
       </div>

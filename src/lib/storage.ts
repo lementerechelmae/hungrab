@@ -1,4 +1,4 @@
-import { validateImageFile } from './geo';
+import { normalizeImageMimeType, validateImageFile } from './geo';
 import { supabase } from './supabase';
 
 export type StorageBucket =
@@ -30,13 +30,14 @@ export async function uploadImageToStorage(
   const cleanName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const pathParts = [userId, subfolder, cleanName].filter(Boolean);
   const storagePath = pathParts.join('/');
+  const contentType = normalizeImageMimeType(file) || 'image/jpeg';
 
   const { error: uploadError } = await supabase.storage
     .from(bucket)
     .upload(storagePath, file, {
       cacheControl: '3600',
       upsert: false,
-      contentType: file.type,
+      contentType,
     });
 
   if (uploadError) {

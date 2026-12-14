@@ -19,7 +19,7 @@ import {
   UserPlus,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
@@ -35,6 +35,9 @@ import {
 } from '../../components/layout/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { useLocationPreference } from '../../context/LocationContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
+import { deleteOwnAccountSafe } from '../../lib/account';
 import {
   DEFAULT_MAP_CENTER,
   formatCurrency,
@@ -56,12 +59,16 @@ import type {
 export function CustomerDashboardPage() {
   const { user, profile, signOut } = useAuth();
   const { location, setPinnedLocation } = useLocationPreference();
+  const { openSingleImage, openUserProfile } = useMediaViewer();
   const routerLoc = useLocation();
   const navigate = useNavigate();
   const justOrderedNumber = (routerLoc.state as { justOrderedNumber?: string } | null)
     ?.justOrderedNumber;
 
-  const [activeTab, setActiveTab] = useState(justOrderedNumber ? 'orders' : 'overview');
+  const [savedTab, setSavedTab] = useSessionDraft('customer_active_tab', 'overview');
+  const activeTab = justOrderedNumber ? 'orders' : savedTab;
+  const setActiveTab = (tab: string) => setSavedTab(tab);
+
   const [loading, setLoading] = useState(true);
   const [deleteSuspendedOpen, setDeleteSuspendedOpen] = useState(false);
 
@@ -77,30 +84,30 @@ export function CustomerDashboardPage() {
 
   // Review Modal state
   const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState('');
+  const [reviewRating, setReviewRating] = useSessionDraft('customer_review_rating', 5);
+  const [reviewComment, setReviewComment, clearReviewDraft] = useSessionDraft('customer_review_comment', '');
   const [reviewProductId, setReviewProductId] = useState<string>('');
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const reviewBusyRef = useRef(false);
 
-  // Address Form state (supports both Add and Edit)
+  // Address Form state (supports both Add and Edit, persisted across tab switches)
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
-  const [addrLabel, setAddrLabel] = useState('Home');
-  const [addrComplete, setAddrComplete] = useState('');
-  const [addrHouse, setAddrHouse] = useState('');
-  const [addrStreet, setAddrStreet] = useState('');
-  const [addrBarangay, setAddrBarangay] = useState('');
-  const [addrCity, setAddrCity] = useState('');
-  const [addrProvince, setAddrProvince] = useState('');
-  const [addrPostal, setAddrPostal] = useState('');
-  const [addrNotes, setAddrNotes] = useState('');
+  const [addrLabel, setAddrLabel, clearAddrLabelDraft] = useSessionDraft('cust_addr_label', 'Home');
+  const [addrComplete, setAddrComplete, clearAddrCompleteDraft] = useSessionDraft('cust_addr_complete', '');
+  const [addrHouse, setAddrHouse, clearAddrHouseDraft] = useSessionDraft('cust_addr_house', '');
+  const [addrStreet, setAddrStreet, clearAddrStreetDraft] = useSessionDraft('cust_addr_street', '');
+  const [addrBarangay, setAddrBarangay, clearAddrBrgyDraft] = useSessionDraft('cust_addr_brgy', '');
+  const [addrCity, setAddrCity, clearAddrCityDraft] = useSessionDraft('cust_addr_city', '');
+  const [addrProvince, setAddrProvince, clearAddrProvDraft] = useSessionDraft('cust_addr_prov', '');
+  const [addrPostal, setAddrPostal, clearAddrPostalDraft] = useSessionDraft('cust_addr_postal', '');
+  const [addrNotes, setAddrNotes, clearAddrNotesDraft] = useSessionDraft('cust_addr_notes', '');
   const [addrCoords, setAddrCoords] = useState<LatLng>(location.coords ?? DEFAULT_MAP_CENTER);
-  const [addrSaving, setAddrSaving] = useState(false);
-  const [autoLocatingAddr, setAutoLocatingAddr] = useState(false);
+  const addrBusyRef = useRef(false);
+  const [, setAutoLocatingAddr] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const loadCustomerData = useCallback(async () => {
+  const loadCustomerData = useCallback(async (silent = false) => {
     if (!user) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const [
         { data: ords },
@@ -112,13 +119,13 @@ export function CustomerDashboardPage() {
         supabase
           .from('orders')
           .select(
-            '*, business:businesses(id, name, slug, logo_url, address_line, city_municipality), order_items(*), transaction:transactions(*), order_status_history(*)'
+            '*, business:businesses(id, owner_id, name, slug, logo_url, address_line, city_municipality, contact_phone), order_items(*), transaction:transactions(*), order_status_history(*)'
           )
           .eq('customer_id', user.id)
           .order('created_at', { ascending: false }),
         supabase
           .from('reservations')
-          .select('*, business:businesses(id, name, slug, address_line)')
+          .select('*, business:businesses(id, owner_id, name, slug, address_line, contact_phone)')
           .eq('customer_id', user.id)
           .order('reservation_date', { ascending: false }),
         supabase
@@ -168,7 +175,7 @@ export function CustomerDashboardPage() {
           filter: `customer_id=eq.${user.id}`,
         },
         () => {
-          void loadCustomerData();
+          void loadCustomerData(true);
         }
       )
       .subscribe();
@@ -236,10 +243,17 @@ export function CustomerDashboardPage() {
 
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !addrComplete.trim() || !addrBarangay.trim() || !addrCity.trim() || !addrProvince.trim()) {
+    if (
+      addrBusyRef.current ||
+      !user ||
+      !addrComplete.trim() ||
+      !addrBarangay.trim() ||
+      !addrCity.trim() ||
+      !addrProvince.trim()
+    ) {
       return;
     }
-    setAddrSaving(true);
+    addrBusyRef.current = true;
     try {
       const addrPayload = {
         label: addrLabel.trim() || 'Home',
@@ -270,20 +284,29 @@ export function CustomerDashboardPage() {
       if (!error) {
         const wasEditing = Boolean(editingAddressId);
         resetAddressForm();
-        await loadCustomerData();
+        clearAddrLabelDraft();
+        clearAddrCompleteDraft();
+        clearAddrHouseDraft();
+        clearAddrStreetDraft();
+        clearAddrBrgyDraft();
+        clearAddrCityDraft();
+        clearAddrProvDraft();
+        clearAddrPostalDraft();
+        clearAddrNotesDraft();
+        await loadCustomerData(true);
         setFeedback(
           wasEditing ? 'Saved address updated!' : 'Delivery address saved!'
         );
       }
     } finally {
-      setAddrSaving(false);
+      addrBusyRef.current = false;
     }
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !profile || !reviewOrder || !reviewComment.trim()) return;
-    setReviewSubmitting(true);
+    if (reviewBusyRef.current || !user || !profile || !reviewOrder || !reviewComment.trim()) return;
+    reviewBusyRef.current = true;
     try {
       const { error } = await supabase.from('reviews').insert({
         order_id: reviewOrder.id,
@@ -299,12 +322,12 @@ export function CustomerDashboardPage() {
         setFeedback(error.message);
       } else {
         setReviewOrder(null);
-        setReviewComment('');
-        await loadCustomerData();
+        clearReviewDraft();
+        await loadCustomerData(true);
         setFeedback('Thank you! Your review has been published.');
       }
     } finally {
-      setReviewSubmitting(false);
+      reviewBusyRef.current = false;
     }
   };
 
@@ -428,9 +451,9 @@ export function CustomerDashboardPage() {
           confirmLabel="Delete & Go to Register"
           onCancel={() => setDeleteSuspendedOpen(false)}
           onConfirm={async () => {
-            const { error } = await supabase.rpc('delete_own_account');
+            const { error } = await deleteOwnAccountSafe(profile?.role);
             if (error) {
-              setFeedback(error.message);
+              setFeedback(error);
               setDeleteSuspendedOpen(false);
               return;
             }
@@ -749,9 +772,37 @@ export function CustomerDashboardPage() {
                             : 'Right Away'}
                         </span>
                       </div>
-                      <p className="text-xs text-[#6B7280] mt-1">
-                        Store: <strong className="text-[#1C1917]">{order.business?.name}</strong> •{' '}
-                        {new Date(order.created_at).toLocaleString()}
+                      <p className="text-xs text-[#6B7280] mt-1 flex flex-wrap items-center gap-2">
+                        <span>
+                          Store:{' '}
+                          {order.business?.slug ? (
+                            <Link
+                              to={`/store/${order.business.slug}`}
+                              className="font-bold text-[#FF6B00] hover:underline"
+                            >
+                              {order.business.name}
+                            </Link>
+                          ) : (
+                            <strong className="text-[#1C1917]">{order.business?.name}</strong>
+                          )}{' '}
+                          • {new Date(order.created_at).toLocaleString()}
+                        </span>
+                        {order.business?.owner_id && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openUserProfile(order.business!.owner_id, {
+                                businessId: order.business!.id,
+                                storeSlug: order.business!.slug,
+                                deliveryContact: order.business!.contact_phone,
+                                fallbackAvatar: order.business!.logo_url,
+                              })
+                            }
+                            className="rounded-full bg-[#FFF4ED] border border-[#FF6B00]/25 px-2 py-0.5 text-[10px] font-bold text-[#FF6B00] hover:bg-[#FF6B00] hover:text-white transition cursor-pointer"
+                          >
+                            View Seller Info
+                          </button>
+                        )}
                       </p>
                     </div>
 
@@ -797,7 +848,15 @@ export function CustomerDashboardPage() {
                             'https://placehold.co/80x80?text=Food'
                           }
                           alt={item.product_name_snapshot}
-                          className="h-12 w-12 rounded-lg object-cover border border-[#E7E5E4]"
+                          onClick={() => {
+                            if (item.product_image_snapshot) {
+                              openSingleImage(
+                                item.product_image_snapshot,
+                                item.product_name_snapshot
+                              );
+                            }
+                          }}
+                          className="h-12 w-12 rounded-lg object-cover border border-[#E7E5E4] cursor-pointer hover:scale-105 transition"
                         />
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-[#1C1917] truncate">
@@ -816,7 +875,13 @@ export function CustomerDashboardPage() {
                       <img
                         src={order.customer_reference_image_url}
                         alt="Uploaded reference"
-                        className="h-12 w-12 rounded-lg object-cover"
+                        onClick={() =>
+                          openSingleImage(
+                            order.customer_reference_image_url!,
+                            `Reference Photo (${order.order_number})`
+                          )
+                        }
+                        className="h-12 w-12 rounded-lg object-cover cursor-pointer hover:scale-105 transition"
                       />
                       <span className="text-[#6B7280] font-medium">
                         Your uploaded delivery/reference photo attached for seller
@@ -964,11 +1029,10 @@ export function CustomerDashboardPage() {
               <button
                 type="button"
                 onClick={() => void handleAutoLocateAddress()}
-                disabled={autoLocatingAddr}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-extrabold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer disabled:opacity-60"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-extrabold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer"
               >
-                <LocateFixed className={`h-3.5 w-3.5 ${autoLocatingAddr ? 'animate-spin' : ''}`} />
-                {autoLocatingAddr ? 'Detecting GPS...' : 'Turn On Location (Auto-Pin & Fill)'}
+                <LocateFixed className="h-3.5 w-3.5" />
+                Turn On Location (Auto-Pin &amp; Fill)
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1065,14 +1129,9 @@ export function CustomerDashboardPage() {
               )}
               <button
                 type="submit"
-                disabled={addrSaving}
                 className="flex-1 rounded-xl bg-[#FF6B00] py-2.5 text-sm font-bold text-white hover:bg-[#E55D00] cursor-pointer"
               >
-                {addrSaving
-                  ? 'Saving...'
-                  : editingAddressId
-                    ? 'Save Address Changes'
-                    : 'Save Address'}
+                {editingAddressId ? 'Save Address Changes' : 'Save Address'}
               </button>
             </div>
           </form>
@@ -1372,10 +1431,9 @@ export function CustomerDashboardPage() {
               </button>
               <button
                 type="submit"
-                disabled={reviewSubmitting}
                 className="rounded-xl bg-[#FF6B00] px-4 py-2 text-xs font-bold text-white cursor-pointer"
               >
-                {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
+                Submit Review
               </button>
             </div>
           </form>

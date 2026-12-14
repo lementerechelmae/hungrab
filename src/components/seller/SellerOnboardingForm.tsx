@@ -1,6 +1,9 @@
 import { AlertOctagon, Clock, ImagePlus, LocateFixed, MapPin, RefreshCw, Store, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
+import { deleteOwnStoreSafe } from '../../lib/account';
 import {
   DEFAULT_MAP_CENTER,
   getCurrentGpsWithAddress,
@@ -28,20 +31,39 @@ export function SellerOnboardingForm({
   onSaved,
 }: SellerOnboardingFormProps) {
   const { user, profile } = useAuth();
+  const { openSingleImage } = useMediaViewer();
   const isEditing = Boolean(existingBusiness);
 
-  const [name, setName] = useState(existingBusiness?.name ?? '');
-  const [description, setDescription] = useState(existingBusiness?.description ?? '');
-  const [contactPhone, setContactPhone] = useState(
+  const draftKey = existingBusiness?.id ? `biz_edit_${existingBusiness.id}` : 'biz_onboarding_new';
+  const [name, setName, clearNameDraft] = useSessionDraft(`${draftKey}_name`, existingBusiness?.name ?? '');
+  const [description, setDescription, clearDescDraft] = useSessionDraft(
+    `${draftKey}_desc`,
+    existingBusiness?.description ?? ''
+  );
+  const [contactPhone, setContactPhone] = useSessionDraft(
+    `${draftKey}_phone`,
     existingBusiness?.contact_phone ?? profile?.mobile_number ?? ''
   );
-  const [contactEmail, setContactEmail] = useState(
+  const [contactEmail, setContactEmail] = useSessionDraft(
+    `${draftKey}_email`,
     existingBusiness?.contact_email ?? profile?.email ?? ''
   );
-  const [addressLine, setAddressLine] = useState(existingBusiness?.address_line ?? '');
-  const [barangay, setBarangay] = useState(existingBusiness?.barangay ?? '');
-  const [city, setCity] = useState(existingBusiness?.city_municipality ?? '');
-  const [province, setProvince] = useState(existingBusiness?.province ?? '');
+  const [addressLine, setAddressLine, clearAddrDraft] = useSessionDraft(
+    `${draftKey}_addr`,
+    existingBusiness?.address_line ?? ''
+  );
+  const [barangay, setBarangay] = useSessionDraft(
+    `${draftKey}_brgy`,
+    existingBusiness?.barangay ?? ''
+  );
+  const [city, setCity] = useSessionDraft(
+    `${draftKey}_city`,
+    existingBusiness?.city_municipality ?? ''
+  );
+  const [province, setProvince] = useSessionDraft(
+    `${draftKey}_prov`,
+    existingBusiness?.province ?? ''
+  );
   const [coords, setCoords] = useState<LatLng>(
     existingBusiness
       ? { lat: existingBusiness.latitude, lng: existingBusiness.longitude }
@@ -93,8 +115,8 @@ export function SellerOnboardingForm({
 
   const [mapExpanded, setMapExpanded] = useState(true);
   const [locatingGps, setLocatingGps] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [appealNote, setAppealNote] = useState('');
+  const busyRef = useRef(false);
+  const [appealNote, setAppealNote] = useSessionDraft(`${draftKey}_appeal`, '');
   const [deleteStoreOpen, setDeleteStoreOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -141,7 +163,8 @@ export function SellerOnboardingForm({
       return;
     }
 
-    setSaving(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
     try {
       let logoUrl = existingBusiness?.logo_url ?? null;
       let coverUrl = existingBusiness?.cover_url ?? null;
@@ -238,11 +261,14 @@ export function SellerOnboardingForm({
           : 'Business application submitted! Waiting for administrator approval.'
       );
       setAppealNote('');
+      clearNameDraft();
+      clearDescDraft();
+      clearAddrDraft();
       await onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save business information.');
     } finally {
-      setSaving(false);
+      busyRef.current = false;
     }
   };
 
@@ -599,7 +625,11 @@ export function SellerOnboardingForm({
             <img
               src={logoPreview}
               alt="Logo preview"
-              className="h-20 w-20 rounded-2xl object-cover mb-2 border border-zinc-200"
+              onClick={(e) => {
+                e.preventDefault();
+                openSingleImage(logoPreview, name || 'Business Logo');
+              }}
+              className="h-20 w-20 rounded-2xl object-cover mb-2 border border-[#E7E5E4] cursor-pointer hover:scale-105 transition"
             />
           ) : (
             <ImagePlus className="h-7 w-7 text-[#6B7280] mb-1.5" />
@@ -608,7 +638,7 @@ export function SellerOnboardingForm({
           <span className="text-[11px] text-[#6B7280]">JPG, PNG, WebP (max 5MB)</span>
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -625,7 +655,11 @@ export function SellerOnboardingForm({
             <img
               src={coverPreview}
               alt="Cover preview"
-              className="h-20 w-full rounded-xl object-cover mb-2 border border-zinc-200"
+              onClick={(e) => {
+                e.preventDefault();
+                openSingleImage(coverPreview, name || 'Store Cover Photo');
+              }}
+              className="h-20 w-full rounded-xl object-cover mb-2 border border-[#E7E5E4] cursor-pointer hover:opacity-90 transition"
             />
           ) : (
             <ImagePlus className="h-7 w-7 text-[#6B7280] mb-1.5" />
@@ -634,7 +668,7 @@ export function SellerOnboardingForm({
           <span className="text-[11px] text-[#6B7280]">Recommended landscape banner</span>
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -684,17 +718,14 @@ export function SellerOnboardingForm({
         )}
         <button
           type="submit"
-          disabled={saving}
-          className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:opacity-60"
+          className="min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer"
         >
-          {saving
-            ? 'Saving Business...'
-            : isEditing
-              ? existingBusiness?.approval_status === 'rejected' ||
-                existingBusiness?.approval_status === 'suspended'
-                ? 'Request Re-Registration Again'
-                : 'Save Business Changes'
-              : 'Register Business'}
+          {isEditing
+            ? existingBusiness?.approval_status === 'rejected' ||
+              existingBusiness?.approval_status === 'suspended'
+              ? 'Request Re-Registration Again'
+              : 'Save Business Changes'
+            : 'Register Business'}
         </button>
       </div>
 
@@ -715,12 +746,15 @@ export function SellerOnboardingForm({
         onCancel={() => setDeleteStoreOpen(false)}
         onConfirm={async () => {
           setError(null);
-          const { error: delErr } = await supabase.rpc('delete_own_store');
+          const { error: delErr } = await deleteOwnStoreSafe(user?.id);
           setDeleteStoreOpen(false);
           if (delErr) {
-            setError(delErr.message);
+            setError(delErr);
             return;
           }
+          clearNameDraft();
+          clearDescDraft();
+          clearAddrDraft();
           await onSaved();
         }}
       />

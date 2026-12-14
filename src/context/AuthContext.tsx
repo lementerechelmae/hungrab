@@ -4,9 +4,11 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { clearAllSessionDrafts } from '../hooks/useSessionDraft';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { uploadImageToStorage } from '../lib/storage';
 import type { Profile, UserRole } from '../types/database';
@@ -49,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const activeUserIdRef = useRef<string | null>(null);
 
   const fetchProfile = useCallback(async (userId: string) => {
     if (!isSupabaseConfigured) return null;
@@ -85,7 +88,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!mounted) return;
       const currentUser = session?.user ?? null;
-      setUser(currentUser);
+      activeUserIdRef.current = currentUser?.id ?? null;
+      setUser((prev) => (prev?.id === currentUser?.id ? prev : currentUser));
       if (currentUser) {
         const p = await fetchProfile(currentUser.id);
         if (mounted) setProfile(p);
@@ -95,12 +99,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       const currentUser = session?.user ?? null;
-      setUser(currentUser);
+      const prevUserId = activeUserIdRef.current;
+      activeUserIdRef.current = currentUser?.id ?? null;
+
+      // Returning to browser tab fires TOKEN_REFRESHED / SIGNED_IN for same user:
+      // never unmount dashboards or discard in-progress user inputs.
+      if (event === 'TOKEN_REFRESHED' && currentUser?.id === prevUserId) {
+        return;
+      }
+
+      setUser((prev) => (prev?.id === currentUser?.id ? prev : currentUser));
       if (currentUser) {
         const p = await fetchProfile(currentUser.id);
-        setProfile(p);
+        setProfile((prev) => {
+          if (
+            prev &&
+            p &&
+            prev.id === p.id &&
+            prev.updated_at === p.updated_at &&
+            prev.status === p.status &&
+            prev.role === p.role &&
+            prev.avatar_url === p.avatar_url &&
+            prev.full_name === p.full_name
+          ) {
+            return prev;
+          }
+          return p;
+        });
       } else {
         setProfile(null);
       }
@@ -254,6 +281,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    clearAllSessionDrafts();
+    activeUserIdRef.current = null;
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

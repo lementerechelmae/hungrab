@@ -21,12 +21,13 @@ import {
   UserCog,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
 import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
 import { Tilt4DCard } from '../../components/common/Tilt4DCard';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import {
   OrderStatusBadge,
   ProductStatusBadge,
@@ -39,6 +40,13 @@ import {
 import { ProductEditorModal } from '../../components/seller/ProductEditorModal';
 import { SellerOnboardingForm } from '../../components/seller/SellerOnboardingForm';
 import { useAuth } from '../../context/AuthContext';
+import { useMediaViewer } from '../../context/MediaViewerContext';
+import { useSessionDraft } from '../../hooks/useSessionDraft';
+import {
+  deleteOwnAccountSafe,
+  deleteOwnStoreSafe,
+  submitSellerReregistrationSafe,
+} from '../../lib/account';
 import { downloadCsvReport } from '../../lib/csv';
 import {
   evaluateStoreOpenStatus,
@@ -61,9 +69,13 @@ import type {
 
 export function SellerDashboardPage() {
   const { user, profile, signOut, refreshProfile } = useAuth();
+  const { openImageViewer, openSingleImage, openUserProfile } = useMediaViewer();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('overview');
-  const [onboardingTab, setOnboardingTab] = useState<'business' | 'profile'>('business');
+  const [activeTab, setActiveTab] = useSessionDraft('seller_active_tab', 'overview');
+  const [onboardingTab, setOnboardingTab] = useSessionDraft<'business' | 'profile'>(
+    'seller_onboarding_tab',
+    'business'
+  );
   const [loading, setLoading] = useState(true);
 
   const [business, setBusiness] = useState<Business | null>(null);
@@ -84,22 +96,25 @@ export function SellerDashboardPage() {
   const [productStatusFilter, setProductStatusFilter] = useState<string>('ALL');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('ALL');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [appealNote, setAppealNote] = useState('');
-  const [submittingAppeal, setSubmittingAppeal] = useState(false);
+  const [appealNote, setAppealNote] = useSessionDraft('seller_appeal_note', '');
+  const appealBusyRef = useRef(false);
   const [appealSuccess, setAppealSuccess] = useState<string | null>(null);
   const [deleteStoreDialogOpen, setDeleteStoreDialogOpen] = useState(false);
   const [deleteAccountDialogOpen, setDeleteAccountDialogOpen] = useState(false);
 
-  // Promo form state
-  const [promoCode, setPromoCode] = useState('');
-  const [promoTitle, setPromoTitle] = useState('');
-  const [promoType, setPromoType] = useState<'percentage' | 'fixed'>('percentage');
-  const [promoValue, setPromoValue] = useState('10');
-  const [promoMinOrder, setPromoMinOrder] = useState('100');
+  // Promo form state persisted across tab switches
+  const [promoCode, setPromoCode] = useSessionDraft('seller_promo_code', '');
+  const [promoTitle, setPromoTitle] = useSessionDraft('seller_promo_title', '');
+  const [promoType, setPromoType] = useSessionDraft<'percentage' | 'fixed'>(
+    'seller_promo_type',
+    'percentage'
+  );
+  const [promoValue, setPromoValue] = useSessionDraft('seller_promo_val', '10');
+  const [promoMinOrder, setPromoMinOrder] = useSessionDraft('seller_promo_min', '100');
 
-  const loadSellerData = useCallback(async () => {
+  const loadSellerData = useCallback(async (silent = false) => {
     if (!user) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const [{ data: cats }, { data: biz }] = await Promise.all([
         supabase
@@ -140,13 +155,13 @@ export function SellerDashboardPage() {
         supabase
           .from('orders')
           .select(
-            '*, customer:profiles!orders_customer_id_fkey(id, full_name, mobile_number, email), order_items(*), transaction:transactions(*), reservation:reservations(*)'
+            '*, customer:profiles!orders_customer_id_fkey(id, full_name, avatar_url, mobile_number, email), order_items(*), transaction:transactions(*), reservation:reservations(*)'
           )
           .eq('business_id', myBiz.id)
           .order('created_at', { ascending: false }),
         supabase
           .from('reservations')
-          .select('*, customer:profiles!reservations_customer_id_fkey(id, full_name, mobile_number, email)')
+          .select('*, customer:profiles!reservations_customer_id_fkey(id, full_name, avatar_url, mobile_number, email)')
           .eq('business_id', myBiz.id)
           .order('reservation_date', { ascending: true }),
         supabase
@@ -189,7 +204,7 @@ export function SellerDashboardPage() {
           filter: `business_id=eq.${business.id}`,
         },
         () => {
-          void loadSellerData();
+          void loadSellerData(true);
         }
       )
       .subscribe();
@@ -352,15 +367,16 @@ export function SellerDashboardPage() {
   if (profile?.status === 'suspended') {
     const submitAppeal = async (e: React.FormEvent) => {
       e.preventDefault();
+      if (appealBusyRef.current) return;
       setActionError(null);
       setAppealSuccess(null);
-      setSubmittingAppeal(true);
+      appealBusyRef.current = true;
       try {
-        const { error } = await supabase.rpc('submit_seller_reregistration_request', {
-          p_note: appealNote.trim() || 'Requesting seller account review & reactivation.',
-        });
+        const { error } = await submitSellerReregistrationSafe(
+          appealNote.trim() || 'Requesting seller account review & reactivation.'
+        );
         if (error) {
-          setActionError(error.message);
+          setActionError(error);
           return;
         }
         setAppealSuccess(
@@ -368,7 +384,7 @@ export function SellerDashboardPage() {
         );
         await refreshProfile();
       } finally {
-        setSubmittingAppeal(false);
+        appealBusyRef.current = false;
       }
     };
 
@@ -443,15 +459,12 @@ export function SellerDashboardPage() {
               />
               <button
                 type="submit"
-                disabled={submittingAppeal}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/25 cursor-pointer disabled:opacity-60"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/25 cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />
-                {submittingAppeal
-                  ? 'Sending Request...'
-                  : profile.re_registration_requested
-                    ? 'Update Re-Registration Request'
-                    : 'Request Re-Registration Again'}
+                {profile.re_registration_requested
+                  ? 'Update Re-Registration Request'
+                  : 'Request Re-Registration Again'}
               </button>
             </form>
 
@@ -495,10 +508,10 @@ export function SellerDashboardPage() {
           confirmLabel="Yes, Delete Store"
           onCancel={() => setDeleteStoreDialogOpen(false)}
           onConfirm={async () => {
-            const { error } = await supabase.rpc('delete_own_store');
+            const { error } = await deleteOwnStoreSafe(user?.id);
             setDeleteStoreDialogOpen(false);
-            if (error) setActionError(error.message);
-            else await loadSellerData();
+            if (error) setActionError(error);
+            else await loadSellerData(true);
           }}
         />
 
@@ -509,9 +522,9 @@ export function SellerDashboardPage() {
           confirmLabel="Delete Account & Register"
           onCancel={() => setDeleteAccountDialogOpen(false)}
           onConfirm={async () => {
-            const { error } = await supabase.rpc('delete_own_account');
+            const { error } = await deleteOwnAccountSafe(profile?.role);
             if (error) {
-              setActionError(error.message);
+              setActionError(error);
               setDeleteAccountDialogOpen(false);
               return;
             }
@@ -679,7 +692,23 @@ export function SellerDashboardPage() {
                       'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=200&q=80'
                     }
                     alt={business.name}
-                    className="h-16 w-16 rounded-2xl object-cover border-2 border-white/80 shadow-lg shrink-0"
+                    onClick={() => {
+                      if (business.logo_url || business.cover_url) {
+                        openImageViewer(
+                          [
+                            ...(business.logo_url
+                              ? [{ url: business.logo_url, caption: `${business.name} Logo` }]
+                              : []),
+                            ...(business.cover_url
+                              ? [{ url: business.cover_url, caption: `${business.name} Cover` }]
+                              : []),
+                          ],
+                          0
+                        );
+                      }
+                    }}
+                    className="h-16 w-16 rounded-2xl object-cover border-2 border-white/80 shadow-lg shrink-0 cursor-pointer hover:scale-105 transition"
+                    title="Click to view store photos"
                   />
                   <div>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-extrabold text-[#FF8C3A]">
@@ -974,7 +1003,18 @@ export function SellerDashboardPage() {
                       <img
                         src={getPrimaryImage(p)}
                         alt={p.name}
-                        className="h-40 w-full rounded-xl object-cover bg-[#FCFBF9]"
+                        onClick={() => {
+                          const imgs = (p.product_images ?? []).map((img) => ({
+                            url: img.image_url,
+                            caption: p.name,
+                          }));
+                          openImageViewer(
+                            imgs.length > 0 ? imgs : [{ url: getPrimaryImage(p), caption: p.name }],
+                            0
+                          );
+                        }}
+                        className="h-40 w-full rounded-xl object-cover bg-[#FCFBF9] cursor-pointer hover:opacity-95 transition"
+                        title="Click to view product photos"
                       />
                       <span className="absolute top-2 right-2 rounded-lg bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">
                         Stock: {p.stock_quantity}
@@ -1104,10 +1144,47 @@ export function SellerDashboardPage() {
                               : 'Right Away (ASAP)'}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-[#6B7280]">
-                          Customer: <strong>{order.customer?.full_name}</strong> ({order.contact_number})
-                          {order.distance_km != null && ` • ${formatDistanceLabel(order.distance_km)}`}
-                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#6B7280]">
+                          {order.customer?.id ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openUserProfile(order.customer!.id, {
+                                  fallbackName: order.customer?.full_name,
+                                  fallbackAvatar: order.customer?.avatar_url,
+                                  fallbackRole: 'customer',
+                                  orderNumber: order.order_number,
+                                  deliveryContact:
+                                    order.contact_number || order.customer?.mobile_number,
+                                  deliveryAddress: order.delivery_address_snapshot,
+                                  deliveryInstructions: order.order_instructions,
+                                  deliveryLat: order.delivery_lat,
+                                  deliveryLng: order.delivery_lng,
+                                })
+                              }
+                              className="inline-flex items-center gap-2 rounded-full bg-[#FFF4ED] border border-[#FF6B00]/25 px-2.5 py-1 text-xs font-bold text-[#1C1917] hover:border-[#FF6B00] transition cursor-pointer"
+                            >
+                              <UserAvatar
+                                avatarUrl={order.customer.avatar_url}
+                                fullName={order.customer.full_name}
+                                size="sm"
+                              />
+                              <span>{order.customer.full_name}</span>
+                              <span className="text-[10px] font-semibold text-[#FF6B00]">
+                                • View Customer Info
+                              </span>
+                            </button>
+                          ) : (
+                            <span>
+                              Customer: <strong>{order.customer?.full_name || 'Guest'}</strong>
+                            </span>
+                          )}
+                          <span>
+                            • Contact: <strong className="text-[#1C1917]">{order.contact_number}</strong>
+                            {order.distance_km != null &&
+                              ` • ${formatDistanceLabel(order.distance_km)}`}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="text-right">
@@ -1142,7 +1219,15 @@ export function SellerDashboardPage() {
                                 'https://placehold.co/80x80?text=Food'
                               }
                               alt={item.product_name_snapshot}
-                              className="h-14 w-14 rounded-lg object-cover shrink-0 bg-white border border-[#E7E5E4]"
+                              onClick={() => {
+                                if (item.product_image_snapshot) {
+                                  openSingleImage(
+                                    item.product_image_snapshot,
+                                    item.product_name_snapshot
+                                  );
+                                }
+                              }}
+                              className="h-14 w-14 rounded-lg object-cover shrink-0 bg-white border border-[#E7E5E4] cursor-pointer hover:scale-105 transition"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-[#1C1917] truncate">
@@ -1198,20 +1283,30 @@ export function SellerDashboardPage() {
                             <img
                               src={order.customer_reference_image_url}
                               alt="Customer reference"
-                              className="h-16 w-16 rounded-lg object-cover border border-[#E7E5E4]"
+                              onClick={() =>
+                                openSingleImage(
+                                  order.customer_reference_image_url!,
+                                  `Customer Reference (${order.order_number})`
+                                )
+                              }
+                              className="h-16 w-16 rounded-lg object-cover border border-[#E7E5E4] cursor-pointer hover:scale-105 transition"
                             />
                             <div>
                               <p className="font-bold text-[#1C1917]">
                                 Customer Uploaded Reference Photo
                               </p>
-                              <a
-                                href={order.customer_reference_image_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-[#FF6B00] font-semibold hover:underline"
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openSingleImage(
+                                    order.customer_reference_image_url!,
+                                    `Customer Reference (${order.order_number})`
+                                  )
+                                }
+                                className="text-[#FF6B00] font-semibold hover:underline cursor-pointer"
                               >
                                 View Full Image
-                              </a>
+                              </button>
                             </div>
                           </div>
                         )}

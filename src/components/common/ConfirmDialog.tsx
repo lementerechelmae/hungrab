@@ -1,5 +1,5 @@
 import { AlertTriangle, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -27,18 +27,18 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const [reason, setReason] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const busyRef = useRef(false);
 
   if (!open) return null;
 
   const handleConfirm = async () => {
-    if (requireReason && !reason.trim()) return;
-    setSubmitting(true);
+    if (busyRef.current || (requireReason && !reason.trim())) return;
+    busyRef.current = true;
     try {
       await onConfirm(reason.trim() || undefined);
       setReason('');
     } finally {
-      setSubmitting(false);
+      busyRef.current = false;
     }
   };
 
@@ -89,7 +89,6 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            disabled={submitting}
             className="min-h-[44px] rounded-xl border border-[#E7E5E4] px-4 py-2 text-sm font-semibold text-[#1C1917] hover:bg-[#FCFBF9] transition cursor-pointer"
           >
             {cancelLabel}
@@ -97,14 +96,14 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={submitting || (requireReason && !reason.trim())}
+            disabled={requireReason && !reason.trim()}
             className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold text-white transition cursor-pointer disabled:opacity-50 ${
               variant === 'danger'
                 ? 'bg-red-600 hover:bg-red-700'
                 : 'bg-[#FF6B00] hover:bg-[#E55D00]'
             }`}
           >
-            {submitting ? 'Processing...' : confirmLabel}
+            {confirmLabel}
           </button>
         </div>
       </div>

@@ -314,6 +314,7 @@ BEGIN
     DELETE FROM public.businesses WHERE owner_id = v_uid;
   END IF;
 
+  DELETE FROM public.notifications WHERE user_id = v_uid;
   DELETE FROM auth.users WHERE id = v_uid;
 END;
 $$;
@@ -348,3 +349,5 @@ GRANT EXECUTE ON FUNCTION
   public.delete_own_account(),
   public.delete_own_customer_account()
 TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
