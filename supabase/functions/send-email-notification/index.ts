@@ -1,6 +1,14 @@
 // Supabase Edge Function: Branded HunGrab Email Notification Sender
-// Deploy with: supabase functions deploy send-email-notification
-// Set secret:  supabase secrets set RESEND_API_KEY=re_xxx FROM_EMAIL="HunGrab Auth <noreply@yourdomain.com>"
+// Supports BOTH:
+//   1. Supabase Database Webhook on public.notifications INSERT (automatically emails every Customer & Seller)
+//   2. Direct invocations with { to / userId, subject, headline, body, ctaLabel, ctaUrl }
+//
+// Works with EITHER:
+//   - Gmail SMTP secrets (recommended): SMTP_USER, SMTP_PASS (16-char Gmail App Password), FROM_NAME="HunGrab"
+//   - OR Resend secret: RESEND_API_KEY, FROM_EMAIL="HunGrab <noreply@yourdomain.com>"
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import nodemailer from 'npm:nodemailer@6.9.16';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,24 +19,56 @@ const LOGO_URL =
   'https://raw.githubusercontent.com/lementerechelmae/hungrab/main/public/hungrab-cloche.png';
 const APP_URL = 'https://hungrab.vercel.app';
 
-interface EmailPayload {
-  to: string;
+interface DirectEmailPayload {
+  to?: string;
+  userId?: string;
+  subject?: string;
+  headline?: string;
+  body?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  badge?: string;
+}
+
+interface NotificationRecord {
+  id: string;
+  user_id: string;
+  title: string;
+  message: string;
+  type: string;
+  related_id?: string | null;
+}
+
+interface WebhookPayload {
+  type?: 'INSERT' | 'UPDATE' | 'DELETE';
+  table?: string;
+  record?: NotificationRecord;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function buildHunGrabHtml(params: {
   subject: string;
   headline: string;
   body: string;
   ctaLabel?: string;
   ctaUrl?: string;
   badge?: string;
-}
-
-function buildHunGrabHtml(payload: EmailPayload): string {
+}): string {
   const ctaHtml =
-    payload.ctaUrl && payload.ctaLabel
+    params.ctaUrl && params.ctaLabel
       ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;">
           <tr>
             <td style="border-radius:10px;background-color:#FF6B00;">
-              <a href="${payload.ctaUrl}" style="display:inline-block;padding:12px 26px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:10px;">
-                ${payload.ctaLabel}
+              <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;padding:12px 26px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:10px;">
+                ${escapeHtml(params.ctaLabel)}
               </a>
             </td>
           </tr>
@@ -40,7 +80,7 @@ function buildHunGrabHtml(payload: EmailPayload): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${payload.subject} — HunGrab</title>
+  <title>${escapeHtml(params.subject)} — HunGrab</title>
 </head>
 <body style="margin:0;padding:0;background-color:#F9FAFB;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1C1917;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F9FAFB;padding:44px 20px;">
@@ -63,7 +103,7 @@ function buildHunGrabHtml(payload: EmailPayload): string {
               </table>
               <div style="margin-top:8px;">
                 <span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">
-                  ${payload.badge || 'Crave. Pin. Feast.'}
+                  ${escapeHtml(params.badge || 'Crave. Pin. Feast.')}
                 </span>
               </div>
             </td>
@@ -71,13 +111,16 @@ function buildHunGrabHtml(payload: EmailPayload): string {
           <tr>
             <td align="left" style="text-align:left;">
               <h1 style="margin:0 0 12px;font-family:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:#1C1917;">
-                ${payload.headline}
+                ${escapeHtml(params.headline)}
               </h1>
               <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#374151;">
-                ${payload.body}
+                ${escapeHtml(params.body)}
               </p>
               ${ctaHtml}
-              <div style="border-top:1px solid #E5E7EB;padding-top:16px;margin-top:4px;">
+              <p style="margin:0 0 28px;font-size:14px;line-height:1.6;color:#374151;">
+                Open HunGrab anytime to view full details and real-time updates on your account.
+              </p>
+              <div style="border-top:1px solid #E5E7EB;padding-top:16px;">
                 <p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#6B7280;">
                   HunGrab &mdash; Hungry Grab Multi-Vendor Food &amp; Beverage Marketplace
                 </p>
@@ -95,49 +138,152 @@ function buildHunGrabHtml(payload: EmailPayload): string {
 </html>`;
 }
 
+function ctaForNotificationType(type: string, role?: string | null): { ctaLabel: string; ctaUrl: string } {
+  if (role === 'admin') {
+    return { ctaLabel: 'Open Admin Portal', ctaUrl: `${APP_URL}/admin` };
+  }
+  if (role === 'seller') {
+    return { ctaLabel: 'Open Seller Dashboard', ctaUrl: `${APP_URL}/seller` };
+  }
+  if (type === 'order' || type === 'reservation') {
+    return { ctaLabel: 'View My Orders', ctaUrl: `${APP_URL}/customer` };
+  }
+  return { ctaLabel: 'Open HunGrab', ctaUrl: APP_URL };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    const payload = (await req.json()) as EmailPayload;
-    if (!payload.to || !payload.subject || !payload.headline) {
-      return new Response(JSON.stringify({ error: 'Missing required email fields.' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const raw = (await req.json()) as DirectEmailPayload & WebhookPayload;
+
+    let toEmail = raw.to?.trim() || '';
+    let recipientRole: string | null = null;
+    let subject = raw.subject?.trim() || '';
+    let headline = raw.headline?.trim() || '';
+    let body = raw.body?.trim() || '';
+    let ctaLabel = raw.ctaLabel?.trim();
+    let ctaUrl = raw.ctaUrl?.trim();
+    const badge = raw.badge?.trim() || 'Crave. Pin. Feast.';
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const adminClient =
+      supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey) : null;
+
+    // Handle Supabase Database Webhook on public.notifications INSERT
+    if (raw.record && raw.record.user_id) {
+      headline = headline || raw.record.title;
+      subject = subject || raw.record.title;
+      body = body || raw.record.message;
+
+      if (adminClient) {
+        const { data: prof } = await adminClient
+          .from('profiles')
+          .select('email, role')
+          .eq('id', raw.record.user_id)
+          .maybeSingle();
+
+        if (prof?.email) {
+          toEmail = prof.email;
+          recipientRole = prof.role ?? null;
+        }
+      }
+
+      const defaultCta = ctaForNotificationType(raw.record.type, recipientRole);
+      ctaLabel = ctaLabel || defaultCta.ctaLabel;
+      ctaUrl = ctaUrl || defaultCta.ctaUrl;
+    } else if (!toEmail && raw.userId && adminClient) {
+      const { data: prof } = await adminClient
+        .from('profiles')
+        .select('email, role')
+        .eq('id', raw.userId)
+        .maybeSingle();
+
+      if (prof?.email) {
+        toEmail = prof.email;
+        recipientRole = prof.role ?? null;
+      }
+      const defaultCta = ctaForNotificationType('system', recipientRole);
+      ctaLabel = ctaLabel || defaultCta.ctaLabel;
+      ctaUrl = ctaUrl || defaultCta.ctaUrl;
     }
 
-    const resendKey = Deno.env.get('RESEND_API_KEY');
-    const fromEmail = Deno.env.get('FROM_EMAIL') || 'HunGrab Auth <onboarding@resend.dev>';
-
-    if (!resendKey) {
+    if (!toEmail || !subject || !headline || !body) {
       return new Response(
-        JSON.stringify({ skipped: true, reason: 'RESEND_API_KEY secret not set.' }),
+        JSON.stringify({ skipped: true, reason: 'Missing recipient email or notification text.' }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [payload.to],
-        subject: payload.subject,
-        html: buildHunGrabHtml(payload),
-      }),
-    });
+    const html = buildHunGrabHtml({ subject, headline, body, ctaLabel, ctaUrl, badge });
 
-    const data = await res.json();
-    return new Response(JSON.stringify(data), {
-      status: res.ok ? 200 : 502,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    // Option A: Gmail / Custom SMTP (uses the exact same Gmail + App Password setup!)
+    const smtpUser = Deno.env.get('SMTP_USER');
+    const smtpPass = Deno.env.get('SMTP_PASS');
+    const smtpHost = Deno.env.get('SMTP_HOST') || 'smtp.gmail.com';
+    const smtpPort = Number(Deno.env.get('SMTP_PORT') || '465');
+    const fromName = Deno.env.get('FROM_NAME') || 'HunGrab';
+
+    if (smtpUser && smtpPass) {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+
+      const info = await transporter.sendMail({
+        from: `${fromName} <${smtpUser}>`,
+        to: toEmail,
+        subject,
+        html,
+      });
+
+      return new Response(
+        JSON.stringify({ sent: true, provider: 'smtp', messageId: info.messageId }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Option B: Resend API fallback
+    const resendKey = Deno.env.get('RESEND_API_KEY');
+    const fromEmail = Deno.env.get('FROM_EMAIL') || 'HunGrab Auth <onboarding@resend.dev>';
+
+    if (resendKey) {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [toEmail],
+          subject,
+          html,
+        }),
+      });
+
+      const data = await res.json();
+      return new Response(JSON.stringify(data), {
+        status: res.ok ? 200 : 502,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    return new Response(
+      JSON.stringify({
+        skipped: true,
+        reason: 'Neither SMTP_USER/SMTP_PASS nor RESEND_API_KEY secrets are configured.',
+      }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   } catch (err) {
     return new Response(
       JSON.stringify({ error: err instanceof Error ? err.message : 'Email send error' }),

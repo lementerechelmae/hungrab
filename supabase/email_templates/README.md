@@ -1,15 +1,24 @@
-# HunGrab Branded Gmail Templates
+# HunGrab Branded Gmail Templates & Customer/Seller Notification Emails
 
-All Supabase Auth emails (Confirm Signup, Reset Password, Magic Link) and transactional email notifications match HunGrab's clean editorial Gmail layout with the orange cloche logo, **HunGrab** wordmark, `Crave. Pin. Feast.` pill, and marketplace footer.
+All Supabase Auth emails AND Customer/Seller marketplace email notifications use HunGrab's clean editorial design with the orange cloche logo, **HunGrab** wordmark, `Crave. Pin. Feast.` pill, and marketplace footer.
 
-## 1. Set Sender Name & Branded Auth Emails in Supabase Dashboard
-1. Open your Supabase project -> **Project Settings** -> **Authentication** -> **SMTP Settings** (recommended for custom sender `HunGrab Auth <noreply@...>`):
-   - Set **Sender Name** to `HunGrab Auth`.
-2. Open **Authentication** -> **Emails** (Email Templates) and paste each HTML file with its matching Subject:
-   - **Confirm signup** -> Subject: `Confirm your email` | Source: `confirm_signup.html`
-   - **Reset password** -> Subject: `Reset your password` | Source: `reset_password.html`
-   - **Magic Link** -> Subject: `Sign in to HunGrab` | Source: `magic_link.html`
-3. Open **Authentication** -> **URL Configuration** and set **Site URL** to `https://hungrab.vercel.app`.
+---
 
-## 2. Optional Transactional Gmail Notifications (Order & Account Updates)
-Deploy `supabase/functions/send-email-notification` with `RESEND_API_KEY` and `FROM_EMAIL="HunGrab Auth <noreply@your-verified-domain.com>"` to send matching branded HunGrab Gmail alerts when orders are placed/updated or seller re-registration requests are reviewed.
+## 1. Auth Emails (Reset Password, Confirm Signup, Magic Link)
+These are sent automatically to **every Customer and Seller**:
+1. Connect Custom SMTP (Gmail + 16-char App Password, or Brevo SMTP) in **Authentication -> SMTP Settings** with **Sender name** = `HunGrab Auth`.
+2. Open **Authentication -> Emails** -> click each template -> switch Body from **Preview** to **Source** -> paste the matching file and **Save changes**:
+   - **Reset password** -> Subject: `Reset your password` | File: `reset_password.html`
+   - **Confirm signup** -> Subject: `Confirm your email` | File: `confirm_signup.html`
+   - **Magic Link** -> Subject: `Sign in to HunGrab` | File: `magic_link.html`
+3. Set **Site URL** to `https://hungrab.vercel.app` in **Authentication -> URL Configuration**.
+
+---
+
+## 2. Automatic Email Notifications for Every Order, Reservation, Store Approval & Message
+Whenever HunGrab creates a notification in `public.notifications` (for a Seller or Customer):
+1. Run `supabase/APPLY_ALL_FIXES.sql` in **SQL Editor**.
+2. Deploy Edge Function `supabase/functions/send-email-notification` and set secrets (`SMTP_USER`, `SMTP_PASS` with the same App Password, `FROM_NAME="HunGrab"`).
+3. In Supabase Dashboard -> **Database -> Webhooks -> Create a new hook**:
+   - **Table:** `notifications` | **Events:** `Insert`
+   - **Type:** `Supabase Edge Functions` -> `send-email-notification`

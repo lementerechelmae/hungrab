@@ -394,6 +394,58 @@ BEGIN
 END;
 $$;
 
+-- 6B. Notify the other participant (Customer or Seller) when a chat message is sent
+CREATE OR REPLACE FUNCTION public.notify_on_order_message()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_order RECORD;
+  v_sender_name TEXT;
+  v_recipient_id UUID;
+BEGIN
+  SELECT o.id, o.order_number, o.customer_id, b.owner_id, b.name AS business_name
+  INTO v_order
+  FROM public.orders o
+  LEFT JOIN public.businesses b ON b.id = o.business_id
+  WHERE o.id = NEW.order_id;
+
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.sender_id = v_order.customer_id THEN
+    v_recipient_id := v_order.owner_id;
+  ELSE
+    v_recipient_id := v_order.customer_id;
+  END IF;
+
+  IF v_recipient_id IS NULL OR v_recipient_id = NEW.sender_id THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT full_name INTO v_sender_name FROM public.profiles WHERE id = NEW.sender_id;
+
+  INSERT INTO public.notifications (user_id, title, message, type, related_id)
+  VALUES (
+    v_recipient_id,
+    format('New message on Order %s', COALESCE(v_order.order_number, '')),
+    format('%s sent a message%s: "%s"',
+      COALESCE(v_sender_name, 'Someone'),
+      CASE WHEN v_order.business_name IS NOT NULL THEN ' (' || v_order.business_name || ')' ELSE '' END,
+      LEFT(NEW.message_text, 140)
+    ),
+    'system',
+    NEW.order_id
+  );
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_on_order_message ON public.messages;
+CREATE TRIGGER trg_notify_on_order_message
+AFTER INSERT ON public.messages
+FOR EACH ROW EXECUTE FUNCTION public.notify_on_order_message();
+
 -- 7. Realtime Publication for Live Chat & Notifications
 DO $$
 BEGIN
