@@ -401,7 +401,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   href="#menu-section"
-                  className="hg-shine min-h-[48px] inline-flex items-center justify-center rounded-full bg-[#FF6B00] hover:bg-[#E55D00] px-7 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-[#FF6B00]/30 transition active:scale-95"
+                  className="hg-led-btn hg-shine min-h-[48px] inline-flex items-center justify-center rounded-full bg-[#FF6B00] hover:bg-[#E55D00] px-7 py-3.5 text-sm font-extrabold text-white transition"
                 >
                   Order Now
                 </a>
@@ -897,16 +897,22 @@ export function HomePage() {
                         <button
                           type="button"
                           disabled={!canAdd}
-                          onClick={() => {
+                          onClick={(e) => {
                             if (hasVariations) {
                               setSelectedProduct(product);
                               setSelectedProductDist(distanceKm);
                             } else {
-                              addToCart(product, biz, 1, []);
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              addToCart(product, biz, 1, [], {
+                                x: rect.left + rect.width / 2,
+                                y: rect.top + rect.height / 2,
+                                imageUrl: getProductPhoto(product),
+                                productName: product.name,
+                              });
                               showCartToast(product.name);
                             }
                           }}
-                          className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3 py-2 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:bg-[#E7E5E4] disabled:text-[#6B7280] disabled:cursor-not-allowed"
+                          className="hg-led-btn hg-shine min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3 py-2 text-xs font-bold text-white transition cursor-pointer disabled:bg-[#E7E5E4] disabled:text-[#6B7280] disabled:shadow-none disabled:cursor-not-allowed"
                         >
                           Add <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -1002,11 +1008,15 @@ export function HomePage() {
       />
 
       {addedToast && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 animate-hg-pop rounded-2xl bg-[#1C1917] text-white px-4 py-3 shadow-2xl border border-white/15 flex items-center justify-between sm:justify-start gap-3 text-xs font-bold pb-safe">
-          <ShoppingBag className="h-4 w-4 text-[#FF6B00]" />
-          <span>{addedToast}</span>
-          <Link to="/checkout" className="rounded-lg bg-[#FF6B00] px-2.5 py-1 text-white hover:bg-[#E55D00]">
-            Checkout
+        <div
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 animate-hg-pop rounded-2xl bg-[#1C1917] text-white px-4 py-3 border border-[#FF6B00]/50 flex items-center justify-between sm:justify-start gap-3 text-xs font-bold pb-safe"
+          style={{ boxShadow: '0 0 28px rgba(255, 107, 0, 0.38), 0 18px 36px rgba(0,0,0,0.45)' }}
+        >
+          <span className="h-2 w-2 rounded-full bg-[#FF6B00] hg-led-dot shrink-0" />
+          <ShoppingBag className="h-4 w-4 text-[#FF6B00] shrink-0" />
+          <span className="truncate">{addedToast}</span>
+          <Link to="/checkout" className="hg-led-btn rounded-lg bg-[#FF6B00] px-3 py-1.5 text-white hover:bg-[#E55D00] shrink-0">
+            View Cart &rarr;
           </Link>
         </div>
       )}

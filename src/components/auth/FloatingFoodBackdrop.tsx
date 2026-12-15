@@ -9,6 +9,7 @@ interface FloatingFoodBackdropProps {
   showcaseTitle?: string;
   showcaseSubtitle?: string;
   footerSlot?: ReactNode;
+  theme?: 'culinary' | 'admin';
 }
 
 export function FloatingFoodBackdrop({
@@ -18,7 +19,9 @@ export function FloatingFoodBackdrop({
   showcaseTitle = 'Local Bites. Pinned Near You.',
   showcaseSubtitle = 'Order fresh meals, cold brews, or reserve tables from verified neighborhood kitchens with Cash on Delivery.',
   footerSlot,
+  theme = 'culinary',
 }: FloatingFoodBackdropProps) {
+  const isAdmin = theme === 'admin';
   return (
     <div className="min-h-screen bg-[#FCFBF9] text-[#1C1917] flex flex-col md:grid md:grid-cols-2 relative">
       {/* Mobile (<768px) Compact 156px Culinary Banner Header */}
@@ -54,23 +57,30 @@ export function FloatingFoodBackdrop({
         )}
       </div>
 
-      {/* Desktop (>=768px) Right Panel: Inset Rounded Showcase */}
+      {/* Desktop (>=768px) Right Panel: Inset Rounded Showcase with LED Effects */}
       <div className="hidden md:block p-4 h-screen sticky top-0">
-        <div className="relative h-full w-full rounded-3xl overflow-hidden bg-[#1C1917] hg-warm-shadow">
+        <div
+          className={`relative h-full w-full rounded-3xl overflow-hidden bg-[#1C1917] hg-warm-shadow border ${
+            isAdmin ? 'border-emerald-400/30' : 'border-[#FF6B00]/25'
+          }`}
+        >
+          <div className={`absolute inset-x-0 top-0 z-20 h-1 ${isAdmin ? 'hg-led-strip-admin' : 'hg-led-strip'}`} />
           <img
             src={imageUrl}
             alt="Culinary showcase"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover scale-105 transition duration-700"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/95 via-[#1C1917]/40 to-[#1C1917]/35" />
 
-          {/* Ambient warm glow accents */}
-          <div className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#FF6B00]/30 blur-[100px] animate-hg-aurora" />
-          <div className="pointer-events-none absolute bottom-16 -left-12 h-56 w-56 rounded-full bg-amber-400/20 blur-[90px] animate-hg-float-slow" />
+          {/* Ambient LED glow accents */}
+          <div className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#FF6B00]/35 blur-[100px] animate-hg-aurora" />
+          <div className="pointer-events-none absolute bottom-16 -left-12 h-56 w-56 rounded-full bg-amber-400/25 blur-[90px] animate-hg-float-slow" />
+          <div className="pointer-events-none absolute top-1/2 left-1/3 h-40 w-40 rounded-full bg-emerald-400/15 blur-[95px] animate-hg-float-delayed" />
 
           {/* Top Bar on Showcase */}
           <div className="relative z-10 p-6 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full backdrop-blur-md bg-white/15 border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white">
+            <span className="inline-flex items-center gap-2 rounded-full backdrop-blur-md bg-white/15 border border-white/25 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_0_16px_rgba(255,107,0,0.28)]">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 hg-led-dot" />
               <MapPin className="h-3.5 w-3.5 text-[#FF6B00]" />
               Live GPS Store Discovery
             </span>
@@ -99,7 +109,7 @@ export function FloatingFoodBackdrop({
           </div>
 
           <div className="hidden lg:block pointer-events-none absolute right-7 top-44 animate-hg-float-delayed z-10">
-            <div className="w-48 rounded-2xl backdrop-blur-md bg-white/15 border border-white/20 p-2.5 shadow-xl text-white">
+            <div className="w-48 rounded-2xl backdrop-blur-md bg-white/15 border border-white/25 p-2.5 shadow-xl text-white">
               <div className="relative">
                 <img
                   src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80"
@@ -112,6 +122,20 @@ export function FloatingFoodBackdrop({
               </div>
               <p className="mt-2 px-1 text-xs font-bold">Iced Boba &amp; Coffee</p>
               <p className="px-1 text-[11px] text-white/75">Ready for pickup or COD</p>
+            </div>
+          </div>
+
+          <div className="hidden xl:block pointer-events-none absolute left-10 bottom-44 animate-hg-float-slow z-10">
+            <div className="flex items-center gap-2.5 rounded-2xl backdrop-blur-md bg-black/60 border border-[#FF6B00]/35 px-3 py-2 shadow-[0_0_24px_rgba(255,107,0,0.3)] text-white">
+              <img
+                src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=240&q=80"
+                alt="Grilled Ribs & Platters"
+                className="h-11 w-11 rounded-xl object-cover border border-white/20"
+              />
+              <div>
+                <p className="text-xs font-extrabold">Flame-Grilled Bowls</p>
+                <p className="text-[10px] text-amber-300 font-bold">Real Kitchen Photos</p>
+              </div>
             </div>
           </div>
 

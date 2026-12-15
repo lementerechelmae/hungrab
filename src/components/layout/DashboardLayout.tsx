@@ -44,14 +44,34 @@ export function DashboardLayout({
     navigate(wasAdmin ? '/admin/login' : '/login');
   };
 
+  const roleLower = roleBadge.toLowerCase();
+  const isAdminTheme = roleLower.includes('admin');
+  const isSellerTheme = roleLower.includes('seller');
+  const ledStripClass = isAdminTheme
+    ? 'hg-led-strip-admin'
+    : isSellerTheme
+      ? 'hg-led-strip-seller'
+      : 'hg-led-strip';
+  const accentGlowClass = isAdminTheme
+    ? 'bg-emerald-500/20'
+    : isSellerTheme
+      ? 'bg-amber-400/20'
+      : 'bg-[#FF6B00]/20';
+  const dotColorClass = isAdminTheme
+    ? 'text-emerald-400 bg-emerald-400'
+    : isSellerTheme
+      ? 'text-amber-400 bg-amber-400'
+      : 'text-[#FF6B00] bg-[#FF6B00]';
+
   const sidebarContent = (
     <div className="flex h-full flex-col bg-gradient-to-b from-[#1C1917] via-[#1C1917] to-[#151311] text-white w-64 relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-24 -left-16 h-48 w-48 rounded-full bg-[#FF6B00]/15 blur-3xl" />
+      <div className={`h-1 w-full shrink-0 ${ledStripClass}`} />
+      <div className={`pointer-events-none absolute -top-24 -left-16 h-48 w-48 rounded-full ${accentGlowClass} blur-3xl`} />
       <div className="p-5 border-b border-white/10 relative z-10 pt-safe">
         <HunGrabLogo variant="dark-bg" size="md" />
         <div className="mt-4">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B00]/20 border border-[#FF6B00]/35 px-3 py-1 text-[11px] font-extrabold tracking-wide text-[#FF8C3A]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B00] animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-extrabold tracking-wide text-[#FF8C3A]">
+            <span className={`h-2 w-2 rounded-full hg-led-dot ${dotColorClass}`} />
             {roleBadge}
           </span>
         </div>

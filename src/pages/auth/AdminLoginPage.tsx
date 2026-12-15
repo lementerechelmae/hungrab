@@ -118,6 +118,7 @@ export function AdminLoginPage() {
       mobileTagline="Authorized Administrator Portal"
       showcaseTitle="HunGrab Platform Command"
       showcaseSubtitle="Zero-Trust RLS enforcement across 3NF PostgreSQL vendors, menus, transactions, and compliance audits."
+      theme="admin"
     >
       <div className="w-full space-y-5">
         <div className="hidden md:block">
@@ -257,7 +258,7 @@ export function AdminLoginPage() {
 
           <button
             type="submit"
-            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer"
+            className="hg-led-btn hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white transition cursor-pointer"
           >
             Access Admin Dashboard
           </button>

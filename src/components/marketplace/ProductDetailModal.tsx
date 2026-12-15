@@ -89,9 +89,15 @@ export function ProductDetailModal({
     product.stock_quantity > 0 &&
     (storeEval.isOpen || business.allows_advance_order);
 
-  const handleAdd = () => {
+  const handleAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!canOrder) return;
-    addToCart(product, business, quantity, chosenOptions);
+    const rect = e.currentTarget.getBoundingClientRect();
+    addToCart(product, business, quantity, chosenOptions, {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      imageUrl: images[activeImageIdx] || images[0],
+      productName: product.name,
+    });
     setAddedFeedback(true);
     setTimeout(() => {
       setAddedFeedback(false);
@@ -314,7 +320,7 @@ export function ProductDetailModal({
               type="button"
               disabled={!canOrder}
               onClick={handleAdd}
-              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 px-4 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer disabled:bg-[#E7E5E4] disabled:text-[#6B7280] disabled:shadow-none disabled:cursor-not-allowed"
+              className="hg-led-btn hg-shine flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 px-4 text-sm font-bold text-white transition cursor-pointer disabled:bg-[#E7E5E4] disabled:text-[#6B7280] disabled:shadow-none disabled:cursor-not-allowed"
             >
               {addedFeedback ? (
                 <>

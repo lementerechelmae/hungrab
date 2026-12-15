@@ -27,7 +27,7 @@ interface NavbarProps {
 
 export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
   const { user, profile, signOut } = useAuth();
-  const { totalItems } = useCart();
+  const { totalItems, cartPulseTick } = useCart();
   const { location } = useLocationPreference();
   const navigate = useNavigate();
 
@@ -77,6 +77,7 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
         </div>
       )}
       <header className="sticky top-0 z-40 bg-[#1C1917]/95 backdrop-blur-md text-white border-b border-white/10 shadow-lg shadow-black/20 pt-safe">
+        <div className="h-[2px] w-full hg-led-strip" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-3">
             <div className="flex items-center gap-6">
@@ -151,16 +152,24 @@ export function Navbar({ searchTerm = '', onSearchChange }: NavbarProps) {
               <NotificationBell darkHeader />
 
               <Link
+                id="hg-navbar-cart-target"
                 to="/checkout"
-                className="relative inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 min-h-[44px] text-xs font-semibold transition"
+                className="relative inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 hover:border-[#FF6B00]/50 px-3 py-2 min-h-[44px] text-xs font-semibold transition"
               >
-                <ShoppingBag className="h-4 w-4 text-[#FF6B00]" />
-                <span className="hidden sm:inline">Cart</span>
-                {totalItems > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6B00] px-1.5 text-[11px] font-bold text-white">
-                    {totalItems}
-                  </span>
-                )}
+                <span
+                  key={cartPulseTick}
+                  className={`inline-flex items-center gap-1.5 ${
+                    cartPulseTick > 0 ? 'hg-cart-bump rounded-lg' : ''
+                  }`}
+                >
+                  <ShoppingBag className="h-4 w-4 text-[#FF6B00]" />
+                  <span className="hidden sm:inline">Cart</span>
+                  {totalItems > 0 && (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FF6B00] px-1.5 text-[11px] font-bold text-white shadow-[0_0_12px_rgba(255,107,0,0.85)]">
+                      {totalItems}
+                    </span>
+                  )}
+                </span>
               </Link>
 
               {user && profile ? (

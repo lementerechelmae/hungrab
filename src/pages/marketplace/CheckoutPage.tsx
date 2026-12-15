@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
+import { OrderCelebrationOverlay } from '../../components/common/OrderCelebrationOverlay';
 import { Navbar } from '../../components/layout/Navbar';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
@@ -91,6 +92,11 @@ export function CheckoutPage() {
   const [showMap, setShowMap] = useState(true);
   const [, setLocatingGps] = useState(false);
   const busyRef = useRef(false);
+  const [celebrationOrder, setCelebrationOrder] = useState<{
+    orderNumber?: string;
+    storeName: string;
+    orderTypeLabel: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<'contactNumber' | 'deliveryAddress', string>>
@@ -131,6 +137,34 @@ export function CheckoutPage() {
       setOrderType(targetBusiness.supports_pickup ? 'pickup' : 'reservation');
     }
   }, [targetBusiness, orderType]);
+
+  if (celebrationOrder) {
+    return (
+      <div className="min-h-screen bg-[#FCFBF9]">
+        <Navbar />
+        <OrderCelebrationOverlay
+          open
+          mode="checkout"
+          orderNumber={celebrationOrder.orderNumber}
+          storeName={celebrationOrder.storeName}
+          orderTypeLabel={celebrationOrder.orderTypeLabel}
+          primaryActionLabel="Track Live Order"
+          onPrimaryAction={() =>
+            navigate('/customer', {
+              state: { justOrderedNumber: celebrationOrder.orderNumber },
+            })
+          }
+          secondaryActionLabel="Keep Craving"
+          onSecondaryAction={() => navigate('/')}
+          onClose={() =>
+            navigate('/customer', {
+              state: { justOrderedNumber: celebrationOrder.orderNumber },
+            })
+          }
+        />
+      </div>
+    );
+  }
 
   if (!targetBusiness) {
     return (
@@ -324,10 +358,15 @@ export function CheckoutPage() {
       clearContactDraft();
       clearInstrDraft();
       clearPromoDraft();
-      navigate('/customer', {
-        state: {
-          justOrderedNumber: (result as { order_number?: string } | null)?.order_number,
-        },
+      setCelebrationOrder({
+        orderNumber: (result as { order_number?: string } | null)?.order_number,
+        storeName: targetBusiness.name,
+        orderTypeLabel:
+          orderType === 'reservation'
+            ? `Dine-In (${guestCount || 2} guests)`
+            : orderType === 'pickup'
+              ? 'Cash on Pickup'
+              : 'Cash on Delivery',
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Checkout failed. Please try again.');
@@ -905,7 +944,7 @@ export function CheckoutPage() {
 
               <button
                 type="submit"
-                className="hg-shine min-h-[48px] w-full rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#FF6B00]/25 transition cursor-pointer inline-flex items-center justify-center gap-2"
+                className="hg-led-btn hg-shine min-h-[48px] w-full rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3.5 text-sm font-extrabold text-white transition cursor-pointer inline-flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {orderType === 'reservation' ? 'Confirm Reservation' : 'Place Order'}

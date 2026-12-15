@@ -138,7 +138,7 @@ export function CartSidebar() {
 
               <Link
                 to="/checkout"
-                className="mt-2 flex items-center justify-center w-full min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-center text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition"
+                className="hg-led-btn hg-shine mt-2 flex items-center justify-center w-full min-h-[44px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-center text-sm font-bold text-white transition"
               >
                 Checkout
               </Link>

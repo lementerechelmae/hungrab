@@ -334,7 +334,7 @@ export function AdminDashboardPage() {
                     backgroundPosition: 'center',
                   }}
                 >
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#FF6B00] to-transparent animate-hg-scan" />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-1 hg-led-strip-admin" />
                   <div className="pointer-events-none absolute -top-12 right-16 h-40 w-40 rounded-full bg-[#FF6B00]/30 blur-3xl animate-hg-aurora" />
                   <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
                     <div>

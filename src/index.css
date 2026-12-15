@@ -176,17 +176,122 @@
   animation: hgGradientShift 5s ease infinite;
 }
 
-/* Elevated Culinary Cards & Hover Elevation */
+/* Elevated Culinary Cards & Hover Elevation with LED Rim Glow */
 .hg-card-hover {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 240ms ease;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 240ms ease;
 }
 .hg-card-hover:hover {
   transform: translateY(-4px);
-  box-shadow: 0 24px 48px -12px rgba(28, 25, 23, 0.08), 0 0 0 1px rgba(255, 107, 0, 0.22);
+  box-shadow:
+    0 24px 48px -12px rgba(28, 25, 23, 0.1),
+    0 0 0 1px rgba(255, 107, 0, 0.34),
+    0 0 22px -4px rgba(255, 107, 0, 0.24);
 }
 
 .hg-warm-shadow {
   box-shadow: 0 24px 48px -12px rgba(28, 25, 23, 0.08);
+}
+
+/* LED Lights & Ambient Cyberpunk/Culinary Trim */
+@keyframes hgLedRun {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes hgLedBreath {
+  0%, 100% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 14px currentColor);
+  }
+}
+
+@keyframes hgCartBump {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.22) rotate(-6deg);
+    box-shadow: 0 0 26px rgba(255, 107, 0, 0.85), 0 0 0 4px rgba(255, 107, 0, 0.3);
+  }
+  65% {
+    transform: scale(0.94) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes hgConfettiFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.4) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx, 0px), var(--ty, -80px), 0) scale(1.1) rotate(var(--rot, 180deg));
+  }
+}
+
+.hg-led-strip {
+  background: linear-gradient(90deg, #ff6b00, #ffb347, #10b981, #ff6b00);
+  background-size: 250% 100%;
+  animation: hgLedRun 4.5s ease infinite;
+  box-shadow: 0 0 14px rgba(255, 107, 0, 0.65);
+}
+
+.hg-led-strip-seller {
+  background: linear-gradient(90deg, #f59e0b, #ff6b00, #10b981, #f59e0b);
+  background-size: 250% 100%;
+  animation: hgLedRun 4.5s ease infinite;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.6);
+}
+
+.hg-led-strip-admin {
+  background: linear-gradient(90deg, #10b981, #06b6d4, #ff6b00, #10b981);
+  background-size: 250% 100%;
+  animation: hgLedRun 4.5s ease infinite;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
+}
+
+.hg-led-dot {
+  box-shadow: 0 0 10px currentColor, 0 0 18px currentColor;
+  animation: hgLedBreath 2s ease-in-out infinite;
+}
+
+.hg-led-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, background-color 180ms ease;
+  box-shadow: 0 10px 24px -6px rgba(255, 107, 0, 0.45), 0 0 0 1px rgba(255, 140, 58, 0.35);
+}
+.hg-led-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px -6px rgba(255, 107, 0, 0.6), 0 0 18px rgba(255, 107, 0, 0.45);
+}
+.hg-led-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.hg-cart-bump {
+  animation: hgCartBump 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hg-confetti-piece {
+  animation: hgConfettiFloat 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 /* Frosted Glass Surface */

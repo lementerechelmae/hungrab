@@ -49,8 +49,8 @@ export function StoreStatusBadge({
   }
   const open = isOpenNow !== undefined ? isOpenNow : status === 'open';
   return open ? (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
-      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-300/60 shadow-[0_0_12px_rgba(16,185,129,0.28)]">
+      <span className="w-2 h-2 rounded-full bg-emerald-500 text-emerald-500 hg-led-dot" />
       Open
     </span>
   ) : (

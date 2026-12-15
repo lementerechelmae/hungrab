@@ -1,4 +1,4 @@
-import { AlertCircle, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FloatingFoodBackdrop } from '../../components/auth/FloatingFoodBackdrop';
@@ -117,15 +117,6 @@ export function LoginPage() {
     <FloatingFoodBackdrop
       imageUrl="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1600&q=80"
       mobileTagline="Crave. Pin. Feast."
-      footerSlot={
-        <Link
-          to="/admin/login"
-          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#6B7280] md:text-white/75 hover:text-[#1C1917] md:hover:text-white transition"
-        >
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Administrator Portal Login
-        </Link>
-      }
     >
       <div className="w-full space-y-5">
         <div className="hidden md:block">
@@ -285,7 +276,7 @@ export function LoginPage() {
 
           <button
             type="submit"
-            className="hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/20 transition cursor-pointer"
+            className="hg-led-btn hg-shine w-full min-h-[48px] rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] py-3 text-sm font-bold text-white transition cursor-pointer"
           >
             {resetMode ? 'Send Reset Link' : 'Login'}
           </button>

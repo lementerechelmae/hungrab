@@ -682,6 +682,7 @@ export function SellerDashboardPage() {
                 backgroundPosition: 'center',
               }}
             >
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 hg-led-strip-seller" />
               <div className="pointer-events-none absolute -top-10 -left-10 h-36 w-36 rounded-full bg-amber-400/20 blur-3xl animate-hg-aurora" />
               <div className="pointer-events-none absolute -bottom-10 right-10 h-44 w-44 rounded-full bg-[#FF6B00]/30 blur-3xl animate-hg-float" />
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">

@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { MapPinPicker } from '../../components/common/MapPinPicker';
+import { OrderCelebrationOverlay } from '../../components/common/OrderCelebrationOverlay';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
 import { OrderReceiptModal } from '../../components/common/OrderReceiptModal';
 import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
@@ -71,6 +72,10 @@ export function CustomerDashboardPage() {
 
   const [loading, setLoading] = useState(true);
   const [deleteSuspendedOpen, setDeleteSuspendedOpen] = useState(false);
+  const [completedCelebration, setCompletedCelebration] = useState<{
+    orderNumber?: string;
+    storeName?: string;
+  } | null>(null);
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -174,7 +179,19 @@ export function CustomerDashboardPage() {
           table: 'orders',
           filter: `customer_id=eq.${user.id}`,
         },
-        () => {
+        (payload) => {
+          if (
+            payload.eventType === 'UPDATE' &&
+            (payload.new as { order_status?: string } | null)?.order_status === 'completed' &&
+            (payload.old as { order_status?: string } | null)?.order_status !== 'completed'
+          ) {
+            const newOrder = payload.new as { order_number?: string; business_id?: string };
+            const matched = orders.find((o) => o.business_id === newOrder.business_id);
+            setCompletedCelebration({
+              orderNumber: newOrder.order_number,
+              storeName: matched?.business?.name,
+            });
+          }
           void loadCustomerData(true);
         }
       )
@@ -484,11 +501,19 @@ export function CustomerDashboardPage() {
       }
     >
       {justOrderedNumber && (
-        <div className="mb-5 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3 text-emerald-900">
-          <Check className="h-5 w-5 text-emerald-600 shrink-0" />
-          <p className="text-xs sm:text-sm font-bold">
-            Order {justOrderedNumber} placed successfully! Track real-time updates below.
-          </p>
+        <div
+          className="relative mb-5 rounded-2xl bg-[#1C1917] text-white border border-emerald-400/40 overflow-hidden animate-hg-pop"
+          style={{ boxShadow: '0 0 26px rgba(16, 185, 129, 0.28)' }}
+        >
+          <div className="h-1 w-full hg-led-strip" />
+          <div className="p-4 flex items-center gap-3">
+            <span className="h-8 w-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+              <Check className="h-4 w-4 text-emerald-300" />
+            </span>
+            <p className="text-xs sm:text-sm font-bold">
+              Order <span className="text-[#FF8C3A] font-mono">{justOrderedNumber}</span> placed successfully! Track live updates below.
+            </p>
+          </div>
         </div>
       )}
 
@@ -1431,7 +1456,7 @@ export function CustomerDashboardPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-[#FF6B00] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                className="hg-led-btn hg-shine rounded-xl bg-[#FF6B00] px-4 py-2 text-xs font-bold text-white cursor-pointer"
               >
                 Submit Review
               </button>
@@ -1439,6 +1464,17 @@ export function CustomerDashboardPage() {
           </form>
         </div>
       )}
+
+      <OrderCelebrationOverlay
+        open={Boolean(completedCelebration)}
+        mode="completed"
+        orderNumber={completedCelebration?.orderNumber}
+        storeName={completedCelebration?.storeName}
+        orderTypeLabel="Completed"
+        primaryActionLabel="Awesome, Got It!"
+        onPrimaryAction={() => setCompletedCelebration(null)}
+        onClose={() => setCompletedCelebration(null)}
+      />
     </DashboardLayout>
   );
 }

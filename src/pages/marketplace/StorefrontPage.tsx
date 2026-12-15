@@ -426,15 +426,21 @@ export function StorefrontPage() {
                           <button
                             type="button"
                             disabled={!canAdd}
-                            onClick={() => {
+                            onClick={(e) => {
                               if (hasVariations) {
                                 setSelectedProduct(p);
                               } else {
-                                addToCart(p, business, 1, []);
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                addToCart(p, business, 1, [], {
+                                  x: rect.left + rect.width / 2,
+                                  y: rect.top + rect.height / 2,
+                                  imageUrl: getProductPhoto(p),
+                                  productName: p.name,
+                                });
                                 showCartToast(p.name);
                               }
                             }}
-                            className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3 py-1.5 text-xs font-bold text-white disabled:bg-[#E7E5E4] disabled:text-[#6B7280] cursor-pointer"
+                            className="hg-led-btn hg-shine min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-[#FF6B00] hover:bg-[#E55D00] px-3 py-1.5 text-xs font-bold text-white disabled:bg-[#E7E5E4] disabled:text-[#6B7280] disabled:shadow-none cursor-pointer"
                           >
                             Add <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -528,11 +534,15 @@ export function StorefrontPage() {
       />
 
       {addedToast && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 animate-hg-pop rounded-2xl bg-[#1C1917] text-white px-4 py-3 shadow-2xl border border-white/15 flex items-center justify-between sm:justify-start gap-3 text-xs font-bold pb-safe">
-          <ShoppingBag className="h-4 w-4 text-[#FF6B00]" />
-          <span>{addedToast}</span>
-          <Link to="/checkout" className="rounded-lg bg-[#FF6B00] px-2.5 py-1 text-white hover:bg-[#E55D00]">
-            Checkout
+        <div
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 animate-hg-pop rounded-2xl bg-[#1C1917] text-white px-4 py-3 border border-[#FF6B00]/50 flex items-center justify-between sm:justify-start gap-3 text-xs font-bold pb-safe"
+          style={{ boxShadow: '0 0 28px rgba(255, 107, 0, 0.38), 0 18px 36px rgba(0,0,0,0.45)' }}
+        >
+          <span className="h-2 w-2 rounded-full bg-[#FF6B00] hg-led-dot shrink-0" />
+          <ShoppingBag className="h-4 w-4 text-[#FF6B00] shrink-0" />
+          <span className="truncate">{addedToast}</span>
+          <Link to="/checkout" className="hg-led-btn rounded-lg bg-[#FF6B00] px-3 py-1.5 text-white hover:bg-[#E55D00] shrink-0">
+            View Cart &rarr;
           </Link>
         </div>
       )}
