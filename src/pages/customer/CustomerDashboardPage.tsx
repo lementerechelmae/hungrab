@@ -166,6 +166,43 @@ export function CustomerDashboardPage() {
     void loadCustomerData();
   }, [loadCustomerData]);
 
+  // Deep-link from clicked notifications (?tab=orders&chatOrderId=... or ?tab=reservations, etc.)
+  useEffect(() => {
+    if (!routerLoc.search) return;
+    const params = new URLSearchParams(routerLoc.search);
+    const tabParam = params.get('tab');
+    const chatOrderId = params.get('chatOrderId');
+    const orderIdParam = params.get('orderId');
+
+    const allowedTabs = new Set([
+      'overview',
+      'orders',
+      'reservations',
+      'addresses',
+      'favorites',
+      'reviews',
+      'settings',
+    ]);
+    if (tabParam && allowedTabs.has(tabParam)) {
+      setSavedTab(tabParam);
+    }
+
+    if (chatOrderId) {
+      if (loading) return;
+      const matched = orders.find((o) => o.id === chatOrderId);
+      if (matched) {
+        setSavedTab('orders');
+        setChatOrder(matched);
+      }
+      navigate('/customer', { replace: true });
+      return;
+    }
+
+    if (orderIdParam || tabParam) {
+      navigate('/customer', { replace: true });
+    }
+  }, [loading, navigate, orders, routerLoc.search, setSavedTab]);
+
   // Real-time order updates for customer tracking
   useEffect(() => {
     if (!user) return;

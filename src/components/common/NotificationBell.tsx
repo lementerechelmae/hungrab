@@ -1,11 +1,74 @@
-import { Bell, CheckCheck } from 'lucide-react';
+import { ArrowRight, Bell, CheckCheck } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { Notification } from '../../types/database';
 
+function resolveNotificationDestination(
+  notif: Notification,
+  role?: string | null
+): string {
+  const titleLower = (notif.title || '').toLowerCase();
+  const isMessage = titleLower.includes('message') && Boolean(notif.related_id);
+
+  if (role === 'admin') {
+    if (notif.type === 'seller_status' || titleLower.includes('re-registration')) {
+      return titleLower.includes('re-registration')
+        ? '/admin?tab=sellers&sellerTab=appeals'
+        : '/admin?tab=sellers';
+    }
+    if (notif.type === 'order') return '/admin?tab=orders';
+    if (titleLower.includes('product')) return '/admin?tab=products';
+    return '/admin?tab=dashboard';
+  }
+
+  if (role === 'seller') {
+    if (isMessage && notif.related_id) {
+      return `/seller?tab=orders&chatOrderId=${encodeURIComponent(notif.related_id)}`;
+    }
+    if (notif.type === 'reservation') return '/seller?tab=reservations';
+    if (notif.type === 'order') {
+      return notif.related_id
+        ? `/seller?tab=orders&orderId=${encodeURIComponent(notif.related_id)}`
+        : '/seller?tab=orders';
+    }
+    if (
+      notif.type === 'inventory' ||
+      titleLower.includes('product') ||
+      titleLower.includes('stock')
+    ) {
+      return '/seller?tab=products';
+    }
+    if (
+      notif.type === 'seller_status' ||
+      titleLower.includes('business') ||
+      titleLower.includes('store')
+    ) {
+      return '/seller?tab=business';
+    }
+    return '/seller?tab=overview';
+  }
+
+  // Customer (default)
+  if (isMessage && notif.related_id) {
+    return `/customer?tab=orders&chatOrderId=${encodeURIComponent(notif.related_id)}`;
+  }
+  if (notif.type === 'reservation') return '/customer?tab=reservations';
+  if (notif.type === 'order') {
+    return notif.related_id
+      ? `/customer?tab=orders&orderId=${encodeURIComponent(notif.related_id)}`
+      : '/customer?tab=orders';
+  }
+  if (titleLower.includes('account') || notif.type === 'system') {
+    return '/customer?tab=settings';
+  }
+  return '/customer?tab=overview';
+}
+
 export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -67,6 +130,15 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
     );
   };
 
+  const handleNotificationClick = (notif: Notification) => {
+    if (!notif.is_read) {
+      void markAsRead(notif.id);
+    }
+    const targetPath = resolveNotificationDestination(notif, profile?.role);
+    setOpen(false);
+    navigate(targetPath);
+  };
+
   const markAllRead = async () => {
     if (!user) return;
     await supabase
@@ -93,7 +165,7 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF6B00] px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF6B00] px-1 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(255,107,0,0.85)]">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -130,18 +202,21 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
                 <button
                   key={notif.id}
                   type="button"
-                  onClick={() => void markAsRead(notif.id)}
-                  className={`w-full text-left px-4 py-3 hover:bg-[#FCFBF9] transition cursor-pointer ${
+                  onClick={() => handleNotificationClick(notif)}
+                  className={`group w-full text-left px-4 py-3 hover:bg-[#FFF4ED]/60 transition cursor-pointer ${
                     !notif.is_read ? 'bg-[#FFF4ED]/70' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-bold text-[#1C1917]">
+                    <span className="text-xs font-bold text-[#1C1917] group-hover:text-[#FF6B00] transition">
                       {notif.title}
                     </span>
-                    {!notif.is_read && (
-                      <span className="h-2 w-2 rounded-full bg-[#FF6B00] shrink-0 mt-1" />
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+                      {!notif.is_read && (
+                        <span className="h-2 w-2 rounded-full bg-[#FF6B00] hg-led-dot text-[#FF6B00]" />
+                      )}
+                      <ArrowRight className="h-3.5 w-3.5 text-[#6B7280] opacity-0 group-hover:opacity-100 group-hover:text-[#FF6B00] transition" />
+                    </div>
                   </div>
                   <p className="mt-0.5 text-xs text-[#6B7280] leading-snug">
                     {notif.message}

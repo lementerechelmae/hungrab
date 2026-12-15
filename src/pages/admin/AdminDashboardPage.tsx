@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import {
   OrderStatusBadge,
@@ -48,6 +49,8 @@ import type {
 export function AdminDashboardPage() {
   const { user } = useAuth();
   const { openImageViewer, openUserProfile } = useMediaViewer();
+  const routerLoc = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useSessionDraft('admin_active_tab', 'dashboard');
   const [loading, setLoading] = useState(true);
 
@@ -66,6 +69,52 @@ export function AdminDashboardPage() {
   const [sellerTab, setSellerTab] = useSessionDraft<
     'pending' | 'no_store' | 'appeals' | 'approved' | 'rejected' | 'suspended'
   >('admin_seller_tab', 'pending');
+
+  // Deep-link from clicked admin notifications (?tab=sellers&sellerTab=appeals etc.)
+  useEffect(() => {
+    if (!routerLoc.search) return;
+    const params = new URLSearchParams(routerLoc.search);
+    const tabParam = params.get('tab');
+    const sellerTabParam = params.get('sellerTab');
+
+    const allowedTabs = new Set([
+      'dashboard',
+      'sellers',
+      'customers',
+      'transactions',
+      'products',
+      'categories',
+      'orders',
+      'announcements',
+      'audit',
+    ]);
+    const allowedSellerTabs = new Set([
+      'pending',
+      'no_store',
+      'appeals',
+      'approved',
+      'rejected',
+      'suspended',
+    ]);
+
+    if (tabParam && allowedTabs.has(tabParam)) {
+      setActiveTab(tabParam);
+    }
+    if (sellerTabParam && allowedSellerTabs.has(sellerTabParam)) {
+      setSellerTab(
+        sellerTabParam as
+          | 'pending'
+          | 'no_store'
+          | 'appeals'
+          | 'approved'
+          | 'rejected'
+          | 'suspended'
+      );
+    }
+    if (tabParam || sellerTabParam) {
+      navigate('/admin', { replace: true });
+    }
+  }, [navigate, routerLoc.search, setActiveTab, setSellerTab]);
   const [bizModerationTarget, setBizModerationTarget] = useState<{
     biz: Business;
     action: 'rejected' | 'suspended';

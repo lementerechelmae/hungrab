@@ -22,7 +22,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { OrderMessagesDrawer } from '../../components/common/OrderMessagesDrawer';
 import { ProfileSettingsPanel } from '../../components/common/ProfileSettingsPanel';
@@ -70,6 +70,7 @@ import type {
 export function SellerDashboardPage() {
   const { user, profile, signOut, refreshProfile } = useAuth();
   const { openImageViewer, openSingleImage, openUserProfile } = useMediaViewer();
+  const routerLoc = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useSessionDraft('seller_active_tab', 'overview');
   const [onboardingTab, setOnboardingTab] = useSessionDraft<'business' | 'profile'>(
@@ -189,6 +190,47 @@ export function SellerDashboardPage() {
   useEffect(() => {
     void loadSellerData();
   }, [loadSellerData]);
+
+  // Deep-link from clicked notifications (?tab=orders&chatOrderId=... etc.)
+  useEffect(() => {
+    if (!routerLoc.search) return;
+    const params = new URLSearchParams(routerLoc.search);
+    const tabParam = params.get('tab');
+    const chatOrderId = params.get('chatOrderId');
+    const orderIdParam = params.get('orderId');
+
+    const allowedTabs = new Set([
+      'overview',
+      'products',
+      'orders',
+      'reservations',
+      'reports',
+      'promotions',
+      'business',
+    ]);
+    if (tabParam && allowedTabs.has(tabParam)) {
+      setActiveTab(tabParam);
+    }
+
+    if (chatOrderId || orderIdParam) {
+      setOrderStatusFilter('ALL');
+    }
+
+    if (chatOrderId) {
+      if (loading) return;
+      const matched = orders.find((o) => o.id === chatOrderId);
+      if (matched) {
+        setActiveTab('orders');
+        setChatOrder(matched);
+      }
+      navigate('/seller', { replace: true });
+      return;
+    }
+
+    if (orderIdParam || tabParam) {
+      navigate('/seller', { replace: true });
+    }
+  }, [loading, navigate, orders, routerLoc.search, setActiveTab]);
 
   // Real-time incoming orders subscription
   useEffect(() => {
