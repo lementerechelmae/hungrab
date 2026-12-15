@@ -1,8 +1,8 @@
 import {
   Calendar,
-  ExternalLink,
   Mail,
   MapPin,
+  Navigation,
   Phone,
   ShieldCheck,
   Star,
@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import type { Business, Profile } from '../../types/database';
+import type { DeliveryRouteInfo } from './DeliveryRouteModal';
 import { StoreStatusBadge } from './StatusBadge';
 import { UserAvatar } from './UserAvatar';
 import type { ViewerImageItem } from './ImageViewerModal';
@@ -22,6 +23,9 @@ import type { ViewerImageItem } from './ImageViewerModal';
 export interface UserProfileContextInfo {
   businessId?: string;
   storeSlug?: string;
+  storeName?: string | null;
+  storeLat?: number | null;
+  storeLng?: number | null;
   fallbackName?: string;
   fallbackAvatar?: string | null;
   fallbackRole?: string;
@@ -39,6 +43,7 @@ interface UserProfileModalProps {
   context?: UserProfileContextInfo;
   onClose: () => void;
   onViewImages: (images: ViewerImageItem[], index?: number) => void;
+  onOpenDeliveryRoute?: (route: DeliveryRouteInfo) => void;
 }
 
 export function UserProfileModal({
@@ -47,6 +52,7 @@ export function UserProfileModal({
   context,
   onClose,
   onViewImages,
+  onOpenDeliveryRoute,
 }: UserProfileModalProps) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -236,16 +242,27 @@ export function UserProfileModal({
                   {context.deliveryInstructions}
                 </p>
               )}
-              {context.deliveryLat != null && context.deliveryLng != null && (
-                <a
-                  href={`https://www.openstreetmap.org/?mlat=${context.deliveryLat}&mlon=${context.deliveryLng}#map=16/${context.deliveryLat}/${context.deliveryLng}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-bold text-[#FF6B00] hover:underline"
+              {context.deliveryLat != null && context.deliveryLng != null && onOpenDeliveryRoute && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenDeliveryRoute({
+                      orderNumber: context.orderNumber,
+                      storeName: context.storeName,
+                      storeLat: context.storeLat,
+                      storeLng: context.storeLng,
+                      customerName: profile?.full_name || context.fallbackName,
+                      deliveryAddress: context.deliveryAddress,
+                      deliveryInstructions: context.deliveryInstructions,
+                      deliveryLat: context.deliveryLat!,
+                      deliveryLng: context.deliveryLng!,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 font-bold text-[#FF6B00] hover:underline cursor-pointer"
                 >
-                  Open Delivery Pin on Map
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+                  <Navigation className="h-3.5 w-3.5" />
+                  Open Delivery Pin on Map &rarr;
+                </button>
               )}
             </div>
           )}

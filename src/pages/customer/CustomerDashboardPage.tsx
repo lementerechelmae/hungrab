@@ -60,7 +60,7 @@ import type {
 export function CustomerDashboardPage() {
   const { user, profile, signOut } = useAuth();
   const { location, setPinnedLocation } = useLocationPreference();
-  const { openSingleImage, openUserProfile } = useMediaViewer();
+  const { openSingleImage, openUserProfile, openDeliveryRoute } = useMediaViewer();
   const routerLoc = useLocation();
   const navigate = useNavigate();
   const justOrderedNumber = (routerLoc.state as { justOrderedNumber?: string } | null)
@@ -125,7 +125,7 @@ export function CustomerDashboardPage() {
         supabase
           .from('orders')
           .select(
-            '*, business:businesses(id, owner_id, name, slug, logo_url, address_line, city_municipality, contact_phone), order_items(*), transaction:transactions(*), order_status_history(*)'
+            '*, business:businesses(id, owner_id, name, slug, logo_url, address_line, city_municipality, contact_phone, latitude, longitude), order_items(*), transaction:transactions(*), order_status_history(*)'
           )
           .eq('customer_id', user.id)
           .order('created_at', { ascending: false }),
@@ -975,6 +975,32 @@ export function CustomerDashboardPage() {
                       >
                         <MessageSquare className="h-3.5 w-3.5" /> Chat Seller
                       </button>
+                      {order.order_type === 'delivery' &&
+                        order.delivery_lat != null &&
+                        order.delivery_lng != null && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openDeliveryRoute({
+                                orderNumber: order.order_number,
+                                storeName: order.business?.name || 'Store Kitchen',
+                                storeAddress: order.business
+                                  ? `${order.business.address_line}, ${order.business.city_municipality}`
+                                  : null,
+                                storeLat: order.business?.latitude,
+                                storeLng: order.business?.longitude,
+                                customerName: profile?.full_name || 'Your Delivery Pin',
+                                deliveryAddress: order.delivery_address_snapshot,
+                                deliveryInstructions: order.order_instructions,
+                                deliveryLat: order.delivery_lat!,
+                                deliveryLng: order.delivery_lng!,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-bold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer"
+                          >
+                            <MapPin className="h-3.5 w-3.5" /> Delivery Route
+                          </button>
+                        )}
                     </div>
 
                     <div className="flex gap-2">

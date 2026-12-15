@@ -69,7 +69,8 @@ import type {
 
 export function SellerDashboardPage() {
   const { user, profile, signOut, refreshProfile } = useAuth();
-  const { openImageViewer, openSingleImage, openUserProfile } = useMediaViewer();
+  const { openImageViewer, openSingleImage, openUserProfile, openDeliveryRoute } =
+    useMediaViewer();
   const routerLoc = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useSessionDraft('seller_active_tab', 'overview');
@@ -1196,6 +1197,9 @@ export function SellerDashboardPage() {
                                   fallbackName: order.customer?.full_name,
                                   fallbackAvatar: order.customer?.avatar_url,
                                   fallbackRole: 'customer',
+                                  storeName: business.name,
+                                  storeLat: business.latitude,
+                                  storeLng: business.longitude,
                                   orderNumber: order.order_number,
                                   deliveryContact:
                                     order.contact_number || order.customer?.mobile_number,
@@ -1302,15 +1306,27 @@ export function SellerDashboardPage() {
                             <p className="text-[#6B7280] mt-1">
                               {order.delivery_address_snapshot}
                             </p>
-                            {order.delivery_lat && order.delivery_lng && (
-                              <a
-                                href={`https://www.openstreetmap.org/?mlat=${order.delivery_lat}&mlon=${order.delivery_lng}#map=16/${order.delivery_lat}/${order.delivery_lng}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-block mt-1 font-bold text-[#FF6B00] hover:underline"
+                            {order.delivery_lat != null && order.delivery_lng != null && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openDeliveryRoute({
+                                    orderNumber: order.order_number,
+                                    storeName: business.name,
+                                    storeAddress: `${business.address_line}, ${business.city_municipality}`,
+                                    storeLat: business.latitude,
+                                    storeLng: business.longitude,
+                                    customerName: order.customer?.full_name || 'Customer',
+                                    deliveryAddress: order.delivery_address_snapshot,
+                                    deliveryInstructions: order.order_instructions,
+                                    deliveryLat: order.delivery_lat!,
+                                    deliveryLng: order.delivery_lng!,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 mt-1.5 font-bold text-[#FF6B00] hover:underline cursor-pointer"
                               >
                                 Open Delivery Pin on Map &rarr;
-                              </a>
+                              </button>
                             )}
                           </div>
                         )}

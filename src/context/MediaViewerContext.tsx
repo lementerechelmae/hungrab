@@ -1,4 +1,8 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import {
+  DeliveryRouteModal,
+  type DeliveryRouteInfo,
+} from '../components/common/DeliveryRouteModal';
 import { ImageViewerModal, type ViewerImageItem } from '../components/common/ImageViewerModal';
 import {
   UserProfileModal,
@@ -9,6 +13,7 @@ interface MediaViewerContextValue {
   openImageViewer: (images: ViewerImageItem[], initialIndex?: number) => void;
   openSingleImage: (url: string, caption?: string) => void;
   openUserProfile: (userId: string, context?: UserProfileContextInfo) => void;
+  openDeliveryRoute: (route: DeliveryRouteInfo) => void;
 }
 
 const MediaViewerContext = createContext<MediaViewerContextValue | undefined>(undefined);
@@ -21,6 +26,9 @@ export function MediaViewerProvider({ children }: { children: ReactNode }) {
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [profileContext, setProfileContext] = useState<UserProfileContextInfo | undefined>(undefined);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  const [routeInfo, setRouteInfo] = useState<DeliveryRouteInfo | null>(null);
+  const [routeOpen, setRouteOpen] = useState(false);
 
   const openImageViewer = useCallback((images: ViewerImageItem[], initialIndex = 0) => {
     const valid = images.filter((i) => Boolean(i.url));
@@ -45,8 +53,15 @@ export function MediaViewerProvider({ children }: { children: ReactNode }) {
     setProfileOpen(true);
   }, []);
 
+  const openDeliveryRoute = useCallback((route: DeliveryRouteInfo) => {
+    setRouteInfo(route);
+    setRouteOpen(true);
+  }, []);
+
   return (
-    <MediaViewerContext.Provider value={{ openImageViewer, openSingleImage, openUserProfile }}>
+    <MediaViewerContext.Provider
+      value={{ openImageViewer, openSingleImage, openUserProfile, openDeliveryRoute }}
+    >
       {children}
       <UserProfileModal
         open={profileOpen}
@@ -54,6 +69,12 @@ export function MediaViewerProvider({ children }: { children: ReactNode }) {
         context={profileContext}
         onClose={() => setProfileOpen(false)}
         onViewImages={openImageViewer}
+        onOpenDeliveryRoute={openDeliveryRoute}
+      />
+      <DeliveryRouteModal
+        open={routeOpen}
+        routeInfo={routeInfo}
+        onClose={() => setRouteOpen(false)}
       />
       <ImageViewerModal
         open={viewerOpen}
