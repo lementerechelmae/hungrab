@@ -64,24 +64,72 @@ export async function reverseGeocodeStructured(
   }
 }
 
+function formatGeolocationError(err: GeolocationPositionError): string {
+  if (err.code === 1) {
+    return 'Location access is blocked. Tap the Lock/Tune icon beside your browser address bar -> Permissions -> Allow Location (and check your phone GPS), or search/tap directly on the map below.';
+  }
+  if (err.code === 2) {
+    return 'Unable to detect your GPS signal. Turn on your device Location or pin your street directly on the map below.';
+  }
+  if (err.code === 3) {
+    return 'GPS lookup timed out. Ensure phone Location is on or search/tap directly on the map below.';
+  }
+  return err.message || 'Unable to retrieve your GPS location.';
+}
+
+/**
+ * Acquires current device coordinates, falling back to network/low-accuracy
+ * positioning if high-accuracy GPS is unavailable indoors or times out.
+ */
+export async function getCurrentCoordsSafe(): Promise<LatLng> {
+  if (typeof window !== 'undefined' && !window.isSecureContext) {
+    throw new Error('Location requires HTTPS. Please open HunGrab via HTTPS or pin the map below.');
+  }
+  if (!('geolocation' in navigator)) {
+    throw new Error('Geolocation is not supported by your browser.');
+  }
+
+  const requestPosition = (options: PositionOptions) =>
+    new Promise<LatLng>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          resolve({
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+          }),
+        (err) => reject(err),
+        options
+      );
+    });
+
+  try {
+    return await requestPosition({
+      enableHighAccuracy: true,
+      timeout: 9000,
+      maximumAge: 30000,
+    });
+  } catch (err) {
+    const geoErr = err as GeolocationPositionError;
+    if (geoErr && (geoErr.code === 2 || geoErr.code === 3)) {
+      try {
+        return await requestPosition({
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 60000,
+        });
+      } catch (fallbackErr) {
+        throw new Error(formatGeolocationError(fallbackErr as GeolocationPositionError));
+      }
+    }
+    throw new Error(formatGeolocationError(geoErr));
+  }
+}
+
 export async function getCurrentGpsWithAddress(): Promise<{
   coords: LatLng;
   address: StructuredAddress | null;
 }> {
-  if (!('geolocation' in navigator)) {
-    throw new Error('Geolocation is not supported by your browser.');
-  }
-  const coords = await new Promise<LatLng>((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        resolve({
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6)),
-        }),
-      (err) => reject(new Error(err.message || 'Location permission denied.')),
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  });
+  const coords = await getCurrentCoordsSafe();
   const address = await reverseGeocodeStructured(coords);
   return { coords, address };
 }

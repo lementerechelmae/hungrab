@@ -108,6 +108,7 @@ export function CustomerDashboardPage() {
   const [addrCoords, setAddrCoords] = useState<LatLng>(location.coords ?? DEFAULT_MAP_CENTER);
   const addrBusyRef = useRef(false);
   const [, setAutoLocatingAddr] = useState(false);
+  const [addrGeoNotice, setAddrGeoNotice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadCustomerData = useCallback(async (silent = false) => {
@@ -267,13 +268,14 @@ export function CustomerDashboardPage() {
 
   const handleAutoLocateAddress = async () => {
     setAutoLocatingAddr(true);
+    setAddrGeoNotice(null);
     try {
       const res = await getCurrentGpsWithAddress();
       setAddrCoords(res.coords);
       applyStructuredAddress(res.address, true);
       setFeedback('Location detected! Map pinned and address fields auto-filled.');
     } catch (err) {
-      setFeedback(
+      setAddrGeoNotice(
         err instanceof Error ? err.message : 'Unable to detect your GPS location.'
       );
     } finally {
@@ -1091,12 +1093,24 @@ export function CustomerDashboardPage() {
               <button
                 type="button"
                 onClick={() => void handleAutoLocateAddress()}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3 py-1.5 text-xs font-extrabold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFF4ED] border border-[#FF6B00]/25 px-3.5 py-2 text-xs font-extrabold text-[#FF6B00] hover:bg-[#FF6B00]/15 cursor-pointer"
               >
-                <LocateFixed className="h-3.5 w-3.5" />
+                <LocateFixed className="h-3.5 w-3.5 shrink-0" />
                 Turn On Location (Auto-Pin &amp; Fill)
               </button>
             </div>
+            {addrGeoNotice && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 flex items-start justify-between gap-2 leading-relaxed">
+                <span>{addrGeoNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setAddrGeoNotice(null)}
+                  className="font-bold underline shrink-0 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
@@ -1104,21 +1118,21 @@ export function CustomerDashboardPage() {
                 value={addrLabel}
                 onChange={(e) => setAddrLabel(e.target.value)}
                 placeholder="Label (Home, Office)"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
               <input
                 type="text"
                 value={addrHouse}
                 onChange={(e) => setAddrHouse(e.target.value)}
                 placeholder="House # / Building"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
               <input
                 type="text"
                 value={addrStreet}
                 onChange={(e) => setAddrStreet(e.target.value)}
                 placeholder="Street"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
               <input
                 type="text"
@@ -1126,7 +1140,7 @@ export function CustomerDashboardPage() {
                 value={addrBarangay}
                 onChange={(e) => setAddrBarangay(e.target.value)}
                 placeholder="Barangay *"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
               <input
                 type="text"
@@ -1134,7 +1148,7 @@ export function CustomerDashboardPage() {
                 value={addrCity}
                 onChange={(e) => setAddrCity(e.target.value)}
                 placeholder="City / Municipality *"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
               <input
                 type="text"
@@ -1142,7 +1156,7 @@ export function CustomerDashboardPage() {
                 value={addrProvince}
                 onChange={(e) => setAddrProvince(e.target.value)}
                 placeholder="Province *"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1151,14 +1165,14 @@ export function CustomerDashboardPage() {
                 value={addrPostal}
                 onChange={(e) => setAddrPostal(e.target.value)}
                 placeholder="Postal Code"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
               <input
                 type="text"
                 value={addrNotes}
                 onChange={(e) => setAddrNotes(e.target.value)}
                 placeholder="Delivery Instructions (Landmark)"
-                className="rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+                className="rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
               />
             </div>
             <input
@@ -1167,7 +1181,7 @@ export function CustomerDashboardPage() {
               value={addrComplete}
               onChange={(e) => setAddrComplete(e.target.value)}
               placeholder="Complete Address Summary *"
-              className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#E7E5E4] px-3 py-2 min-h-[44px] text-base sm:text-sm"
             />
             <MapPinPicker
               value={addrCoords}
@@ -1175,8 +1189,9 @@ export function CustomerDashboardPage() {
               heightClass="h-52"
               onChange={(c, resolved, parts) => {
                 setAddrCoords(c);
-                applyStructuredAddress(parts, false);
-                if (resolved && !addrComplete) setAddrComplete(resolved);
+                setAddrGeoNotice(null);
+                applyStructuredAddress(parts, true);
+                if (resolved) setAddrComplete(resolved);
               }}
             />
             <div className="flex gap-2">
@@ -1204,7 +1219,7 @@ export function CustomerDashboardPage() {
             </h2>
             {addresses.length === 0 ? (
               <div className="rounded-2xl bg-white border border-[#E7E5E4] p-6 text-xs text-[#6B7280]">
-                No saved addresses yet. Turn on location or pin one on the left!
+                No saved addresses yet. Turn on location or add and pin your address above!
               </div>
             ) : (
               addresses.map((a) => (

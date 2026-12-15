@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_MAP_CENTER, type LatLng } from '../lib/geo';
+import { DEFAULT_MAP_CENTER, getCurrentCoordsSafe, type LatLng } from '../lib/geo';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 
@@ -115,32 +115,18 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   );
 
   const detectCurrentGps = useCallback(async () => {
-    if (!('geolocation' in navigator)) {
-      setGpsError('Geolocation is not supported by your browser.');
-      return;
-    }
     setDetectingGps(true);
     setGpsError(null);
-
-    await new Promise<void>((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const coords = {
-            lat: Number(pos.coords.latitude.toFixed(6)),
-            lng: Number(pos.coords.longitude.toFixed(6)),
-          };
-          await setPinnedLocation(coords, 'Current GPS Location', true);
-          setDetectingGps(false);
-          resolve();
-        },
-        (err) => {
-          setGpsError(err.message || 'Unable to retrieve your GPS coordinates.');
-          setDetectingGps(false);
-          resolve();
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
+    try {
+      const coords = await getCurrentCoordsSafe();
+      await setPinnedLocation(coords, 'Current GPS Location', true);
+    } catch (err) {
+      setGpsError(
+        err instanceof Error ? err.message : 'Unable to retrieve your GPS coordinates.'
       );
-    });
+    } finally {
+      setDetectingGps(false);
+    }
   }, [setPinnedLocation]);
 
   return (
