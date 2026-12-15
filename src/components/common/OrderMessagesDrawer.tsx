@@ -1,5 +1,6 @@
 import { MessageSquare, Send, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useMediaViewer } from '../../context/MediaViewerContext';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
@@ -46,6 +47,10 @@ export function OrderMessagesDrawer({
   const [resolvedPartner, setResolvedPartner] = useState<ParticipantSummary | null>(null);
   const [resolvedSubtitle, setResolvedSubtitle] = useState<string | undefined>(partnerSubtitle);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [viewportBox, setViewportBox] = useState<{
+    height: number | null;
+    top: number;
+  }>({ height: null, top: 0 });
 
   const draftKey = useMemo(() => `chat_draft_${orderId ?? 'none'}`, [orderId]);
   const [draft, setDraft, clearDraft] = useSessionDraft(draftKey, '');
@@ -157,6 +162,28 @@ export function OrderMessagesDrawer({
     scrollBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
+  // Keep drawer + input bar cleanly visible above mobile soft keyboards (Android & iOS)
+  useEffect(() => {
+    if (!orderId || typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const syncViewport = () => {
+      setViewportBox({
+        height: Math.round(vv.height),
+        top: Math.round(vv.offsetTop),
+      });
+      window.setTimeout(() => {
+        scrollBottomRef.current?.scrollIntoView({ behavior: 'auto' });
+      }, 60);
+    };
+    syncViewport();
+    vv.addEventListener('resize', syncViewport);
+    vv.addEventListener('scroll', syncViewport);
+    return () => {
+      vv.removeEventListener('resize', syncViewport);
+      vv.removeEventListener('scroll', syncViewport);
+    };
+  }, [orderId]);
+
   useEffect(() => {
     if (!orderId) return;
     const ch = supabase
@@ -254,17 +281,28 @@ export function OrderMessagesDrawer({
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+      className="fixed inset-x-0 top-0 bottom-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+      style={
+        viewportBox.height
+          ? {
+              height: `${viewportBox.height}px`,
+              top: `${viewportBox.top}px`,
+              bottom: 'auto',
+            }
+          : undefined
+      }
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl"
+        className="w-full max-w-md bg-white h-full max-h-full flex flex-col shadow-2xl overflow-hidden"
       >
         {/* Top Header showing Partner Full Name & Profile Picture */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-[#1C1917] text-white pt-safe">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-white/10 bg-[#1C1917] text-white pt-safe">
           {headerPartnerId ? (
             <button
               type="button"
@@ -314,7 +352,7 @@ export function OrderMessagesDrawer({
         </div>
 
         {/* Messages Feed with Profile Picture + First Name beside sent/received messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#FCFBF9]">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5 bg-[#FCFBF9]">
           {messages.length === 0 ? (
             <p className="text-center text-xs text-[#6B7280] mt-8">
               No messages yet. Send a real-time message regarding delivery notes or order prep!
@@ -408,18 +446,23 @@ export function OrderMessagesDrawer({
 
         <form
           onSubmit={sendMsg}
-          className="p-3 border-t border-[#E7E5E4] bg-white flex gap-2 pb-safe"
+          className="shrink-0 p-3 border-t border-[#E7E5E4] bg-white flex gap-2 pb-safe"
         >
           <input
             ref={inputRef}
             type="text"
             value={draft}
+            onFocus={() => {
+              window.setTimeout(() => {
+                scrollBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+              }, 160);
+            }}
             onChange={(e) => {
               setDraft(e.target.value);
               if (sendError) setSendError(null);
             }}
             placeholder="Type a real-time message..."
-            className="flex-1 rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm text-[#1C1917] focus:border-[#FF6B00] focus:outline-none"
+            className="flex-1 rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-base sm:text-sm text-[#1C1917] focus:border-[#FF6B00] focus:outline-none"
           />
           <button
             type="submit"
@@ -431,6 +474,7 @@ export function OrderMessagesDrawer({
           </button>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
