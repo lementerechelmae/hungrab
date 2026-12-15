@@ -394,7 +394,21 @@ BEGIN
 END;
 $$;
 
--- 6B. Notify the other participant (Customer or Seller) when a chat message is sent
+-- 6B. Ensure order message RLS + Notify the other participant (Customer or Seller) when a message is sent
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Participants read order messages" ON public.messages;
+CREATE POLICY "Participants read order messages"
+ON public.messages FOR SELECT
+USING (public.can_access_order(order_id));
+
+DROP POLICY IF EXISTS "Participants send order messages" ON public.messages;
+CREATE POLICY "Participants send order messages"
+ON public.messages FOR INSERT
+WITH CHECK (sender_id = auth.uid() AND public.can_access_order(order_id));
+
+GRANT SELECT, INSERT ON public.messages TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.notify_on_order_message()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -424,18 +438,22 @@ BEGIN
 
   SELECT full_name INTO v_sender_name FROM public.profiles WHERE id = NEW.sender_id;
 
-  INSERT INTO public.notifications (user_id, title, message, type, related_id)
-  VALUES (
-    v_recipient_id,
-    format('New message on Order %s', COALESCE(v_order.order_number, '')),
-    format('%s sent a message%s: "%s"',
-      COALESCE(v_sender_name, 'Someone'),
-      CASE WHEN v_order.business_name IS NOT NULL THEN ' (' || v_order.business_name || ')' ELSE '' END,
-      LEFT(NEW.message_text, 140)
-    ),
-    'system',
-    NEW.order_id
-  );
+  BEGIN
+    INSERT INTO public.notifications (user_id, title, message, type, related_id)
+    VALUES (
+      v_recipient_id,
+      format('New message on Order %s', COALESCE(v_order.order_number, '')),
+      format('%s sent a message%s: "%s"',
+        COALESCE(v_sender_name, 'Someone'),
+        CASE WHEN v_order.business_name IS NOT NULL THEN ' (' || v_order.business_name || ')' ELSE '' END,
+        LEFT(NEW.content, 140)
+      ),
+      'system',
+      NEW.order_id
+    );
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
 
   RETURN NEW;
 END;

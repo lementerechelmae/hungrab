@@ -42,13 +42,20 @@ export function OrderMessagesDrawer({
   const { openUserProfile } = useMediaViewer();
   const [messages, setMessages] = useState<OrderMessage[]>([]);
   const [participants, setParticipants] = useState<Record<string, ParticipantSummary>>({});
+  const participantsRef = useRef<Record<string, ParticipantSummary>>({});
   const [resolvedPartner, setResolvedPartner] = useState<ParticipantSummary | null>(null);
   const [resolvedSubtitle, setResolvedSubtitle] = useState<string | undefined>(partnerSubtitle);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   const draftKey = useMemo(() => `chat_draft_${orderId ?? 'none'}`, [orderId]);
   const [draft, setDraft, clearDraft] = useSessionDraft(draftKey, '');
   const sendingRef = useRef(false);
   const scrollBottomRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    participantsRef.current = participants;
+  }, [participants]);
 
   const loadOrderParticipants = useCallback(async () => {
     if (!orderId) return;
@@ -173,7 +180,7 @@ export function OrderMessagesDrawer({
             prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
           );
 
-          if (incoming.sender_id && !participants[incoming.sender_id]) {
+          if (incoming.sender_id && !participantsRef.current[incoming.sender_id]) {
             const { data: prof } = await supabase
               .from('profiles')
               .select('id, full_name, avatar_url, role')
@@ -188,10 +195,15 @@ export function OrderMessagesDrawer({
       )
       .subscribe();
 
+    const syncInterval = window.setInterval(() => {
+      void loadMessages();
+    }, 5000);
+
     return () => {
+      window.clearInterval(syncInterval);
       void supabase.removeChannel(ch);
     };
-  }, [loadMessages, orderId, participants]);
+  }, [loadMessages, orderId]);
 
   if (!orderId) return null;
 
@@ -205,8 +217,9 @@ export function OrderMessagesDrawer({
   const sendMsg = async (e: React.FormEvent) => {
     e.preventDefault();
     const content = draft.trim();
-    if (!user || !content || sendingRef.current) return;
+    if (!user || !orderId || !content || sendingRef.current) return;
     sendingRef.current = true;
+    setSendError(null);
     try {
       const { data: inserted, error } = await supabase
         .from('messages')
@@ -216,16 +229,26 @@ export function OrderMessagesDrawer({
           content,
         })
         .select('*')
-        .single();
+        .maybeSingle();
 
-      if (!error && inserted) {
+      if (error) {
+        const msg = error.message.includes('message_text')
+          ? 'Database chat trigger update needed: please re-run supabase/APPLY_ALL_FIXES.sql once in your Supabase SQL Editor.'
+          : error.message;
+        setSendError(msg);
+        return;
+      }
+
+      if (inserted) {
         const msg = inserted as OrderMessage;
         setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
-        clearDraft();
-      } else if (!error) {
-        clearDraft();
+      } else {
         await loadMessages();
       }
+      clearDraft();
+      inputRef.current?.focus();
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : 'Unable to send message right now.');
     } finally {
       sendingRef.current = false;
     }
@@ -370,21 +393,38 @@ export function OrderMessagesDrawer({
           <div ref={scrollBottomRef} />
         </div>
 
+        {sendError && (
+          <div className="px-4 py-2.5 bg-red-50 border-t border-red-200 text-xs font-semibold text-red-700 flex items-center justify-between gap-2">
+            <span className="leading-snug">{sendError}</span>
+            <button
+              type="button"
+              onClick={() => setSendError(null)}
+              className="text-[11px] font-bold underline shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <form
           onSubmit={sendMsg}
           className="p-3 border-t border-[#E7E5E4] bg-white flex gap-2 pb-safe"
         >
           <input
+            ref={inputRef}
             type="text"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (sendError) setSendError(null);
+            }}
             placeholder="Type a real-time message..."
             className="flex-1 rounded-xl border border-[#E7E5E4] px-3.5 py-2 min-h-[44px] text-sm text-[#1C1917] focus:border-[#FF6B00] focus:outline-none"
           />
           <button
             type="submit"
             disabled={!draft.trim()}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#FF6B00] px-4 py-2 text-white font-bold hover:bg-[#E55D00] disabled:opacity-50 cursor-pointer transition"
+            className="hg-led-btn hg-shine min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#FF6B00] px-4 py-2 text-white font-bold hover:bg-[#E55D00] disabled:opacity-50 disabled:shadow-none cursor-pointer transition"
             aria-label="Send message"
           >
             <Send className="h-4 w-4" />
