@@ -464,6 +464,94 @@ CREATE TRIGGER trg_notify_on_order_message
 AFTER INSERT ON public.messages
 FOR EACH ROW EXECUTE FUNCTION public.notify_on_order_message();
 
+-- 6C. Notify active Admins whenever a new store is submitted or resubmitted for approval
+CREATE OR REPLACE FUNCTION public.notify_admins_on_store_pending()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_owner RECORD;
+  v_admin RECORD;
+  v_should_notify BOOLEAN := FALSE;
+BEGIN
+  IF TG_OP = 'INSERT' AND NEW.approval_status = 'pending' THEN
+    v_should_notify := TRUE;
+  ELSIF TG_OP = 'UPDATE' AND NEW.approval_status = 'pending' AND OLD.approval_status IS DISTINCT FROM 'pending' THEN
+    v_should_notify := TRUE;
+  END IF;
+
+  IF NOT v_should_notify THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT full_name, email INTO v_owner FROM public.profiles WHERE id = NEW.owner_id;
+
+  FOR v_admin IN
+    SELECT id FROM public.profiles WHERE role = 'admin' AND status = 'active'
+  LOOP
+    BEGIN
+      INSERT INTO public.notifications (user_id, title, message, type, related_id)
+      VALUES (
+        v_admin.id,
+        'New Store Pending Approval',
+        format('%s (%s) submitted store "%s" in %s for administrator approval.',
+          COALESCE(v_owner.full_name, 'A seller'),
+          COALESCE(v_owner.email, 'seller'),
+          NEW.name,
+          COALESCE(NEW.city_municipality, 'the marketplace')
+        ),
+        'seller_status',
+        NEW.id
+      );
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
+  END LOOP;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_admins_on_store_pending ON public.businesses;
+CREATE TRIGGER trg_notify_admins_on_store_pending
+AFTER INSERT OR UPDATE ON public.businesses
+FOR EACH ROW EXECUTE FUNCTION public.notify_admins_on_store_pending();
+
+-- 6D. Notify Seller when a Customer posts a new store/product review
+CREATE OR REPLACE FUNCTION public.notify_seller_on_review()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_biz RECORD;
+BEGIN
+  SELECT owner_id, name INTO v_biz FROM public.businesses WHERE id = NEW.business_id;
+  IF NOT FOUND OR v_biz.owner_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.notifications (user_id, title, message, type, related_id)
+    VALUES (
+      v_biz.owner_id,
+      format('New %s-Star Store Review', NEW.business_rating),
+      format('%s reviewed "%s": "%s"',
+        COALESCE(NEW.reviewer_name, 'A customer'),
+        v_biz.name,
+        LEFT(COALESCE(NEW.comment, ''), 140)
+      ),
+      'system',
+      NEW.business_id
+    );
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_seller_on_review ON public.reviews;
+CREATE TRIGGER trg_notify_seller_on_review
+AFTER INSERT ON public.reviews
+FOR EACH ROW EXECUTE FUNCTION public.notify_seller_on_review();
+
 -- 7. Realtime Publication for Live Chat & Notifications
 DO $$
 BEGIN

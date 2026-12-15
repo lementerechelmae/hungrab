@@ -1,6 +1,6 @@
 // Supabase Edge Function: Branded HunGrab Email Notification Sender
 // Supports BOTH:
-//   1. Supabase Database Webhook on public.notifications INSERT (automatically emails every Customer & Seller)
+//   1. Supabase Database Webhook on public.notifications INSERT (automatically emails Customers, Sellers, and Admins)
 //   2. Direct invocations with { to / userId, subject, headline, body, ctaLabel, ctaUrl }
 //
 // Works with EITHER:
@@ -60,7 +60,7 @@ function buildHunGrabHtml(params: {
   body: string;
   ctaLabel?: string;
   ctaUrl?: string;
-  badge?: string;
+  categoryLabel?: string;
 }): string {
   const ctaHtml =
     params.ctaUrl && params.ctaLabel
@@ -74,6 +74,14 @@ function buildHunGrabHtml(params: {
           </tr>
         </table>`
       : '';
+
+  const categoryHtml = params.categoryLabel
+    ? `<div style="margin-bottom:10px;">
+        <span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:0.04em;">
+          ${escapeHtml(params.categoryLabel)}
+        </span>
+      </div>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -103,13 +111,14 @@ function buildHunGrabHtml(params: {
               </table>
               <div style="margin-top:8px;">
                 <span style="display:inline-block;background-color:#FFF4ED;color:#FF6B00;font-size:12px;font-weight:700;padding:4px 12px;border-radius:6px;">
-                  ${escapeHtml(params.badge || 'Crave. Pin. Feast.')}
+                  Crave. Pin. Feast.
                 </span>
               </div>
             </td>
           </tr>
           <tr>
             <td align="left" style="text-align:left;">
+              ${categoryHtml}
               <h1 style="margin:0 0 12px;font-family:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.01em;color:#1C1917;">
                 ${escapeHtml(params.headline)}
               </h1>
@@ -118,7 +127,7 @@ function buildHunGrabHtml(params: {
               </p>
               ${ctaHtml}
               <p style="margin:0 0 28px;font-size:14px;line-height:1.6;color:#374151;">
-                Open HunGrab anytime to view full details and real-time updates on your account.
+                Click the button above to jump directly to this update inside HunGrab.
               </p>
               <div style="border-top:1px solid #E5E7EB;padding-top:16px;">
                 <p style="margin:0 0 4px;font-size:12px;line-height:1.5;color:#6B7280;">
@@ -138,17 +147,118 @@ function buildHunGrabHtml(params: {
 </html>`;
 }
 
-function ctaForNotificationType(type: string, role?: string | null): { ctaLabel: string; ctaUrl: string } {
+function ctaForNotification(
+  notif: { title?: string; type?: string; related_id?: string | null },
+  role?: string | null
+): { ctaLabel: string; ctaUrl: string; categoryLabel: string } {
+  const titleLower = (notif.title || '').toLowerCase();
+  const type = notif.type || 'system';
+  const relatedId = notif.related_id || '';
+  const isMessage = titleLower.includes('message') && Boolean(relatedId);
+
   if (role === 'admin') {
-    return { ctaLabel: 'Open Admin Portal', ctaUrl: `${APP_URL}/admin` };
+    if (titleLower.includes('re-registration')) {
+      return {
+        ctaLabel: 'Review Seller Appeal',
+        ctaUrl: `${APP_URL}/admin?tab=sellers&sellerTab=appeals`,
+        categoryLabel: 'Seller Re-Registration',
+      };
+    }
+    if (type === 'seller_status' || titleLower.includes('store')) {
+      return {
+        ctaLabel: 'Review Store Application',
+        ctaUrl: `${APP_URL}/admin?tab=sellers&sellerTab=pending`,
+        categoryLabel: 'Store Approval Needed',
+      };
+    }
+    if (type === 'order') {
+      return {
+        ctaLabel: 'Inspect Orders',
+        ctaUrl: `${APP_URL}/admin?tab=orders`,
+        categoryLabel: 'Platform Order Alert',
+      };
+    }
+    return {
+      ctaLabel: 'Open Admin Console',
+      ctaUrl: `${APP_URL}/admin`,
+      categoryLabel: 'Admin Notification',
+    };
   }
+
   if (role === 'seller') {
-    return { ctaLabel: 'Open Seller Dashboard', ctaUrl: `${APP_URL}/seller` };
+    if (isMessage) {
+      return {
+        ctaLabel: 'Reply to Customer Message',
+        ctaUrl: `${APP_URL}/seller?tab=orders&chatOrderId=${encodeURIComponent(relatedId)}`,
+        categoryLabel: 'New Customer Message',
+      };
+    }
+    if (type === 'reservation') {
+      return {
+        ctaLabel: 'View Dine-In Reservation',
+        ctaUrl: `${APP_URL}/seller?tab=reservations`,
+        categoryLabel: 'Dine-In Reservation',
+      };
+    }
+    if (type === 'order') {
+      return {
+        ctaLabel: 'Open Store Order',
+        ctaUrl: relatedId
+          ? `${APP_URL}/seller?tab=orders&orderId=${encodeURIComponent(relatedId)}`
+          : `${APP_URL}/seller?tab=orders`,
+        categoryLabel: 'Store Order Update',
+      };
+    }
+    if (type === 'inventory' || titleLower.includes('stock') || titleLower.includes('product')) {
+      return {
+        ctaLabel: 'Manage Products',
+        ctaUrl: `${APP_URL}/seller?tab=products`,
+        categoryLabel: 'Product & Stock Alert',
+      };
+    }
+    if (type === 'seller_status' || titleLower.includes('business') || titleLower.includes('store')) {
+      return {
+        ctaLabel: 'View Store Status',
+        ctaUrl: `${APP_URL}/seller?tab=business`,
+        categoryLabel: 'Store Approval Update',
+      };
+    }
+    return {
+      ctaLabel: 'Open Seller Dashboard',
+      ctaUrl: `${APP_URL}/seller`,
+      categoryLabel: 'Seller Notification',
+    };
   }
-  if (type === 'order' || type === 'reservation') {
-    return { ctaLabel: 'View My Orders', ctaUrl: `${APP_URL}/customer` };
+
+  // Customer (default)
+  if (isMessage) {
+    return {
+      ctaLabel: 'Reply to Seller Message',
+      ctaUrl: `${APP_URL}/customer?tab=orders&chatOrderId=${encodeURIComponent(relatedId)}`,
+      categoryLabel: 'New Seller Message',
+    };
   }
-  return { ctaLabel: 'Open HunGrab', ctaUrl: APP_URL };
+  if (type === 'reservation') {
+    return {
+      ctaLabel: 'View My Reservation',
+      ctaUrl: `${APP_URL}/customer?tab=reservations`,
+      categoryLabel: 'Reservation Update',
+    };
+  }
+  if (type === 'order') {
+    return {
+      ctaLabel: 'Track My Order',
+      ctaUrl: relatedId
+        ? `${APP_URL}/customer?tab=orders&orderId=${encodeURIComponent(relatedId)}`
+        : `${APP_URL}/customer?tab=orders`,
+      categoryLabel: 'Order Status Update',
+    };
+  }
+  return {
+    ctaLabel: 'Open My HunGrab Account',
+    ctaUrl: `${APP_URL}/customer?tab=settings`,
+    categoryLabel: 'Account Notification',
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -166,7 +276,7 @@ Deno.serve(async (req: Request) => {
     let body = raw.body?.trim() || '';
     let ctaLabel = raw.ctaLabel?.trim();
     let ctaUrl = raw.ctaUrl?.trim();
-    const badge = raw.badge?.trim() || 'Crave. Pin. Feast.';
+    let categoryLabel = raw.badge?.trim() || '';
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -192,9 +302,10 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const defaultCta = ctaForNotificationType(raw.record.type, recipientRole);
+      const defaultCta = ctaForNotification(raw.record, recipientRole);
       ctaLabel = ctaLabel || defaultCta.ctaLabel;
       ctaUrl = ctaUrl || defaultCta.ctaUrl;
+      categoryLabel = categoryLabel || defaultCta.categoryLabel;
     } else if (!toEmail && raw.userId && adminClient) {
       const { data: prof } = await adminClient
         .from('profiles')
@@ -206,9 +317,10 @@ Deno.serve(async (req: Request) => {
         toEmail = prof.email;
         recipientRole = prof.role ?? null;
       }
-      const defaultCta = ctaForNotificationType('system', recipientRole);
+      const defaultCta = ctaForNotification({ title: headline, type: 'system' }, recipientRole);
       ctaLabel = ctaLabel || defaultCta.ctaLabel;
       ctaUrl = ctaUrl || defaultCta.ctaUrl;
+      categoryLabel = categoryLabel || defaultCta.categoryLabel;
     }
 
     if (!toEmail || !subject || !headline || !body) {
@@ -218,9 +330,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const html = buildHunGrabHtml({ subject, headline, body, ctaLabel, ctaUrl, badge });
+    const html = buildHunGrabHtml({
+      subject,
+      headline,
+      body,
+      ctaLabel,
+      ctaUrl,
+      categoryLabel,
+    });
 
-    // Option A: Gmail / Custom SMTP (uses the exact same Gmail + App Password setup!)
+    // Option A: Gmail / Custom SMTP (uses your same Gmail + App Password setup!)
     const smtpUser = Deno.env.get('SMTP_USER');
     const smtpPass = Deno.env.get('SMTP_PASS');
     const smtpHost = Deno.env.get('SMTP_HOST') || 'smtp.gmail.com';
