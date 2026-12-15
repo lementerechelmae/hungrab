@@ -1,5 +1,6 @@
 import { ArrowRight, Bell, CheckCheck } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
@@ -71,7 +72,22 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
+  const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  const computePanelStyle = useCallback(() => {
+    const rect = dropdownRef.current?.getBoundingClientRect();
+    const top = rect ? Math.round(rect.bottom + 8) : 72;
+    if (window.innerWidth < 640) {
+      setPanelStyle({ top, left: 12, right: 12 });
+    } else {
+      const rightOffset = rect
+        ? Math.max(12, Math.round(window.innerWidth - rect.right))
+        : 16;
+      setPanelStyle({ top, right: rightOffset, width: 384 });
+    }
+  }, []);
 
   const loadNotifications = useCallback(async () => {
     if (!user || !isSupabaseConfigured) return;
@@ -112,14 +128,24 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
   }, [loadNotifications, user]);
 
   useEffect(() => {
-    const onClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+    if (!open) return;
+    const onClickOutside = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (
+        !dropdownRef.current?.contains(target) &&
+        !panelRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', onClickOutside);
-    return () => document.removeEventListener('mousedown', onClickOutside);
-  }, []);
+    const onResize = () => computePanelStyle();
+    document.addEventListener('pointerdown', onClickOutside);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('pointerdown', onClickOutside);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [computePanelStyle, open]);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
@@ -155,7 +181,10 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
     <div className="relative" ref={dropdownRef}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) computePanelStyle();
+          setOpen((v) => !v);
+        }}
         aria-label="Notifications"
         className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl p-2 transition cursor-pointer ${
           darkHeader
@@ -171,65 +200,72 @@ export function NotificationBell({ darkHeader = true }: { darkHeader?: boolean }
         )}
       </button>
 
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white hg-warm-shadow border border-[#E7E5E4] z-50 overflow-hidden text-[#1C1917]">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#E7E5E4]">
-            <div>
-              <h3 className="text-sm font-bold">Notifications</h3>
-              <p className="text-[11px] text-[#6B7280]">
-                {unreadCount} unread updates
-              </p>
-            </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF6B00] hover:underline cursor-pointer"
-              >
-                <CheckCheck className="h-3.5 w-3.5" />
-                Mark all read
-              </button>
-            )}
-          </div>
-
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#E7E5E4]/60">
-            {notifications.length === 0 ? (
-              <div className="p-6 text-center text-sm text-[#6B7280]">
-                No notifications yet. Order updates and alerts appear here.
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={panelStyle}
+            className="fixed z-[90] rounded-2xl bg-white hg-warm-shadow border border-[#E7E5E4] overflow-hidden text-[#1C1917] animate-hg-pop"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E7E5E4]">
+              <div>
+                <h3 className="text-sm font-bold">Notifications</h3>
+                <p className="text-[11px] text-[#6B7280]">
+                  {unreadCount} unread updates
+                </p>
               </div>
-            ) : (
-              notifications.map((notif) => (
+              {unreadCount > 0 && (
                 <button
-                  key={notif.id}
                   type="button"
-                  onClick={() => handleNotificationClick(notif)}
-                  className={`group w-full text-left px-4 py-3 hover:bg-[#FFF4ED]/60 transition cursor-pointer ${
-                    !notif.is_read ? 'bg-[#FFF4ED]/70' : ''
-                  }`}
+                  onClick={markAllRead}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF6B00] hover:underline cursor-pointer"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-bold text-[#1C1917] group-hover:text-[#FF6B00] transition">
-                      {notif.title}
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
-                      {!notif.is_read && (
-                        <span className="h-2 w-2 rounded-full bg-[#FF6B00] hg-led-dot text-[#FF6B00]" />
-                      )}
-                      <ArrowRight className="h-3.5 w-3.5 text-[#6B7280] opacity-0 group-hover:opacity-100 group-hover:text-[#FF6B00] transition" />
-                    </div>
-                  </div>
-                  <p className="mt-0.5 text-xs text-[#6B7280] leading-snug">
-                    {notif.message}
-                  </p>
-                  <p className="mt-1 text-[10px] text-[#6B7280]">
-                    {new Date(notif.created_at).toLocaleString()}
-                  </p>
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  Mark all read
                 </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+              )}
+            </div>
+
+            <div className="max-h-[65vh] sm:max-h-80 overflow-y-auto divide-y divide-[#E7E5E4]/60">
+              {notifications.length === 0 ? (
+                <div className="p-6 text-center text-sm text-[#6B7280]">
+                  No notifications yet. Order updates and alerts appear here.
+                </div>
+              ) : (
+                notifications.map((notif) => (
+                  <button
+                    key={notif.id}
+                    type="button"
+                    onClick={() => handleNotificationClick(notif)}
+                    className={`group w-full text-left px-4 py-3 hover:bg-[#FFF4ED]/60 transition cursor-pointer ${
+                      !notif.is_read ? 'bg-[#FFF4ED]/70' : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-bold text-[#1C1917] group-hover:text-[#FF6B00] transition">
+                        {notif.title}
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+                        {!notif.is_read && (
+                          <span className="h-2 w-2 rounded-full bg-[#FF6B00] hg-led-dot text-[#FF6B00]" />
+                        )}
+                        <ArrowRight className="h-3.5 w-3.5 text-[#6B7280] opacity-0 group-hover:opacity-100 group-hover:text-[#FF6B00] transition" />
+                      </div>
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#6B7280] leading-snug break-words">
+                      {notif.message}
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#6B7280]">
+                      {new Date(notif.created_at).toLocaleString()}
+                    </p>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
