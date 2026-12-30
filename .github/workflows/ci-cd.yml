@@ -1,0 +1,156 @@
+name: HunGrab API CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      deploy_environment:
+        description: 'Target deployment environment (only deploys on main)'
+        required: false
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Phase 2 - Continuous Integration (Build, Test, Artifact)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint codebase
+        run: npm run lint
+
+      - name: Build application and API
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Run API integration tests
+        run: npm run test:integration
+
+      - name: Build Docker container image
+        run: docker build -t hungrab-api:${{ github.sha }} .
+
+      - name: Verify Docker container health endpoint
+        run: |
+          docker run -d --name hungrab-ci-check -p 3001:3001 hungrab-api:${{ github.sha }}
+          trap "docker rm -f hungrab-ci-check || true" EXIT
+          for i in $(seq 1 10); do
+            if curl -fsS http://127.0.0.1:3001/api/health; then
+              echo ""
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Docker container health check failed"
+          exit 1
+
+      - name: Package zipped deployable distribution
+        run: |
+          mkdir -p release-bundle
+          cp -r dist dist-server package.json package-lock.json vercel.json api release-bundle/
+          cd release-bundle && zip -r ../hungrab-dist-${{ github.sha }}.zip .
+
+      - name: Upload deployable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hungrab-dist-${{ github.sha }}
+          path: hungrab-dist-${{ github.sha }}.zip
+          retention-days: 14
+
+  cd:
+    name: Phase 3 - Continuous Deployment (Gate, Deploy, Health Check)
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Download verified CI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: hungrab-dist-${{ github.sha }}
+          path: ./artifact
+
+      - name: Deploy to Vercel production
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          APP_BASE_URL: ${{ vars.APP_BASE_URL || 'https://hungrab.vercel.app' }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            npm install --global vercel@latest
+            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+            vercel build --prod --token="$VERCEL_TOKEN"
+            DEPLOY_URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+            echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          elif [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            echo "url=$APP_BASE_URL" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Missing deployment secrets. Set VERCEL_TOKEN + VERCEL_ORG_ID + VERCEL_PROJECT_ID (recommended) or VERCEL_DEPLOY_HOOK_URL in GitHub Repository Secrets."
+            exit 1
+          fi
+
+      - name: Post-deployment API health check
+        env:
+          TARGET_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          HEALTH_URL="${TARGET_URL%/}/api/health"
+          echo "Verifying live API health at: $HEALTH_URL"
+          for i in $(seq 1 12); do
+            RESPONSE=$(curl -fsS "$HEALTH_URL" || true)
+            if echo "$RESPONSE" | grep -q '"status":"ok"'; then
+              echo "Health check passed: $RESPONSE"
+              exit 0
+            fi
+            echo "Attempt $i/12: waiting for deployment to become reachable..."
+            sleep 5
+          done
+          echo "::error::Live API health check failed at $HEALTH_URL"
+          exit 1

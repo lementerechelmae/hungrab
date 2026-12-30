@@ -93,4 +93,75 @@ Key PostgreSQL Objects:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
 4. Deploy (`vercel.json` automatically configures SPA route rewrites for React Router).
-5. In **Supabase Dashboard → Authentication → URL Configuration**, set **Site URL** to your `https://<your-app>.vercel.app` domain and add `https://<your-app>.vercel.app/**` to **Redirect URLs**.
+5. **In Supabase Dashboard → Authentication → URL Configuration**, set **Site URL** to your `https://<your-app>.vercel.app` domain and add `https://<your-app>.vercel.app/**` to **Redirect URLs**.
+
+---
+
+## API Service Endpoints
+
+HunGrab includes a structured Node.js / Vercel Serverless API layer (`server/` + `api/`) that shares domain logic with the application:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Health check returning service status, version, environment, and Supabase readiness. |
+| `POST` | `/api/distance` | Computes Haversine delivery distance (`km`, label) and checks `maxRadiusKm` eligibility. |
+| `POST` | `/api/stores/status` | Evaluates whether a store is currently open based on approval, overrides, and operating hours. |
+| `POST` | `/api/orders/quote` | Computes order subtotal, delivery fee, capped promo discount, total, and delivery radius validation. |
+
+### Run API & Tests Locally
+```bash
+# Build frontend + API server
+npm run build
+
+# Start the standalone API server on http://localhost:3001
+npm run start:api
+
+# Run all unit & integration tests
+npm test
+
+# Run individually
+npm run test:unit
+npm run test:integration
+```
+
+### Run via Docker
+```bash
+docker build -t hungrab-api .
+docker run -p 3001:3001 hungrab-api
+curl http://localhost:3001/api/health
+```
+
+---
+
+## CI/CD Pipeline (GitHub Actions + Vercel + Docker)
+
+### Chosen Tools
+- **CI/CD Platform:** **GitHub Actions** ([`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml)) — chosen because the repository is hosted on GitHub.
+- **Deployment Target:** **Vercel** (production web app + `/api/*` serverless endpoints via [`vercel.json`](./vercel.json)), with **Docker** containerization ([`Dockerfile`](./Dockerfile)) verified during CI.
+- **Test Runner:** **Vitest** (`tests/unit/*` for business logic and `tests/integration/*` for live HTTP endpoint testing).
+
+### Required GitHub Repository Secrets (for CD)
+In **GitHub → Settings → Secrets and variables → Actions**, configure either:
+- **Vercel CLI Deployment (Recommended):** `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
+- **Or Vercel Deploy Hook:** `VERCEL_DEPLOY_HOOK_URL` (and optional variable `APP_BASE_URL`, defaulting to `https://hungrab.vercel.app`)
+- Optional build-time variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+
+### Step-by-Step Pipeline Walkthrough
+1. **Trigger:** Runs automatically on `push` to `main` or `feature/**`, on `pull_request` targeting `main`, or manually via `workflow_dispatch`.
+2. **Continuous Integration (`ci` job):**
+   - Checks out code, sets up Node.js 22, and installs dependencies with `npm ci`.
+   - Runs linter (`npm run lint`) and builds both the React app and Node API (`npm run build`).
+   - Runs unit tests (`npm run test:unit`) and HTTP integration tests (`npm run test:integration`) — **if any test fails, the pipeline stops immediately**.
+   - Builds the Docker image (`docker build`) and verifies the container responds `200 OK` on `/api/health`.
+   - Packages `dist/`, `dist-server/`, `api/`, and `vercel.json` into a zipped distribution artifact (`hungrab-dist-<sha>.zip`) via `actions/upload-artifact`.
+3. **Continuous Deployment (`cd` job — `main` branch only):**
+   - **Gate:** Runs only when `ci` succeeds and `github.ref == 'refs/heads/main'` (skipped on `feature/**` and pull requests).
+   - **Deploy:** Downloads the verified CI artifact and deploys to Vercel production.
+   - **Verification:** Polls `<deployed-url>/api/health` until it receives HTTP `200` with `"status":"ok"`.
+
+*(Summary: `Push to main → Lint & Build (Vite + API) → Run Unit & Integration Tests → Build & Verify Docker Image → Upload Zip Artifact → Deploy to Vercel → Verify /api/health`)*
+
+### How to Manually Trigger the Pipeline
+1. Open the repository on GitHub and click the **Actions** tab.
+2. Select **HunGrab API CI/CD Pipeline** from the left workflow sidebar.
+3. Click **Run workflow**, choose the target branch (select `main` to run both CI and CD, or a `feature/*` branch to run CI only), pick `deploy_environment`, and click the green **Run workflow** button.
