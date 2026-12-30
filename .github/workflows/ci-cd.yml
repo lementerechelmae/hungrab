@@ -143,14 +143,14 @@ jobs:
         run: |
           HEALTH_URL="${TARGET_URL%/}/api/health"
           echo "Verifying live API health at: $HEALTH_URL"
-          for i in $(seq 1 12); do
-            RESPONSE=$(curl -fsS "$HEALTH_URL" || true)
+          for i in $(seq 1 30); do
+            RESPONSE=$(curl -sS "$HEALTH_URL" || true)
             if echo "$RESPONSE" | grep -q '"status":"ok"'; then
               echo "Health check passed: $RESPONSE"
               exit 0
             fi
-            echo "Attempt $i/12: waiting for deployment to become reachable..."
-            sleep 5
+            echo "Attempt $i/30: waiting for deployment to become reachable..."
+            sleep 6
           done
-          echo "::error::Live API health check failed at $HEALTH_URL"
+          echo "::error::Live API health check failed at $HEALTH_URL (last response: $RESPONSE)"
           exit 1

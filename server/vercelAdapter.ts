@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { readJsonBody, sendJson } from './app';
-import { loadServerConfig } from './config';
-import type { ApiResponse } from './handlers';
+import { readJsonBody, sendJson } from './app.js';
+import { loadServerConfig } from './config.js';
+import type { ApiResponse } from './handlers.js';
 
 type PostHandler = (payload: unknown) => ApiResponse;
 

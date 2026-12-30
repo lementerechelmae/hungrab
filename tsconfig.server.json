@@ -1,7 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "module": "CommonJS",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "outDir": "dist-server",
     "rootDir": ".",
     "types": ["node"],
@@ -11,5 +12,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["server/**/*.ts", "src/lib/geo.ts", "src/types/database.ts"]
+  "include": ["api/**/*.ts", "server/**/*.ts", "src/lib/geo.ts", "src/types/database.ts"]
 }

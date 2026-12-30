@@ -1,6 +1,6 @@
 import http from 'node:http';
-import { createApiHandler } from './app';
-import { loadServerConfig } from './config';
+import { createApiHandler } from './app.js';
+import { loadServerConfig } from './config.js';
 
 // Load local .env if present (Node 20.12+ / 24+) without failing in CI/Docker where env vars are injected.
 try {

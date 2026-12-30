@@ -1,14 +1,14 @@
 import fs from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
-import { loadServerConfig, type ServerConfig } from './config';
+import { loadServerConfig, type ServerConfig } from './config.js';
 import {
   handleCalculateDistance,
   handleHealth,
   handleOrderQuote,
   handleStoreStatus,
   type ApiResponse,
-} from './handlers';
+} from './handlers.js';
 
 const MAX_BODY_BYTES = 256 * 1024; // 256 KB
 

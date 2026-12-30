@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && npm run build:api",
-    "build:api": "tsc -p tsconfig.server.json && node -e \"require('fs').writeFileSync('dist-server/package.json', JSON.stringify({type:'commonjs'}))\"",
+    "build:api": "tsc -p tsconfig.server.json",
     "start:api": "node dist-server/server/index.js",
     "lint": "oxlint",
     "test": "vitest run",

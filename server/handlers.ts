@@ -4,9 +4,9 @@ import {
   formatCurrency,
   formatDistanceLabel,
   type LatLng,
-} from '../src/lib/geo';
-import type { Business, OrderType } from '../src/types/database';
-import type { ServerConfig } from './config';
+} from '../src/lib/geo.js';
+import type { Business, OrderType } from '../src/types/database.js';
+import type { ServerConfig } from './config.js';
 
 export interface ApiResponse {
   status: number;

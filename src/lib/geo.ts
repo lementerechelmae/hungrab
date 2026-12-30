@@ -1,4 +1,4 @@
-import type { Business } from '../types/database';
+import type { Business } from '../types/database.js';
 
 export interface LatLng {
   lat: number;

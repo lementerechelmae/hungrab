@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { sendJson } from '../server/app';
-import { loadServerConfig } from '../server/config';
-import { handleHealth } from '../server/handlers';
+import { sendJson } from '../server/app.js';
+import { loadServerConfig } from '../server/config.js';
+import { handleHealth } from '../server/handlers.js';
 
 export default function handler(
   req: IncomingMessage,
